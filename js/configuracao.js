@@ -19,6 +19,11 @@ export async function inicializarConfiguracao() {
         configuracoes
     );
 
+    await configuracaoView.configuracaoRelogio(
+        'linha-relogio',
+        configuracoes
+    );
+
     await configuracaoView.configuracaoMAL(
         'linha-mal',
         configuracoes
@@ -107,6 +112,18 @@ export async function inicializarConfiguracao() {
         const chaveTMDB =
             document.getElementById('credencial-tmdb')?.value.trim() ?? '';
 
+        const corSol =
+            document.getElementById('cor-sol')?.value || '#e0e025';
+
+        const corPlanetaHora =
+            document.getElementById('cor-planeta-hora')?.value || '#1d52a8';
+
+        const corPlanetaMinuto =
+            document.getElementById('cor-planeta-minuto')?.value || '#f97316';
+
+        const corPlanetaSegundo =
+            document.getElementById('cor-planeta-segundo')?.value || '#808080';
+
         const novaConfiguracao = new Configuracao(
             configuracoes?.id ?? 1,
             ativaMAL,
@@ -123,7 +140,11 @@ export async function inicializarConfiguracao() {
             descricaoContagem,
             ativaTMDB,
             chaveTMDB,
-            configuracoes?.salvarImagemCatalogo ?? false
+            configuracoes?.salvarImagemCatalogo ?? false,
+            corSol,
+            corPlanetaHora,
+            corPlanetaMinuto,
+            corPlanetaSegundo
         );
 
 

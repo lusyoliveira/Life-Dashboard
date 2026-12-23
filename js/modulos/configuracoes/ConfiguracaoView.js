@@ -70,7 +70,81 @@ export class ConfiguracaoView {
             configuracoes.ativaTMDB;
         document.getElementById('credencial-tmdb').value =
             configuracoes.chaveTMDB ?? "";
+
+        // Relógio Solar
+        const inputCorSol = document.getElementById('cor-sol');
+        const inputCorHora = document.getElementById('cor-planeta-hora');
+        const inputCorMinuto = document.getElementById('cor-planeta-minuto');
+        const inputCorSegundo = document.getElementById('cor-planeta-segundo');
+
+        if (inputCorSol) inputCorSol.value = configuracoes.corSol ?? '#e0e025';
+        if (inputCorHora) inputCorHora.value = configuracoes.corPlanetaHora ?? '#1d52a8';
+        if (inputCorMinuto) inputCorMinuto.value = configuracoes.corPlanetaMinuto ?? '#f97316';
+        if (inputCorSegundo) inputCorSegundo.value = configuracoes.corPlanetaSegundo ?? '#808080';
             
+    };
+
+    async configuracaoRelogio(elementoId, configuracoes) {
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
+
+        elementoDestino.innerHTML = '';
+
+        const padroes = {
+            corSol: '#e0e025',
+            corPlanetaHora: '#1d52a8',
+            corPlanetaMinuto: '#f97316',
+            corPlanetaSegundo: '#808080'
+        };
+
+        const divContainer = document.createElement('div');
+        divContainer.classList.add('form-control', 'p-3');
+
+        const grid = document.createElement('div');
+        grid.classList.add('row', 'g-3');
+
+        const campos = [
+            { id: 'cor-sol', label: 'Sol (Relógio Digital)', valor: configuracoes?.corSol || padroes.corSol },
+            { id: 'cor-planeta-hora', label: 'Planeta da Hora', valor: configuracoes?.corPlanetaHora || padroes.corPlanetaHora },
+            { id: 'cor-planeta-minuto', label: 'Planeta dos Minutos', valor: configuracoes?.corPlanetaMinuto || padroes.corPlanetaMinuto },
+            { id: 'cor-planeta-segundo', label: 'Planeta dos Segundos', valor: configuracoes?.corPlanetaSegundo || padroes.corPlanetaSegundo }
+        ];
+
+        campos.forEach((campo) => {
+            const col = document.createElement('div');
+            col.classList.add('col-6');
+
+            const label = document.createElement('label');
+            label.classList.add('form-label', 'small', 'mb-1');
+            label.setAttribute('for', campo.id);
+            label.textContent = campo.label;
+
+            const input = document.createElement('input');
+            input.setAttribute('type', 'color');
+            input.setAttribute('id', campo.id);
+            input.setAttribute('title', campo.label);
+            input.classList.add('form-control', 'form-control-color', 'w-100');
+            input.value = campo.valor;
+
+            col.appendChild(label);
+            col.appendChild(input);
+            grid.appendChild(col);
+        });
+
+        const btnRestaurar = document.createElement('button');
+        btnRestaurar.setAttribute('type', 'button');
+        btnRestaurar.classList.add('btn', 'btn-sm', 'btn-outline-secondary', 'mt-3');
+        btnRestaurar.textContent = 'Restaurar cores padrão';
+        btnRestaurar.addEventListener('click', () => {
+            document.getElementById('cor-sol').value = padroes.corSol;
+            document.getElementById('cor-planeta-hora').value = padroes.corPlanetaHora;
+            document.getElementById('cor-planeta-minuto').value = padroes.corPlanetaMinuto;
+            document.getElementById('cor-planeta-segundo').value = padroes.corPlanetaSegundo;
+        });
+
+        divContainer.appendChild(grid);
+        divContainer.appendChild(btnRestaurar);
+        elementoDestino.appendChild(divContainer);
     };
 
     async configuracaoContagem(elementoId, configuracoes) {

@@ -15,8 +15,12 @@ export default class Configuracao {
     ativaTMDB
     chaveTMDB
     salvarImagemCatalogo
+    corSol
+    corPlanetaHora
+    corPlanetaMinuto
+    corPlanetaSegundo
 
-    constructor(_id, ativMAL, ativaOutlook, chaveOutlook, ativaGoogle, chaveGoogle, cidade, latitude = 0, longitude = 0,ativaClima, atualizaClima = 0, dataContagem = new Date(), descricaoContagem, ativaTMDB, chaveTMDB, salvarImagemCatalogo) {
+    constructor(_id, ativMAL, ativaOutlook, chaveOutlook, ativaGoogle, chaveGoogle, cidade, latitude = 0, longitude = 0,ativaClima, atualizaClima = 0, dataContagem = new Date(), descricaoContagem, ativaTMDB, chaveTMDB, salvarImagemCatalogo, corSol = '#e0e025', corPlanetaHora = '#1d52a8', corPlanetaMinuto = '#f97316', corPlanetaSegundo = '#808080') {
         this.id = _id
         this.ativaMAL = ativMAL
         this.ativaOutlook = ativaOutlook
@@ -33,5 +37,9 @@ export default class Configuracao {
         this.ativaTMDB = ativaTMDB
         this.chaveTMDB = chaveTMDB
         this.salvarImagemCatalogo = salvarImagemCatalogo
+        this.corSol = corSol || '#e0e025'
+        this.corPlanetaHora = corPlanetaHora || '#1d52a8'
+        this.corPlanetaMinuto = corPlanetaMinuto || '#f97316'
+        this.corPlanetaSegundo = corPlanetaSegundo || '#808080'
     }
 }

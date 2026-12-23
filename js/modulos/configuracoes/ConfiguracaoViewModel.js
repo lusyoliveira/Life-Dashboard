@@ -27,7 +27,11 @@ export class ConfiguracaoViewModel {
                 configuracoes.descricaoContagem,
                 configuracoes.ativaTMDB,
                 configuracoes.chaveTMDB,
-                configuracoes.salvarImagemCatalogo
+                configuracoes.salvarImagemCatalogo,
+                configuracoes.corSol,
+                configuracoes.corPlanetaHora,
+                configuracoes.corPlanetaMinuto,
+                configuracoes.corPlanetaSegundo
             );
             
             return configuracao;

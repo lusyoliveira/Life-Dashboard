@@ -30,7 +30,11 @@ const db = {
       descricaoContagem: 'Contagem regressiva',
       ativaTMDB: false,
       chaveTMDB: '',
-      salvarImagemCatalogo: false
+      salvarImagemCatalogo: false,
+      corSol: '#e0e025',
+      corPlanetaHora: '#1d52a8',
+      corPlanetaMinuto: '#f97316',
+      corPlanetaSegundo: '#808080'
     }
   ],
   clima: [

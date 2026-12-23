@@ -24,117 +24,97 @@
     margin: 1px;
 }
 .container-relogio {
-    height: 340px;
-    width: auto;
-    margin: auto .2em;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    padding: 0.75rem 0;
+    margin: 0 auto;
 }
-.globo.hora {
-    background:var(--cor-aqua);
-    height: 30px;
-    width: 30px;
-    border-radius: 50%;
-    position: absolute;
-    top: 235px;
-    left: 192px;
+.sistema-solar {
+    --cor-sol: var(--cor-amarelo);
+    --cor-planeta-hora: var(--cor-azul);
+    --cor-planeta-minuto: #f97316;
+    --cor-planeta-segundo: var(--cor-cinza);
+    position: relative;
+    width: min(100%, 270px);
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
 }
-.globo.minuto {
-    background: var(--cor-marrom);
-    height: 20px;
-    width: 20px;
-    border-radius: 50%;
+.orbita {
     position: absolute;
-    top: 36px;
-    left: 165px;
-}
-.globo.segundo {
-    background: var(--cor-cinza);
-    height: 10px;
-    width: 10px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 1px solid rgba(231, 232, 220, 0.35);
     border-radius: 50%;
-    position: absolute;
-    top: 5px;
-    left: 30px;
+    box-sizing: border-box;
 }
 .orbita.hora {
-    position: relative;
-    height: 270px;
-    width: 270px;
-    left: 0px;
-    top: 0px;
-    border: 1px solid var(--cor-branco);
-    border-radius: 50%;
+    width: 100%;
+    height: 100%;
 }
 .orbita.minuto {
-    position: relative;
-    height: 190px;
-    width: 190px;
-    left: 38px;
-    top: 42px;
-    border: 1px solid var(--cor-branco);
-    border-radius: 50%;
+    width: 72%;
+    height: 72%;
 }
 .orbita.segundo {
-    position: relative;
-    height: 140px;
-    width: 140px;
-    left: 25px;
-    top: 25px;
-    border: 1px solid var(--cor-branco);
+    width: 48%;
+    height: 48%;
+}
+.rotacao {
+    position: absolute;
+    inset: 0;
+    transform-origin: center center;
+    pointer-events: none;
+}
+.globo {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -50%);
     border-radius: 50%;
+    aspect-ratio: 1 / 1;
 }
-.rotacao.minuto {
-    position: absolute;
-    height: 190px;
-    width: 190px;
-    animation: orbita 10s linear infinite;
-    transform-origin: center;
+.globo.hora {
+    background: var(--cor-planeta-hora);
+    width: 11%;
+    min-width: 18px;
+    box-shadow: 0 0 10px var(--cor-planeta-hora);
 }
-.rotacao.hora {
-    position: absolute;
-    height: 270px;
-    width: 270px;
-    animation: orbita 10s linear infinite;
-    transform-origin: center;
-    top: 0px;
-    left: 0px;
+.globo.minuto {
+    background: var(--cor-planeta-minuto);
+    width: 11.5%;
+    min-width: 14px;
+    box-shadow: 0 0 8px var(--cor-planeta-minuto);
 }
-.rotacao.segundo {
-    position: absolute;
-    height: 140px;
-    width: 140px;
-    animation: orbita 10s linear infinite;
-    transform-origin: center;
-    top: 0px;
+.globo.segundo {
+    background: var(--cor-planeta-segundo);
+    width: 10%;
+    min-width: 9px;
+    box-shadow: 0 0 6px var(--cor-planeta-segundo);
 }
 .relogio {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: var(--cor-amarelo);
-    position: relative;
-    height: 70px;
-    width: 70px;
-    left: 34px;
-    top: 34px;
+    background: var(--cor-sol);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 31%;
+    height: 31%;
+    min-width: 64px;
+    min-height: 64px;
     border-radius: 50%;
-    box-shadow: 0 0 30px  var(--cor-branco);
-    font-weight: 500;
-    color:  var(--cor-preto);
-}
-.orbita {
-    position: relative;
-    border: solid;
-    border-color:  var(--cor-branco);
-    border-radius: 50%;
-    border-width: 1px 1px 0 0;
-    box-sizing: border-box;
-    transform: rotate(0deg);
-    transform-origin: center;
-}
-@keyframes orbita {
-    to {
-        transform: rotate(360deg);
-    }
+    box-shadow: 0 0 24px var(--cor-sol);
+    font-weight: 600;
+    font-size: clamp(0.65rem, 0.85vw, 0.85rem);
+    line-height: 1;
+    color: var(--cor-preto);
+    z-index: 2;
 }
 .calendario-semana, .calendario-dias {
     display: grid;
