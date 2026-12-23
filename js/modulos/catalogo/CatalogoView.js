@@ -1463,48 +1463,6 @@ export class CatalogoView {
 
 };
 
-    async dispararAtualizacaoGeralMidias() {
-        abrirModalAcao({
-            titulo: "Atualizar Catálogo via TMDB",
-            conteudoHTML: `
-        <p>Deseja sincronizar e atualizar as informações os títulos do seu banco de dados com o TMDB agora?</p>
-        <div id="status-sincronizacao-lote" class="text-muted small fw-bold"></div>
-        `,
-            textoConfirmar: "Iniciar Atualização",
-            classeBotao: "btn-primary",
-
-            onConfirmar: async () => {
-                const containerStatus = document.getElementById("status-sincronizacao-lote");
-
-                try {
-                    if (containerStatus) containerStatus.innerHTML = "⏳ Pesquisando títulos no TMDB e vinculando identificadores...";
-
-                    const resultado = await this.vm.atualizarCatalogoEmLote((mensagem) => {
-                        if (containerStatus) containerStatus.innerHTML = `⏳ ${mensagem}`;
-                    });
-
-                    if (containerStatus) {
-                        containerStatus.innerHTML = `✅ Concluído! ${resultado.processados} itens vinculados e atualizados. Falhas: ${resultado.erros}`;
-                    }
-
-                    // Atualiza a interface de forma segura verificando qual elemento existe no DOM
-                    const possuiTabela = document.getElementById("tabelaCatalogo");
-                    const possuiGridCards = document.getElementById("saved-grid");
-
-                    if (possuiTabela) {
-                        await this.listarCatalogo();
-                    } else if (possuiGridCards) {
-                        await this.listarColecao();
-                    }
-
-                } catch (erro) {
-                    if (containerStatus) containerStatus.innerHTML = `❌ Ocorreu um erro crítico: ${erro.message}`;
-                    return false;
-                }
-            }
-        });
-    };
-
     //Captura o clique em qualquer lugar do card e abre a modal de edição
     editarColecao() {
         const gridSalvo = document.getElementById("saved-grid");

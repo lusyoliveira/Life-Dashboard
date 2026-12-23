@@ -1,3 +1,5 @@
+import { abrirModalAcao } from "../../Utils/modal.js";
+
 export class ConfiguracaoView {
     constructor(vm) {
         this.vm = vm;
@@ -428,20 +430,11 @@ export class ConfiguracaoView {
             labelSwitch.textContent = 'Habilita The Movie Database'
 
             const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaTMDB) {                
-                    inputSwitch.setAttribute('checked', 'checked')
-                    } 
             inputSwitch.classList.add('form-check-input')
             inputSwitch.setAttribute('type', 'checkbox')
             inputSwitch.setAttribute('role', 'switch')
             inputSwitch.setAttribute('id', 'habilitar-tmdb')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaTMDB) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+            inputSwitch.checked = Boolean(configuracoes?.ativaTMDB);
 
             const divCredencial = document.createElement('div');
             divCredencial.classList.add('form-text')
@@ -457,7 +450,26 @@ export class ConfiguracaoView {
             inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
             inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
             inputCredencial.setAttribute('id', 'credencial-tmdb')
-            inputCredencial.value = configuracoes.chaveTMDB
+            inputCredencial.value = configuracoes?.chaveTMDB ?? ''
+
+            const divSincronizacao = document.createElement('div');
+            divSincronizacao.classList.add('mt-3');
+
+            const btnSincronizar = document.createElement('button');
+            btnSincronizar.setAttribute('type', 'button');
+            btnSincronizar.setAttribute('id', 'btnSincronizarTMDB');
+            btnSincronizar.classList.add('btn', 'btn-outline-primary', 'd-inline-flex', 'align-items-center', 'gap-2');
+            const iconeSincronizar = document.createElement('i');
+            iconeSincronizar.classList.add('bi', 'bi-arrow-repeat');
+            btnSincronizar.appendChild(iconeSincronizar);
+            btnSincronizar.appendChild(document.createTextNode('Atualizar Catálogo com TMDB'));
+
+            const statusSincronizacao = document.createElement('div');
+            statusSincronizacao.setAttribute('id', 'status-sincronizacao-tmdb');
+            statusSincronizacao.classList.add('form-text', 'mt-2');
+
+            divSincronizacao.appendChild(btnSincronizar);
+            divSincronizacao.appendChild(statusSincronizacao);
 
             divSwitch.appendChild(labelSwitch)
             divSwitch.appendChild(inputSwitch)
@@ -466,7 +478,61 @@ export class ConfiguracaoView {
             divTMDB.appendChild(tituloTMDB)
             divTMDB.appendChild(divSwitch)
             divTMDB.appendChild(divCredencial)
+            divTMDB.appendChild(divSincronizacao)
             elementoDestino.appendChild(divTMDB)
         }
+    };
+
+    async dispararAtualizacaoGeralMidias(catalogoVM) {
+        const chaveAtual = (document.getElementById('credencial-tmdb')?.value || '').trim();
+        const statusPagina = document.getElementById('status-sincronizacao-tmdb');
+
+        if (!chaveAtual) {
+            if (statusPagina) {
+                statusPagina.textContent = 'Informe e salve a chave da API do TMDB antes de atualizar o catálogo.';
+            }
+            return;
+        }
+
+        abrirModalAcao({
+            titulo: "Atualizar Catálogo via TMDB",
+            conteudoHTML: `
+                <p>Deseja sincronizar e atualizar os títulos pendentes do catálogo com os dados do TMDB?</p>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="tmdb-atualizar-todos">
+                    <label class="form-check-label" for="tmdb-atualizar-todos">
+                        Atualizar também os títulos que já possuem ID do TMDB vinculado
+                    </label>
+                </div>
+                <div id="status-sincronizacao-lote" class="text-muted small fw-bold"></div>
+            `,
+            textoConfirmar: "Iniciar Atualização",
+            classeBotao: "btn-primary",
+
+            onConfirmar: async () => {
+                const containerStatus = document.getElementById("status-sincronizacao-lote");
+                const atualizarTodos = Boolean(document.getElementById("tmdb-atualizar-todos")?.checked);
+
+                try {
+                    const msgInicial = "Pesquisando títulos no TMDB e atualizando metadados...";
+                    if (containerStatus) containerStatus.textContent = msgInicial;
+                    if (statusPagina) statusPagina.textContent = msgInicial;
+
+                    const resultado = await catalogoVM.atualizarCatalogoEmLote((mensagem) => {
+                        if (containerStatus) containerStatus.textContent = mensagem;
+                        if (statusPagina) statusPagina.textContent = mensagem;
+                    }, { atualizarTodos });
+
+                    const resumoFinal = `Concluído! Atualizados: ${resultado.processados} | Não encontrados: ${resultado.naoEncontrados} | Erros: ${resultado.erros}`;
+                    if (containerStatus) containerStatus.textContent = resumoFinal;
+                    if (statusPagina) statusPagina.textContent = resumoFinal;
+                } catch (erro) {
+                    const msgErro = `Erro ao atualizar catálogo: ${erro.message}`;
+                    if (containerStatus) containerStatus.textContent = msgErro;
+                    if (statusPagina) statusPagina.textContent = msgErro;
+                    return false;
+                }
+            }
+        });
     };
 }

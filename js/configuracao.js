@@ -2,6 +2,7 @@ import "./Utils/bootstrap.js";
 import { ConfiguracaoViewModel } from './modulos/configuracoes/ConfiguracaoViewModel.js';
 import { ConfiguracaoView } from './modulos/configuracoes/ConfiguracaoView.js';
 import Configuracao from './modulos/configuracoes/configuracaoModel.js';
+import { CatalogoViewModel } from './modulos/catalogo/CatalogoViewModel.js';
 
 export async function inicializarConfiguracao() {
 
@@ -41,6 +42,14 @@ export async function inicializarConfiguracao() {
         'linha-tmdb',
         configuracoes
     );
+
+    const catalogoVM = new CatalogoViewModel();
+    const btnSincronizar = document.getElementById('btnSincronizarTMDB');
+    if (btnSincronizar) {
+        btnSincronizar.addEventListener('click', async () => {
+            await configuracaoView.dispararAtualizacaoGeralMidias(catalogoVM);
+        });
+    }
 
 
     // Botão salvar
@@ -92,8 +101,14 @@ export async function inicializarConfiguracao() {
             document.getElementById('descricao-contagem').value;
 
 
+        const ativaTMDB =
+            Boolean(document.getElementById('habilitar-tmdb')?.checked);
+
+        const chaveTMDB =
+            document.getElementById('credencial-tmdb')?.value.trim() ?? '';
+
         const novaConfiguracao = new Configuracao(
-            1,
+            configuracoes?.id ?? 1,
             ativaMAL,
             ativaOutlook,
             chaveOutlook,
@@ -105,7 +120,10 @@ export async function inicializarConfiguracao() {
             ativaClima,
             atualizaClima,
             dataContagem,
-            descricaoContagem
+            descricaoContagem,
+            ativaTMDB,
+            chaveTMDB,
+            configuracoes?.salvarImagemCatalogo ?? false
         );
 
 
