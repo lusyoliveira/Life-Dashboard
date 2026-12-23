@@ -1,4 +1,4 @@
-const urlBase = 'http://localhost:3000'
+const urlBase = '/api'
 
 const api = {
     async buscarDados(endpoint) {

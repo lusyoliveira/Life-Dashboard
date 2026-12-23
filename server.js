@@ -1,0 +1,430 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = '0.0.0.0';
+const isProd = process.env.NODE_ENV === 'production';
+
+// In-memory store matching the frontend ViewModel API contract.
+// Data is ephemeral and resets when the server restarts.
+const db = {
+  configuracoes: [
+    {
+      id: 1,
+      ativaMAL: false,
+      ativaOutlook: false,
+      chaveOutlook: '',
+      ativaGoogle: false,
+      chaveGoogle: '',
+      cidade: 'São Paulo',
+      latitude: -23.5505,
+      longitude: -46.6333,
+      ativaClima: false,
+      atualizaClima: 60,
+      dataContagem: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      descricaoContagem: 'Contagem regressiva',
+      ativaTMDB: false,
+      chaveTMDB: '',
+      salvarImagemCatalogo: false
+    }
+  ],
+  clima: [
+    {
+      id: 1,
+      name: 'São Paulo',
+      latitude: -23.5505,
+      longitude: -46.6333,
+      elevation: 760,
+      feature_code: 'PPLA',
+      country_code: 'BR',
+      timezone: 'America/Sao_Paulo',
+      country: 'Brasil',
+      admin1: 'São Paulo',
+      ClimaCurrent: { temperature_2m: '--' },
+      ClimaDaily: Array.from({ length: 7 }, () => ({
+        temperature_2m_max: '--',
+        temperature_2m_min: '--'
+      }))
+    }
+  ],
+  status: [
+    { id: 1, descricao: 'Pendente', tipo: 'Geral' },
+    { id: 2, descricao: 'Em andamento', tipo: 'Geral' },
+    { id: 3, descricao: 'Cursando', tipo: 'Geral' },
+    { id: 4, descricao: 'Concluído', tipo: 'Geral' },
+    { id: 5, descricao: 'Cancelado', tipo: 'Geral' },
+    { id: 6, descricao: 'Assistindo', tipo: 'Catalogo' },
+    { id: 7, descricao: 'Re-Assistindo', tipo: 'Catalogo' },
+    { id: 8, descricao: 'Planejando', tipo: 'Catalogo' },
+    { id: 9, descricao: 'Completo', tipo: 'Catalogo' },
+    { id: 10, descricao: 'Pausado', tipo: 'Catalogo' },
+    { id: 11, descricao: 'Dropado', tipo: 'Catalogo' }
+  ],
+  tipos: [
+    { id: 1, descricao: 'Compromisso', tipo: 'Agenda' },
+    { id: 2, descricao: 'Lembrete', tipo: 'Agenda' },
+    { id: 3, descricao: 'Evento', tipo: 'Agenda' },
+    { id: 4, descricao: 'Série', tipo: 'Catalogo' },
+    { id: 5, descricao: 'Anime', tipo: 'Catalogo' },
+    { id: 6, descricao: 'Filme', tipo: 'Catalogo' },
+    { id: 7, descricao: 'Documentário', tipo: 'Catalogo' }
+  ],
+  categorias: [
+    { id: 1, descricao: 'Pessoal', tipo: 'Agenda' },
+    { id: 2, descricao: 'Trabalho', tipo: 'Agenda' },
+    { id: 3, descricao: 'Saúde', tipo: 'Agenda' },
+    { id: 4, descricao: 'Alimentação', tipo: 'Financeiro' },
+    { id: 5, descricao: 'Transporte', tipo: 'Financeiro' },
+    { id: 6, descricao: 'Moradia', tipo: 'Financeiro' },
+    { id: 7, descricao: 'Lazer', tipo: 'Financeiro' },
+    { id: 8, descricao: 'Salário', tipo: 'Financeiro' }
+  ],
+  plataformas: [
+    { id: 1, descricao: 'Netflix', tipo: 'Catalogo' },
+    { id: 2, descricao: 'Prime Video', tipo: 'Catalogo' },
+    { id: 3, descricao: 'Crunchyroll', tipo: 'Catalogo' },
+    { id: 4, descricao: 'Disney+', tipo: 'Catalogo' },
+    { id: 5, descricao: 'Udemy', tipo: 'Cursos' },
+    { id: 6, descricao: 'Alura', tipo: 'Cursos' },
+    { id: 7, descricao: 'Coursera', tipo: 'Cursos' }
+  ],
+  areas: [
+    { id: 1, descricao: 'Tecnologia' },
+    { id: 2, descricao: 'Design' },
+    { id: 3, descricao: 'Desenho' },
+    { id: 4, descricao: 'Lettering' },
+    { id: 5, descricao: 'Aquarela' },
+    { id: 6, descricao: 'Encadernação' }
+  ],
+  contas: [],
+  tarefas: [],
+  agenda: [],
+  cursos: [],
+  transacoes: [],
+  catalogo: [],
+  temporada: [],
+  episodios: []
+};
+
+const nextIds = Object.fromEntries(
+  Object.entries(db).map(([key, rows]) => [
+    key,
+    rows.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1
+  ])
+);
+
+const findById = (collection, id) =>
+  (db[collection] || []).find((item) => String(item.id) === String(id)) || null;
+
+const normalizePayload = (collection, body = {}) => {
+  const normalized = { ...body };
+
+  if (collection === 'tarefas') {
+    if (normalized.Tarefa !== undefined && normalized.tarefa === undefined) normalized.tarefa = normalized.Tarefa;
+    if (normalized.Adicionado !== undefined && normalized.adicionado === undefined) normalized.adicionado = normalized.Adicionado;
+    if (normalized.Feito !== undefined && normalized.feito === undefined) normalized.feito = Boolean(normalized.Feito);
+  }
+
+  if (collection === 'contas') {
+    if (normalized.Agencia !== undefined && normalized.agencia === undefined) normalized.agencia = normalized.Agencia;
+    if (normalized.Conta !== undefined && normalized.conta === undefined) normalized.conta = normalized.Conta;
+    if (normalized.Banco !== undefined && normalized.banco === undefined) normalized.banco = normalized.Banco;
+    if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
+    if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
+    if (normalized.Saldo !== undefined && normalized.saldo === undefined) normalized.saldo = Number(normalized.Saldo) || 0;
+  }
+
+  if (collection === 'agenda') {
+    if (normalized.Titulo !== undefined && normalized.titulo === undefined) normalized.titulo = normalized.Titulo;
+    if (normalized.Status !== undefined && normalized.statusId === undefined) {
+      normalized.statusId = typeof normalized.Status === 'object' ? normalized.Status?.id : normalized.Status;
+    }
+    if (normalized.Categoria !== undefined && normalized.categoriaId === undefined) {
+      normalized.categoriaId = typeof normalized.Categoria === 'object' ? normalized.Categoria?.id : normalized.Categoria;
+    }
+    if (normalized.Tipo !== undefined && normalized.tipoId === undefined) {
+      normalized.tipoId = typeof normalized.Tipo === 'object' ? normalized.Tipo?.id : normalized.Tipo;
+    }
+    if (normalized.Data !== undefined && normalized.data === undefined) normalized.data = normalized.Data;
+    if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = normalized.Recorrente;
+    if (normalized.Periodicidade !== undefined && normalized.periodicidade === undefined) normalized.periodicidade = normalized.Periodicidade;
+  }
+
+  if (collection === 'cursos') {
+    if (normalized.tituloCurso !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.tituloCurso;
+    if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
+    if (normalized.instrutor !== undefined && normalized.professor === undefined) normalized.professor = normalized.instrutor;
+    if (normalized.escola !== undefined && normalized.plataformaId === undefined) normalized.plataformaId = normalized.escola;
+    if (normalized.area !== undefined && normalized.areaId === undefined) normalized.areaId = normalized.area;
+    if (normalized.status !== undefined && normalized.statusId === undefined) normalized.statusId = normalized.status;
+    if (normalized.dataCompra !== undefined && normalized.comprado === undefined) normalized.comprado = normalized.dataCompra;
+  }
+
+  if (collection === 'transacoes') {
+    if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
+    if (normalized.Data !== undefined && normalized.data === undefined) normalized.data = normalized.Data;
+    if (normalized.Categoria !== undefined && normalized.categoriaId === undefined) {
+      normalized.categoriaId = typeof normalized.Categoria === 'object' ? normalized.Categoria?.id : normalized.Categoria;
+    }
+    if (normalized.ContaOrigem !== undefined && normalized.contaOrigemId === undefined) {
+      normalized.contaOrigemId = typeof normalized.ContaOrigem === 'object' ? normalized.ContaOrigem?.id : normalized.ContaOrigem;
+    }
+    if (normalized.ContaDestino !== undefined && normalized.contaDestinoId === undefined) {
+      normalized.contaDestinoId = typeof normalized.ContaDestino === 'object' ? normalized.ContaDestino?.id : normalized.ContaDestino;
+    }
+    if (normalized.Valor !== undefined && normalized.valor === undefined) normalized.valor = Number(normalized.Valor) || 0;
+    if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
+    if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = normalized.Recorrente;
+    if (normalized.Periodicidade !== undefined && normalized.periodicidade === undefined) normalized.periodicidade = normalized.Periodicidade;
+    if (normalized.RecorrenciaInicio !== undefined && normalized.recorrenciaInicio === undefined) normalized.recorrenciaInicio = normalized.RecorrenciaInicio;
+    if (normalized.RecorrenciaFim !== undefined && normalized.recorrenciaFim === undefined) normalized.recorrenciaFim = normalized.RecorrenciaFim;
+    if (normalized.Parcelamento !== undefined && normalized.parcelamento === undefined) normalized.parcelamento = normalized.Parcelamento;
+    if (normalized.ParcelaInicio !== undefined && normalized.parcelaInicio === undefined) normalized.parcelaInicio = normalized.ParcelaInicio;
+  }
+
+  if (['status', 'tipos', 'categorias', 'plataformas', 'areas'].includes(collection)) {
+    if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
+    if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
+  }
+
+  return normalized;
+};
+
+const enrichItem = (collection, item) => {
+  if (!item) return item;
+
+  if (collection === 'catalogo') {
+    const tipo = findById('tipos', item.tipoId);
+    const status = findById('status', item.statusId);
+    const plataforma = findById('plataformas', item.plataformaId);
+    const listaTemporadas = db.temporada
+      .filter((t) => String(t.tituloId) === String(item.id))
+      .map((t) => ({
+        ...t,
+        listaEpisodios: db.episodios.filter((e) => String(e.temporadaId) === String(t.id))
+      }));
+
+    return {
+      ...item,
+      Tipo: tipo || { id: item.tipoId, descricao: 'Desconhecido' },
+      Status: status || { id: item.statusId, descricao: 'Desconhecido' },
+      Plataforma: plataforma || { id: item.plataformaId, descricao: 'Desconhecida' },
+      listaTemporadas
+    };
+  }
+
+  if (collection === 'agenda') {
+    const tipo = findById('tipos', item.tipoId);
+    const status = findById('status', item.statusId);
+    const categoria = findById('categorias', item.categoriaId);
+    return {
+      ...item,
+      Tipo: tipo || { id: item.tipoId, descricao: 'Desconhecido' },
+      Status: status || { id: item.statusId, descricao: 'Desconhecido' },
+      Categoria: categoria || { id: item.categoriaId, descricao: 'Desconhecida' }
+    };
+  }
+
+  if (collection === 'cursos') {
+    const plataforma = findById('plataformas', item.plataformaId);
+    const area = findById('areas', item.areaId);
+    const status = findById('status', item.statusId);
+    return {
+      ...item,
+      Plataforma: plataforma || { id: item.plataformaId, descricao: 'Desconhecida' },
+      Area: area || { id: item.areaId, descricao: 'Desconhecida' },
+      Status: status || { id: item.statusId, descricao: 'Desconhecido' }
+    };
+  }
+
+  if (collection === 'transacoes') {
+    const categoria = item.categoriaId ? findById('categorias', item.categoriaId) : null;
+    const contaOrigem = item.contaOrigemId ? findById('contas', item.contaOrigemId) : null;
+    const contaDestino = item.contaDestinoId ? findById('contas', item.contaDestinoId) : null;
+    return {
+      ...item,
+      Categoria: categoria || (item.categoriaId ? { id: item.categoriaId, descricao: 'Sem categoria' } : null),
+      ContaOrigem: contaOrigem || (item.contaOrigemId ? { id: item.contaOrigemId, descricao: 'Conta' } : null),
+      ContaDestino: contaDestino || (item.contaDestinoId ? { id: item.contaDestinoId, descricao: 'Conta' } : null)
+    };
+  }
+
+  return item;
+};
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '25mb' }));
+
+  const apiRouter = express.Router();
+
+  const ensureCollection = (req, res) => {
+    const { recurso } = req.params;
+    if (!Object.prototype.hasOwnProperty.call(db, recurso)) {
+      res.status(404).json({ error: `Recurso não encontrado: ${recurso}` });
+      return null;
+    }
+    return recurso;
+  };
+
+  apiRouter.get('/:recurso/busca', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const titulo = String(req.query.titulo || '').toLowerCase();
+    const limite = Math.max(1, Number(req.query.limite) || 4);
+    const pagina = Math.max(1, Number(req.query.pagina) || 1);
+
+    const filtrados = db[recurso].filter((item) => {
+      const texto = String(item.titulo || item.descricao || item.name || '').toLowerCase();
+      return texto.includes(titulo);
+    });
+
+    const total = filtrados.length;
+    const totalPaginas = Math.max(1, Math.ceil(total / limite));
+    const inicio = (pagina - 1) * limite;
+    const dados = filtrados.slice(inicio, inicio + limite).map((item) => enrichItem(recurso, item));
+
+    res.json({ dados, total, totalPaginas, paginaAtual: pagina });
+  });
+
+  apiRouter.get('/:recurso', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    res.json(db[recurso].map((item) => enrichItem(recurso, item)));
+  });
+
+  apiRouter.get('/:recurso/:id', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const item = findById(recurso, req.params.id);
+    if (!item) {
+      return res.status(404).json({ error: 'Registro não encontrado' });
+    }
+    res.json(enrichItem(recurso, item));
+  });
+
+  apiRouter.post('/:recurso', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const payload = normalizePayload(recurso, req.body);
+    const id = nextIds[recurso]++;
+    const novo = { ...payload, id };
+    db[recurso].push(novo);
+
+    res.status(201).json(enrichItem(recurso, novo));
+  });
+
+  apiRouter.put('/:recurso/:id', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const idx = db[recurso].findIndex((item) => String(item.id) === String(req.params.id));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Registro não encontrado' });
+    }
+
+    const payload = normalizePayload(recurso, req.body);
+    db[recurso][idx] = { ...db[recurso][idx], ...payload, id: db[recurso][idx].id };
+
+    res.json(enrichItem(recurso, db[recurso][idx]));
+  });
+
+  apiRouter.patch('/:recurso', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const payload = normalizePayload(recurso, req.body);
+    const targetId = payload.id ?? payload.episodioId;
+    const idx = db[recurso].findIndex((item) => String(item.id) === String(targetId));
+
+    if (idx === -1) {
+      return res.json(payload);
+    }
+
+    db[recurso][idx] = { ...db[recurso][idx], ...payload, id: db[recurso][idx].id };
+    res.json(enrichItem(recurso, db[recurso][idx]));
+  });
+
+  apiRouter.patch('/:recurso/:id', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const idx = db[recurso].findIndex((item) => String(item.id) === String(req.params.id));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Registro não encontrado' });
+    }
+
+    const payload = normalizePayload(recurso, req.body);
+    db[recurso][idx] = { ...db[recurso][idx], ...payload, id: db[recurso][idx].id };
+    res.json(enrichItem(recurso, db[recurso][idx]));
+  });
+
+  apiRouter.delete('/:recurso/:id', (req, res) => {
+    const recurso = ensureCollection(req, res);
+    if (!recurso) return;
+
+    const idx = db[recurso].findIndex((item) => String(item.id) === String(req.params.id));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Registro não encontrado' });
+    }
+
+    db[recurso].splice(idx, 1);
+    res.status(204).end();
+  });
+
+  app.use('/api', apiRouter);
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        host: HOST,
+        port: PORT,
+        allowedHosts: true
+      },
+      appType: 'custom'
+    });
+
+    app.use('/pages', express.static(path.join(__dirname, 'pages')));
+    app.use('/assets', express.static(path.join(__dirname, 'assets')));
+    app.use(vite.middlewares);
+
+    app.use(async (req, res, next) => {
+      if (req.method !== 'GET' || req.path.startsWith('/api')) {
+        return next();
+      }
+      try {
+        const template = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf-8');
+        const html = await vite.transformIndexHtml(req.originalUrl, template);
+        res.status(200).set({ 'Content-Type': 'text/html' }).end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err);
+        next(err);
+      }
+    });
+  } else {
+    app.use(express.static(path.join(__dirname, 'dist')));
+    app.use('/pages', express.static(path.join(__dirname, 'pages')));
+    app.use('/assets', express.static(path.join(__dirname, 'assets')));
+
+    app.use((req, res) => {
+      res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+    });
+  }
+
+  app.listen(PORT, HOST, () => {
+    console.log(`Life Dashboard server running at http://${HOST}:${PORT}`);
+  });
+}
+
+startServer();
