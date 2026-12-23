@@ -2,6 +2,7 @@ import "./Utils/bootstrap.js";
 import { ConfiguracaoViewModel } from './modulos/configuracoes/ConfiguracaoViewModel.js';
 import { ConfiguracaoView } from './modulos/configuracoes/ConfiguracaoView.js';
 import Configuracao from './modulos/configuracoes/configuracaoModel.js';
+import { CatalogoViewModel } from './modulos/catalogo/CatalogoViewModel.js';
 
 export async function inicializarConfiguracao() {
 
@@ -15,6 +16,11 @@ export async function inicializarConfiguracao() {
     // Cria os controles já preenchidos
     await configuracaoView.configuracaoContagem(
         'linha-contagem',
+        configuracoes
+    );
+
+    await configuracaoView.configuracaoRelogio(
+        'linha-relogio',
         configuracoes
     );
 
@@ -42,6 +48,13 @@ export async function inicializarConfiguracao() {
         configuracoes
     );
 
+    const catalogoVM = new CatalogoViewModel();
+    const btnSincronizar = document.getElementById('btnSincronizarTMDB');
+    if (btnSincronizar) {
+        btnSincronizar.addEventListener('click', async () => {
+            await configuracaoView.dispararAtualizacaoGeralMidias(catalogoVM);
+        });
+    }
 
     // Botão salvar
     const btnSalvar = document.getElementById('btn-salvar');
@@ -91,9 +104,27 @@ export async function inicializarConfiguracao() {
         const descricaoContagem =
             document.getElementById('descricao-contagem').value;
 
+        const ativaTMDB =
+            Boolean(document.getElementById('habilitar-tmdb')?.checked);
+
+        const chaveTMDB =
+            document.getElementById('credencial-tmdb')?.value.trim() ?? '';
+
+        const corSol =
+        document.getElementById('cor-sol')?.value || '#e0e025';
+
+        const corPlanetaHora =
+            document.getElementById('cor-planeta-hora')?.value || '#1d52a8';
+
+        const corPlanetaMinuto =
+            document.getElementById('cor-planeta-minuto')?.value || '#f97316';
+
+        const corPlanetaSegundo =
+            document.getElementById('cor-planeta-segundo')?.value || '#808080';
+
 
         const novaConfiguracao = new Configuracao(
-            1,
+            configuracoes?.id ?? 1,
             ativaMAL,
             ativaOutlook,
             chaveOutlook,
@@ -105,7 +136,14 @@ export async function inicializarConfiguracao() {
             ativaClima,
             atualizaClima,
             dataContagem,
-            descricaoContagem
+            descricaoContagem,
+            ativaTMDB,
+            chaveTMDB,
+            configuracoes?.salvarImagemCatalogo ?? false,
+            corSol,
+            corPlanetaHora,
+            corPlanetaMinuto,
+            corPlanetaSegundo
         );
 
 

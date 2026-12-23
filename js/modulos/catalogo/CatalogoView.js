@@ -1385,124 +1385,82 @@ export class CatalogoView {
 
     //adicionar rápido
     alternarFormulario(val, containerAlvo, payload, mediaId) {
-    const formAntigo = containerAlvo.querySelector('.form-tracker-dinamico');
-    if (formAntigo) formAntigo.remove();
-    if (!val) return;
+        const formAntigo = containerAlvo.querySelector('.form-tracker-dinamico');
+        if (formAntigo) formAntigo.remove();
+        if (!val) return;
 
-    const formDinamico = document.createElement('form');
-    formDinamico.className = 'form-tracker-dinamico mt-2 border-top pt-2';
+        const formDinamico = document.createElement('form');
+        formDinamico.className = 'form-tracker-dinamico mt-2 border-top pt-2';
 
-    // Armazena o payload completo diretamente no dataset do formulário para resgatarmos depois com 100% de precisão
-    formDinamico.dataset.payload = JSON.stringify(payload);
+        // Armazena o payload completo diretamente no dataset do formulário para resgatarmos depois com 100% de precisão
+        formDinamico.dataset.payload = JSON.stringify(payload);
 
-    formDinamico.innerHTML = `
-        <div class="mb-2">
-            <label for="plataforma-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Plataforma</label>
-            <select class="form-select form-select-sm" id="plataforma-buscar-${mediaId}" required></select>
-        </div>
-
-        <div class="row g-2 mb-2">
-            <div class="col-6">
-                <label for="tipo-buscar-${mediaId}" class="form-label small fw-bold mb-1">Tipo</label>
-                <select class="form-select form-select-sm" id="tipo-buscar-${mediaId}" required></select>
+        formDinamico.innerHTML = `
+            <div class="mb-2">
+                <label for="plataforma-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Plataforma</label>
+                <select class="form-select form-select-sm" id="plataforma-buscar-${mediaId}" required></select>
             </div>
-            <div class="col-6">
-                <label for="pontuacao-buscar-${mediaId}" class="form-label small fw-bold mb-1">Minha Nota</label>
-                <select id="pontuacao-buscar-${mediaId}" class="form-select form-select-sm">
-                    <option value="10">⭐ (10) Obra-Prima</option>
-                    <option value="9">⭐ (9) Excelente</option>
-                    <option value="8">⭐ (8) Muito Bom</option>
-                    <option value="7">⭐ (7) Bom</option>
-                    <option value="6">⭐ (6) OK</option>
-                    <option value="5">⭐ (5) Mediano</option>
-                    <option value="4">⭐ (4) Ruim</option>
-                    <option value="3">⭐ (3) Muito Ruim</option>
-                    <option value="2">⭐ (2) Horrível</option>
-                    <option value="1">⭐ (1) Tragédia</option>
-                </select>
+
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label for="tipo-buscar-${mediaId}" class="form-label small fw-bold mb-1">Tipo</label>
+                    <select class="form-select form-select-sm" id="tipo-buscar-${mediaId}" required></select>
+                </div>
+                <div class="col-6">
+                    <label for="pontuacao-buscar-${mediaId}" class="form-label small fw-bold mb-1">Minha Nota</label>
+                    <select id="pontuacao-buscar-${mediaId}" class="form-select form-select-sm">
+                        <option value="10">⭐ (10) Obra-Prima</option>
+                        <option value="9">⭐ (9) Excelente</option>
+                        <option value="8">⭐ (8) Muito Bom</option>
+                        <option value="7">⭐ (7) Bom</option>
+                        <option value="6">⭐ (6) OK</option>
+                        <option value="5">⭐ (5) Mediano</option>
+                        <option value="4">⭐ (4) Ruim</option>
+                        <option value="3">⭐ (3) Muito Ruim</option>
+                        <option value="2">⭐ (2) Horrível</option>
+                        <option value="1">⭐ (1) Tragédia</option>
+                    </select>
+                </div>
             </div>
-        </div>
 
-        <div class="mb-2">                
-            <label for="assistidos-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Episódios Assistidos</label>
-            <input type="number" id="assistidos-buscar-${mediaId}" class="form-control form-control-sm" value="0" min="0" required>
-        </div>
-
-        <div class="row g-2 mb-3">
-            <div class="col-6">
-                <label for="data-inicio-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Início</label>
-                <input type="date" id="data-inicio-buscar-${mediaId}" class="form-control form-control-sm">
+            <div class="mb-2">                
+                <label for="assistidos-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Episódios Assistidos</label>
+                <input type="number" id="assistidos-buscar-${mediaId}" class="form-control form-control-sm" value="0" min="0" required>
             </div>
-            <div class="col-6">
-                <label for="data-fim-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Fim</label>
-                <input type="date" id="data-fim-buscar-${mediaId}" class="form-control form-control-sm">
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label for="data-inicio-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Início</label>
+                    <input type="date" id="data-inicio-buscar-${mediaId}" class="form-control form-control-sm">
+                </div>
+                <div class="col-6">
+                    <label for="data-fim-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Fim</label>
+                    <input type="date" id="data-fim-buscar-${mediaId}" class="form-control form-control-sm">
+                </div>
             </div>
-        </div>
 
-        <button type="submit" class="btn btn-success btn-sm w-100 btn-salvar-dinamico">Salvar</button>
-    `;
+            <button type="submit" class="btn btn-success btn-sm w-100 btn-salvar-dinamico">Salvar</button>
+        `;
 
-    containerAlvo.appendChild(formDinamico);
+        containerAlvo.appendChild(formDinamico);
 
-    const selectTipo = formDinamico.querySelector(`#tipo-buscar-${mediaId}`);
-    const selectPlataforma = formDinamico.querySelector(`#plataforma-buscar-${mediaId}`);
+        const selectTipo = formDinamico.querySelector(`#tipo-buscar-${mediaId}`);
+        const selectPlataforma = formDinamico.querySelector(`#plataforma-buscar-${mediaId}`);
 
-    if (selectTipo) this.listarTipos(selectTipo);
-    if (selectPlataforma) this.listarPlataforma(selectPlataforma);
+        if (selectTipo) this.listarTipos(selectTipo);
+        if (selectPlataforma) this.listarPlataforma(selectPlataforma);
 
-    formDinamico.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await this.salvarFormularioCatalogo(formDinamico);
-        formDinamico.remove();
+        formDinamico.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await this.salvarFormularioCatalogo(formDinamico);
+            formDinamico.remove();
 
-        const possuiGridCards = document.getElementById("saved-grid");
-        if (possuiGridCards) await this.listarColecao();
+            const possuiGridCards = document.getElementById("saved-grid");
+            if (possuiGridCards) await this.listarColecao();
 
-        formDinamico.innerHTML = ''
-    });
-
-};
-
-    async dispararAtualizacaoGeralMidias() {
-        abrirModalAcao({
-            titulo: "Atualizar Catálogo via TMDB",
-            conteudoHTML: `
-        <p>Deseja sincronizar e atualizar as informações os títulos do seu banco de dados com o TMDB agora?</p>
-        <div id="status-sincronizacao-lote" class="text-muted small fw-bold"></div>
-        `,
-            textoConfirmar: "Iniciar Atualização",
-            classeBotao: "btn-primary",
-
-            onConfirmar: async () => {
-                const containerStatus = document.getElementById("status-sincronizacao-lote");
-
-                try {
-                    if (containerStatus) containerStatus.innerHTML = "⏳ Pesquisando títulos no TMDB e vinculando identificadores...";
-
-                    const resultado = await this.vm.atualizarCatalogoEmLote((mensagem) => {
-                        if (containerStatus) containerStatus.innerHTML = `⏳ ${mensagem}`;
-                    });
-
-                    if (containerStatus) {
-                        containerStatus.innerHTML = `✅ Concluído! ${resultado.processados} itens vinculados e atualizados. Falhas: ${resultado.erros}`;
-                    }
-
-                    // Atualiza a interface de forma segura verificando qual elemento existe no DOM
-                    const possuiTabela = document.getElementById("tabelaCatalogo");
-                    const possuiGridCards = document.getElementById("saved-grid");
-
-                    if (possuiTabela) {
-                        await this.listarCatalogo();
-                    } else if (possuiGridCards) {
-                        await this.listarColecao();
-                    }
-
-                } catch (erro) {
-                    if (containerStatus) containerStatus.innerHTML = `❌ Ocorreu um erro crítico: ${erro.message}`;
-                    return false;
-                }
-            }
+            formDinamico.innerHTML = ''
         });
+
     };
 
     //Captura o clique em qualquer lugar do card e abre a modal de edição

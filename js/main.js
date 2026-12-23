@@ -22,6 +22,8 @@
     import { FinanceiroView } from "./modulos/financeiro/FinanceiroView.js";
     import { ContasViewModel } from "./modulos/contas/ContasViewModel.js";
     import { ContasView } from "./modulos/contas/ContasView.js";
+    import { NesteDiaViewModel } from "./modulos/nesteDia/NesteDiaViewModel.js";
+    import { NesteDiaView } from "./modulos/nesteDia/NesteDiaView.js";
 
    export async function inicializarHome() {
     const botaoTarefa = document.getElementById('adiciona-tarefa'); 
@@ -65,8 +67,7 @@
         await tvm.obterTarefas();   
         await cvm.obterCatalogo(); 
         await avm.obterAgenda();
-        await contasVM.obterContas();
-        await avm.gerarRecorrenciasAgenda();     
+        await contasVM.obterContas(); 
         
         estudoView.renderCursando("lista-cursando");
         tarefaView.listarTarefas('lista-tarefa')
@@ -78,6 +79,13 @@
         contadorView.exibirContador('contador')
         relogioView.exibirRelogio('relogio')
         contasView.renderContas('lista-contas')
+               const nesteDiaVM = new NesteDiaViewModel({
+            agenda: avm.agenda,
+            catalogo: cvm.catalogo,
+            cursos: evm.cursos
+        });
+        const nesteDiaView = new NesteDiaView(nesteDiaVM);
+        nesteDiaView.renderNesteDia('lista-neste-dia');
 
         const formCatalogoHTML = await utils.carregarFormulario("/pages/partials/formCatalogo.html");
         catalogoView.formHTML = formCatalogoHTML;

@@ -55,6 +55,8 @@ import { TiposView } from "./modulos/tipos/TiposView.js";
 
     await agendaView.listarAgenda();
 
+    await vm.gerarRecorrenciasAgenda();
+
     agendaView.renderProximosCompromissos(
         'proximos-compromissos',
         10

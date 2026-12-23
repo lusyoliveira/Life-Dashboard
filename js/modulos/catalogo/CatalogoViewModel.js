@@ -218,131 +218,162 @@ export class CatalogoViewModel {
     }
   }
 
-  // Método dedicado para preencher metadados de itens pendentes
-  async atualizarCatalogoEmLote(progressoCallback = null) {
+ limparTituloParaBuscaTMDB(titulo) {
+    if (!titulo) return "";
+
+    const tituloLimpo = String(titulo)
+      .replace(/\d+ª\s*(?:a|á|e)\s*\d+ª\s*temporada/gi, "")
+      .replace(/\d+ª\s*temporada/gi, "")
+      .replace(/temporada\s*\d+/gi, "")
+      .replace(/season\s*\d+/gi, "")
+      .replace(/\bs\d+\b/gi, "")
+      .replace(/\d+ª\s*temp/gi, "")
+      .replace(/parte\s*\d+/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+    return tituloLimpo || String(titulo).trim();
+  }
+
+   // Método dedicado para preencher metadados de itens pendentes via TMDB
+  async atualizarCatalogoEmLote(progressoCallback = null, { atualizarTodos = false } = {}) {
     try {
-      // 1. Busca TODOS os itens cadastrados no seu sistema
-      const dadosCatalogo = await this.obterCatalogo(); // Obtém todos os títulos do catálogo     
-      const todosOsItens = dadosCatalogo ? (Array.isArray(dadosCatalogo) ? dadosCatalogo : [dadosCatalogo]) : [];
+      // 1. Busca TODOS os itens cadastrados no banco de dados
+      const dadosCatalogo = await this.obterCatalogo();
+      const todosOsItens = dadosCatalogo
+        ? (Array.isArray(dadosCatalogo) ? dadosCatalogo : [dadosCatalogo])
+        : [];
 
       if (todosOsItens.length === 0) {
-        console.warn("Nenhum item encontrado no banco de dados para processamento.");
-        return { processados: 0, erros: 0 };
+        if (progressoCallback) progressoCallback("Nenhum título encontrado no catálogo.");
+        return { processados: 0, naoEncontrados: 0, erros: 0 };
       }
 
-      // Filtra APENAS os itens onde o ID_TMDB é nulo, indefinido ou vazio
-      const itensPendentes = todosOsItens.filter(item => !item.IdTMDB || item.IdTMDB === "" || item.IdTMDB === "null");
+      // Filtra itens sem ID_TMDB vinculado (ou processa todos se atualizarTodos = true)
+      const itensAlvo = atualizarTodos
+        ? todosOsItens
+        : todosOsItens.filter(
+            (item) =>
+              !item.IdTMDB ||
+              String(item.IdTMDB).trim() === "" ||
+              String(item.IdTMDB).trim().toLowerCase() === "null"
+          );
 
-      if (itensPendentes.length === 0) {
-        if (progressoCallback) progressoCallback("✅ Todos os títulos já possuem ID do TMDB vinculado!");
-        return { processados: 0, erros: 0 };
+      if (itensAlvo.length === 0) {
+        if (progressoCallback) progressoCallback("Todos os títulos já possuem ID do TMDB vinculado!");
+        return { processados: 0, naoEncontrados: 0, erros: 0 };
       }
 
       let processadosContador = 0;
+      let naoEncontradosContador = 0;
       let errosContador = 0;
 
-      // Divide a lista filtrada em lotes paralelos de 20 em 20 itens
-      const tamanhoDoLote = 20;
+      // Divide em lotes menores para respeitar o limite de requisições da API do TMDB
+      const tamanhoDoLote = 5;
       const lotes = [];
-      for (let i = 0; i < itensPendentes.length; i += tamanhoDoLote) {
-        lotes.push(itensPendentes.slice(i, i + tamanhoDoLote));
+      for (let i = 0; i < itensAlvo.length; i += tamanhoDoLote) {
+        lotes.push(itensAlvo.slice(i, i + tamanhoDoLote));
       }
-
-      console.log(`🎬 Iniciando reconciliação. Há ${itensPendentes.length} títulos pendentes de ID do TMDB.`);
 
       for (const [index, lote] of lotes.entries()) {
         if (progressoCallback) {
-          progressoCallback(`Analisando bloco de pendentes ${index + 1} de ${lotes.length}...`);
+          progressoCallback(
+            `Atualizando lote ${index + 1} de ${lotes.length} (${itensAlvo.length} título(s))...`
+          );
         }
 
         const promessasLote = lote.map(async (item) => {
           if (!item.Titulo) return;
 
-          // Limpa termos de temporada ("9ª Temporada", etc.) para a busca por texto não falhar
-          let tituloLimpo = item.Titulo
-            .replace(/\d+ª\s*temporada/i, '')
-            .replace(/temporada\s*\d+/i, '')
-            .replace(/season\s*\d+/i, '')
-            .replace(/s\d+/i, '')
-            .replace(/\d+ª\s*temp/i, '')
-            .replace(/(Parte 3)\s*\d+/i, '')
-            .replace(/1ª á 4ª Temporada\s*\d+/i, '')
-            .replace(/1ª á 3ª Temporada\s*\d+/i, '')
-            .replace(/11ª e 12ª Temporada\s*\d+/i, '')
-            .trim();
-
-          if (!tituloLimpo) tituloLimpo = item.Titulo;
-
-          const stringTipo = typeof item.Tipo === 'object' ? item.Tipo.descricao : item.Tipo;
-          const deparTipo = (stringTipo === 'Filme' || stringTipo === '6' || item.Media_Type === 'movie') ? 'movie' : 'tv';
+          const tituloLimpo = this.limparTituloParaBuscaTMDB(item.Titulo);
+          const stringTipo = typeof item.Tipo === "object" ? item.Tipo?.descricao : item.Tipo;
+          const deparaTipo =
+            stringTipo === "Filme" || String(stringTipo) === "6" || item.Media_Type === "movie"
+              ? "movie"
+              : "tv";
 
           try {
+            let idTMDB =
+              item.IdTMDB &&
+              String(item.IdTMDB).trim() !== "" &&
+              String(item.IdTMDB).trim().toLowerCase() !== "null"
+                ? String(item.IdTMDB).trim()
+                : null;
 
-            const respostaBusca = await apiTMDB.obterProgramaPorDescricao(tituloLimpo,deparTipo)
-            const resultadoBusca = await respostaBusca.json();
+            if (!idTMDB) {
+              const busca = await apiTMDB.obterProgramaPorDescricao(tituloLimpo, deparaTipo);
+              if (!busca || !busca.id_tmdb) {
+                console.warn(
+                  `Nenhuma correspondência encontrada no TMDB para: "${item.Titulo}" (Buscado como: "${tituloLimpo}")`
+                );
+                naoEncontradosContador++;
+                return;
+              }
+              idTMDB = String(busca.id_tmdb);
+            }
 
-            if (!resultadoBusca.results || resultadoBusca.results.length === 0) {
-              console.warn(`⚠️ Nenhuma correspondência encontrada no TMDB para o título: "${item.Titulo}" (Buscado como: "${tituloLimpo}")`);
+            // Busca os metadados completos sem carregar episódios de todas as temporadas
+            const detalhes = await apiTMDB.obterProgramaPorID(idTMDB, deparaTipo, false);
+            if (!detalhes || !detalhes.id_tmdb) {
+              naoEncontradosContador++;
               return;
             }
 
-            // Lendo o primeiro item da lista de resultados da pesquisa textual
-            const dadosTMDB = resultadoBusca.results[0];
-            const urlPosterCorreta = dadosTMDB.poster_path 
-              ? "https://image.tmdb.org/t/p/w500" + dadosTMDB.poster_path
-              : item.Poster_Path;
-
-            item.IdTMDB = dadosTMDB.id.toString();
-            item.Original_Name = dadosTMDB.original_title || dadosTMDB.original_name || item.Original_Name;
-            item.Overview = dadosTMDB.overview || item.Overview;
-            item.Poster_Path = urlPosterCorreta;
-            item.Popularity = dadosTMDB.popularity || item.Popularity;
-            item.First_Air_Date = dadosTMDB.release_date || dadosTMDB.first_air_date || item.First_Air_Date;
-            item.Vote_Average = dadosTMDB.vote_average || item.Vote_Average;
-
-            if (dadosTMDB.release_date || dadosTMDB.first_air_date) {
-              item.Year = new Date(dadosTMDB.release_date || dadosTMDB.first_air_date).getFullYear();
-            }
+            const firstAirDate =
+              detalhes.exibicao && detalhes.exibicao !== "N/A"
+                ? detalhes.exibicao
+                : item.First_Air_Date;
+            const anoCalculado =
+              detalhes.ano && detalhes.ano !== "N/A" && !Number.isNaN(detalhes.ano)
+                ? detalhes.ano
+                : firstAirDate
+                  ? new Date(firstAirDate).getFullYear()
+                  : item.Year;
 
             const payloadItem = new Catalogo(
               item.id,
               item.Titulo,
               item.Capa,
-              item.Tipo?.id || item.Tipo,
-              item.Status?.id || item.Status,
-              item.Plataforma?.id || item.Plataforma,
+              item.Tipo?.id ?? item.Tipo,
+              item.Status?.id ?? item.Status,
+              item.Plataforma?.id ?? item.Plataforma,
               item.Inicio,
               item.Fim,
-              item.Episodios,
+              item.Episodios ?? detalhes.total_episodios,
               item.Assistidos,
-              item.Temporadas,
+              item.Temporadas ?? detalhes.total_temporadas,
               item.Score,
               item.Vezes,
               item.Adicao,
-              item.IdTMDB, 
-              item.Original_Name,
-              item.Overview,
-              item.Poster_Path,
-              item.Popularity,
-              item.First_Air_Date,
-              item.Year,
-              item.Vote_Average
+              String(detalhes.id_tmdb),
+              detalhes.nome_original || item.Original_Name,
+              detalhes.sinopse || item.Overview,
+              detalhes.poster || item.Poster_Path,
+              detalhes.popularidade ?? item.Popularity,
+              firstAirDate,
+              anoCalculado,
+              detalhes.media_votos ?? item.Vote_Average
             );
 
             await this.salvarTitulo(payloadItem);
             processadosContador++;
           } catch (erro) {
-            console.error(`❌ Falha ao tentar reconciliar o título "${item.Titulo}":`, erro.message);
+            console.error(`Falha ao atualizar o título "${item.Titulo}":`, erro.message);
             errosContador++;
           }
         });
 
         await Promise.all(promessasLote);
-        await new Promise(resolve => setTimeout(resolve, 400));
+        if (index < lotes.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 400));
+        }
       }
 
-      return { processados: processadosContador, erros: errosContador };
-
+      return {
+        processados: processadosContador,
+        naoEncontrados: naoEncontradosContador,
+        erros: errosContador
+      };
     } catch (error) {
       console.error("Erro geral durante o processamento em lote:", error);
       throw error;

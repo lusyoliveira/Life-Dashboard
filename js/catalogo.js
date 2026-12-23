@@ -25,7 +25,6 @@ export async function inicializarCatalogo() {
     const formCatalogoHTML = await utils.carregarFormulario("/pages/partials/formCatalogo.html");
     const searchInput = document.getElementById('search-input');
     const searchButton = document.getElementById('search-button');
-    const btnSincronizar = document.getElementById("btnSincronizarTMDB");
     const btnBuscarCatalogo = document.getElementById("buscar-catalogo-button");
     const searchInputCatalogo = document.getElementById("buscar-catalogo-input");
 
@@ -194,12 +193,5 @@ export async function inicializarCatalogo() {
             }
         }
     });
-
-    // Aguarda o DOM estar pronto caso o script carregue antes do elemento existir
-    if (btnSincronizar) {
-        btnSincronizar.addEventListener("click", async () => {
-            await catalogoView.dispararAtualizacaoGeralMidias();
-        });
-    }
 };
 

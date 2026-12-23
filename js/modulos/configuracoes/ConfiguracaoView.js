@@ -1,3 +1,5 @@
+import { abrirModalAcao } from "../../Utils/modal.js";
+
 export class ConfiguracaoView {
     constructor(vm) {
         this.vm = vm;
@@ -68,9 +70,82 @@ export class ConfiguracaoView {
             configuracoes.ativaTMDB;
         document.getElementById('credencial-tmdb').value =
             configuracoes.chaveTMDB ?? "";
-            
+        
+        // Relógio Solar
+        const inputCorSol = document.getElementById('cor-sol');
+        const inputCorHora = document.getElementById('cor-planeta-hora');
+        const inputCorMinuto = document.getElementById('cor-planeta-minuto');
+        const inputCorSegundo = document.getElementById('cor-planeta-segundo');
+
+        if (inputCorSol) inputCorSol.value = configuracoes.corSol ?? '#e0e025';
+        if (inputCorHora) inputCorHora.value = configuracoes.corPlanetaHora ?? '#1d52a8';
+        if (inputCorMinuto) inputCorMinuto.value = configuracoes.corPlanetaMinuto ?? '#f97316';
+        if (inputCorSegundo) inputCorSegundo.value = configuracoes.corPlanetaSegundo ?? '#808080';
     };
 
+     async configuracaoRelogio(elementoId, configuracoes) {
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
+
+        elementoDestino.innerHTML = '';
+
+        const padroes = {
+            corSol: '#e0e025',
+            corPlanetaHora: '#1d52a8',
+            corPlanetaMinuto: '#f97316',
+            corPlanetaSegundo: '#808080'
+        };
+
+        const divContainer = document.createElement('div');
+        divContainer.classList.add('form-control', 'p-3');
+
+        const grid = document.createElement('div');
+        grid.classList.add('row', 'g-3');
+
+        const campos = [
+            { id: 'cor-sol', label: 'Sol (Relógio Digital)', valor: configuracoes?.corSol || padroes.corSol },
+            { id: 'cor-planeta-hora', label: 'Planeta da Hora', valor: configuracoes?.corPlanetaHora || padroes.corPlanetaHora },
+            { id: 'cor-planeta-minuto', label: 'Planeta dos Minutos', valor: configuracoes?.corPlanetaMinuto || padroes.corPlanetaMinuto },
+            { id: 'cor-planeta-segundo', label: 'Planeta dos Segundos', valor: configuracoes?.corPlanetaSegundo || padroes.corPlanetaSegundo }
+        ];
+
+        campos.forEach((campo) => {
+            const col = document.createElement('div');
+            col.classList.add('col-6');
+
+            const label = document.createElement('label');
+            label.classList.add('form-label', 'small', 'mb-1');
+            label.setAttribute('for', campo.id);
+            label.textContent = campo.label;
+
+            const input = document.createElement('input');
+            input.setAttribute('type', 'color');
+            input.setAttribute('id', campo.id);
+            input.setAttribute('title', campo.label);
+            input.classList.add('form-control', 'form-control-color', 'w-100');
+            input.value = campo.valor;
+
+            col.appendChild(label);
+            col.appendChild(input);
+            grid.appendChild(col);
+        });
+
+        const btnRestaurar = document.createElement('button');
+        btnRestaurar.setAttribute('type', 'button');
+        btnRestaurar.classList.add('btn', 'btn-sm', 'btn-outline-secondary', 'mt-3');
+        btnRestaurar.textContent = 'Restaurar cores padrão';
+        btnRestaurar.addEventListener('click', () => {
+            document.getElementById('cor-sol').value = padroes.corSol;
+            document.getElementById('cor-planeta-hora').value = padroes.corPlanetaHora;
+            document.getElementById('cor-planeta-minuto').value = padroes.corPlanetaMinuto;
+            document.getElementById('cor-planeta-segundo').value = padroes.corPlanetaSegundo;
+        });
+
+        divContainer.appendChild(grid);
+        divContainer.appendChild(btnRestaurar);
+        elementoDestino.appendChild(divContainer);
+    };
+    
     async configuracaoContagem(elementoId, configuracoes) {
         const elementoDestino = document.getElementById(elementoId) 
 
@@ -428,20 +503,11 @@ export class ConfiguracaoView {
             labelSwitch.textContent = 'Habilita The Movie Database'
 
             const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaTMDB) {                
-                    inputSwitch.setAttribute('checked', 'checked')
-                    } 
             inputSwitch.classList.add('form-check-input')
             inputSwitch.setAttribute('type', 'checkbox')
             inputSwitch.setAttribute('role', 'switch')
             inputSwitch.setAttribute('id', 'habilitar-tmdb')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaTMDB) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+          inputSwitch.checked = Boolean(configuracoes?.ativaTMDB);
 
             const divCredencial = document.createElement('div');
             divCredencial.classList.add('form-text')
@@ -457,7 +523,26 @@ export class ConfiguracaoView {
             inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
             inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
             inputCredencial.setAttribute('id', 'credencial-tmdb')
-            inputCredencial.value = configuracoes.chaveTMDB
+            inputCredencial.value = configuracoes?.chaveTMDB ?? ''
+
+            const divSincronizacao = document.createElement('div');
+            divSincronizacao.classList.add('mt-3');
+
+            const btnSincronizar = document.createElement('button');
+            btnSincronizar.setAttribute('type', 'button');
+            btnSincronizar.setAttribute('id', 'btnSincronizarTMDB');
+            btnSincronizar.classList.add('btn', 'btn-outline-primary', 'd-inline-flex', 'align-items-center', 'gap-2');
+            const iconeSincronizar = document.createElement('i');
+            iconeSincronizar.classList.add('bi', 'bi-arrow-repeat');
+            btnSincronizar.appendChild(iconeSincronizar);
+            btnSincronizar.appendChild(document.createTextNode('Atualizar Catálogo com TMDB'));
+
+            const statusSincronizacao = document.createElement('div');
+            statusSincronizacao.setAttribute('id', 'status-sincronizacao-tmdb');
+            statusSincronizacao.classList.add('form-text', 'mt-2');
+
+            divSincronizacao.appendChild(btnSincronizar);
+            divSincronizacao.appendChild(statusSincronizacao);
 
             divSwitch.appendChild(labelSwitch)
             divSwitch.appendChild(inputSwitch)
@@ -466,7 +551,61 @@ export class ConfiguracaoView {
             divTMDB.appendChild(tituloTMDB)
             divTMDB.appendChild(divSwitch)
             divTMDB.appendChild(divCredencial)
+            divTMDB.appendChild(divSincronizacao)
             elementoDestino.appendChild(divTMDB)
         }
+    };
+
+    async dispararAtualizacaoGeralMidias(catalogoVM) {
+        const chaveAtual = (document.getElementById('credencial-tmdb')?.value || '').trim();
+        const statusPagina = document.getElementById('status-sincronizacao-tmdb');
+
+        if (!chaveAtual) {
+            if (statusPagina) {
+                statusPagina.textContent = 'Informe e salve a chave da API do TMDB antes de atualizar o catálogo.';
+            }
+            return;
+        }
+
+        abrirModalAcao({
+            titulo: "Atualizar Catálogo via TMDB",
+            conteudoHTML: `
+                <p>Deseja sincronizar e atualizar os títulos pendentes do catálogo com os dados do TMDB?</p>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="tmdb-atualizar-todos">
+                    <label class="form-check-label" for="tmdb-atualizar-todos">
+                        Atualizar também os títulos que já possuem ID do TMDB vinculado
+                    </label>
+                </div>
+                <div id="status-sincronizacao-lote" class="text-muted small fw-bold"></div>
+            `,
+            textoConfirmar: "Iniciar Atualização",
+            classeBotao: "btn-primary",
+
+            onConfirmar: async () => {
+                const containerStatus = document.getElementById("status-sincronizacao-lote");
+                const atualizarTodos = Boolean(document.getElementById("tmdb-atualizar-todos")?.checked);
+
+                try {
+                    const msgInicial = "Pesquisando títulos no TMDB e atualizando metadados...";
+                    if (containerStatus) containerStatus.textContent = msgInicial;
+                    if (statusPagina) statusPagina.textContent = msgInicial;
+
+                    const resultado = await catalogoVM.atualizarCatalogoEmLote((mensagem) => {
+                        if (containerStatus) containerStatus.textContent = mensagem;
+                        if (statusPagina) statusPagina.textContent = mensagem;
+                    }, { atualizarTodos });
+
+                    const resumoFinal = `Concluído! Atualizados: ${resultado.processados} | Não encontrados: ${resultado.naoEncontrados} | Erros: ${resultado.erros}`;
+                    if (containerStatus) containerStatus.textContent = resumoFinal;
+                    if (statusPagina) statusPagina.textContent = resumoFinal;
+                } catch (erro) {
+                    const msgErro = `Erro ao atualizar catálogo: ${erro.message}`;
+                    if (containerStatus) containerStatus.textContent = msgErro;
+                    if (statusPagina) statusPagina.textContent = msgErro;
+                    return false;
+                }
+            }
+        });
     };
 }
