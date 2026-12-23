@@ -7,9 +7,10 @@ export default class Agenda {
     Data
     Recorrente
     Periodicidade
+    Capa
 
 
-    constructor (id,titulo,status,categoria,tipo,data,recorrente, periodicidade,) {
+    constructor (id,titulo,status,categoria,tipo,data,recorrente, periodicidade, capa = null) {
         this.id = id
         this.Titulo = titulo           
         this.Status = status  
@@ -18,5 +19,6 @@ export default class Agenda {
         this.Data = data        
         this.Recorrente = recorrente ? recorrente : false
         this.Periodicidade = periodicidade ? periodicidade : null
+        this.Capa = capa ?? null
     }
 }

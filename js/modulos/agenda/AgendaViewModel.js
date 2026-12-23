@@ -31,7 +31,8 @@ export class AgendaViewModel {
           },
           compromisso.data,
           compromisso.recorrente,
-          compromisso.periodicidade
+          compromisso.periodicidade,
+          compromisso.capa ?? compromisso.Capa ?? null
         );             
         return compromissos;        
     })     
@@ -59,7 +60,8 @@ export class AgendaViewModel {
           },
           compromisso.data,
           compromisso.recorrente,
-          compromisso.periodicidade
+          compromisso.periodicidade,
+          compromisso.capa ?? compromisso.Capa ?? null
         );                   
       return agenda
   };
