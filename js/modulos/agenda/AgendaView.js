@@ -69,15 +69,17 @@ export class AgendaView {
     const checkboxRecorrente = document.getElementById('recorrente-adicionar');
     const divrecorrrencia = document.getElementById('periodicidade');
 
-    checkboxRecorrente.addEventListener('change', () => {
-      if (checkboxRecorrente.checked) {
-        divrecorrrencia.classList.remove('d-none');
-        divrecorrrencia.classList.add('d-block');
-      } else {
-        divrecorrrencia.classList.remove('d-block');
-        divrecorrrencia.classList.add('d-none');
-      }
-    });
+    if (checkboxRecorrente && divrecorrrencia) {
+      checkboxRecorrente.addEventListener('change', () => {
+        if (checkboxRecorrente.checked) {
+          divrecorrrencia.classList.remove('d-none');
+          divrecorrrencia.classList.add('d-block');
+        } else {
+          divrecorrrencia.classList.remove('d-block');
+          divrecorrrencia.classList.add('d-none');
+        }
+      });
+    }
 
     utils.limparFormulario();
 
