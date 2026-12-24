@@ -34,9 +34,20 @@ export default class Agenda {
         this.Recorrente = recorrente ? recorrente : false
         this.Periodicidade = periodicidade ? periodicidade : null
         this.Capa = capa ?? null
-        this.Contatos = Array.isArray(contatos) ? contatos : []
-        this.ContatosIds = Array.isArray(contatosIds)
-            ? contatosIds
-            : this.Contatos.map((c) => c.id).filter((cid) => cid !== undefined && cid !== null)
+        if (Array.isArray(contatos)) {
+            this.Contatos = contatos
+        } else if (contatos && typeof contatos === "object") {
+            this.Contatos = [contatos]
+        } else {
+            this.Contatos = []
+        }
+
+        if (Array.isArray(contatosIds)) {
+            this.ContatosIds = contatosIds
+        } else if (contatosIds !== null && contatosIds !== undefined && contatosIds !== "") {
+            this.ContatosIds = [contatosIds]
+        } else {
+            this.ContatosIds = this.Contatos.map((c) => c.id).filter((cid) => cid !== undefined && cid !== null)
+        }
     }
 }

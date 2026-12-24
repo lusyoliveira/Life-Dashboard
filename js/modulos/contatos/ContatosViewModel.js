@@ -45,8 +45,16 @@ export class ContatosViewModel {
             salvo = await api.salvarDados(payload, this.endpoint);
         }
 
+        // Controller.js do API-Life-Dashboard retorna:
+        // - POST: { message: "...", registro: { ... } }
+        // - PUT:  { message: "..." }
+        const registro = salvo?.registro || salvo?.data || (salvo?.id ? salvo : null);
+        const contatoFinal = registro
+            ? new Contato(registro)
+            : new Contato({ ...payload, id: payload.id ?? null });
+
         await this.obterContatos();
-        return new Contato(salvo || payload);
+        return contatoFinal;
     }
 
     async importarContatos(listaContatos, { ignorarDuplicados = true } = {}) {
@@ -54,7 +62,8 @@ export class ContatosViewModel {
             .map((item) => new Contato(item).toPayload())
             .filter((p) => p.nome || p.sobrenome || p.email || p.telefone);
 
-        // Tenta endpoint em lote usando urlBase configurado em metodoApi.js
+        // Tenta endpoint em lote apenas se o backend suportar (no API-Life-Dashboard padrão não existe /importar)
+        let usarFallbackIndividual = false;
         try {
             const response = await fetch(`${urlBase}/${this.endpoint}/importar`, {
                 method: "POST",
@@ -78,19 +87,19 @@ export class ContatosViewModel {
                 };
             }
 
-            // Se o backend externo não possuir rota /importar (404/405), segue para fallback individual
-            if (response.status !== 404 && response.status !== 405) {
+            if (response.status === 404 || response.status === 405) {
+                usarFallbackIndividual = true;
+            } else {
                 const texto = await response.text().catch(() => "");
                 throw new Error(texto || `Falha no servidor (${response.status})`);
             }
         } catch (erro) {
-            // Se falhou por rede ou CORS, deixa propagar apenas se não for ausência de rota em lote
-            if (erro && !/404|405/.test(String(erro.message || ""))) {
-                console.warn("Endpoint em lote indisponível, importando individualmente:", erro.message);
+            if (!usarFallbackIndividual) {
+                usarFallbackIndividual = true;
             }
         }
 
-        // Fallback universal: importa via POST /:endpoint um por um (compatível com qualquer API REST)
+        // Importa via POST /:endpoint um por um (compatível com API-Life-Dashboard)
         await this.obterContatos();
         const existentes = [...this.contatos];
         let importados = 0;
@@ -118,7 +127,8 @@ export class ContatosViewModel {
 
             try {
                 const salvo = await api.salvarDados(payload, this.endpoint);
-                existentes.push(new Contato(salvo || payload));
+                const registro = salvo?.registro || salvo?.data || (salvo?.id ? salvo : null);
+                existentes.push(new Contato(registro || payload));
                 importados++;
             } catch (erroItem) {
                 erros.push(`${payload.nome || payload.email || "Contato"}: ${erroItem.message}`);

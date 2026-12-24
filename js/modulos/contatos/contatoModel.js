@@ -14,6 +14,15 @@ function normalizarFotoEntrada(foto) {
     return utils.renderMiniatura(foto) || "";
 }
 
+function formatarDataParaBackend(valor) {
+    const data = normalizarDataInput(valor);
+    if (!data) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+        return `${data}T00:00:00.000Z`;
+    }
+    return data;
+}
+
 export default class Contato {
     constructor(dados = {}) {
         const d = dados || {};
@@ -47,10 +56,9 @@ export default class Contato {
     }
 
     /**
-     * Gera payload compatível com validações estritas (Sequelize/Express):
-     * - Campos opcionais vazios não são enviados como "" (evita erro 400 em DATE/DATEONLY, isEmail, isUrl e BLOB).
-     * - No PUT (quando há id), envia null para campos limpos.
-     * - No POST (sem id), omite campos opcionais vazios para preservar defaults do banco.
+     * Gera payload compatível com o model Contatos do backend API-Life-Dashboard (Sequelize):
+     * - Envia dataNascimento no formato ISO UTC (DataTypes.DATE).
+     * - Envia null (ou omite no POST) para campos opcionais vazios em vez de "".
      */
     toPayload() {
         const ehEdicao = this.id !== null && this.id !== undefined && this.id !== "";
@@ -66,7 +74,7 @@ export default class Contato {
             telefone: limparOpcional(this.telefone),
             telefoneSecundario: limparOpcional(this.telefoneSecundario),
             email: limparOpcional(this.email),
-            dataNascimento: limparOpcional(normalizarDataInput(this.dataNascimento)),
+            dataNascimento: formatarDataParaBackend(this.dataNascimento),
             foto: limparOpcional(typeof this.foto === "string" ? this.foto : ""),
             empresa: limparOpcional(this.empresa),
             cargo: limparOpcional(this.cargo),
