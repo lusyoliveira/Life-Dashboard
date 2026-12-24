@@ -1,6 +1,34 @@
-import api, { urlBase } from "../../servicos/metodoApi.js";
+import api from "../../servicos/metodoApi.js";
 import Contato from "./contatoModel.js";
 import { ehAniversarioNoDia, obterNomeCompleto } from "./contatosUI.js";
+
+function extrairErroResposta(resposta) {
+    if (!resposta || typeof resposta !== "object") {
+        return null;
+    }
+
+    if (Array.isArray(resposta.errors) && resposta.errors.length > 0) {
+        return resposta.errors
+            .map((e) => e?.message || e?.msg || String(e))
+            .filter(Boolean)
+            .join(" · ");
+    }
+
+    if (resposta.error || resposta.erro) {
+        return String(resposta.error || resposta.erro);
+    }
+
+    if (
+        resposta.message &&
+        !resposta.registro &&
+        !resposta.id &&
+        /erro|obrigatóri|inválid|não encontrado|falha|branco/i.test(String(resposta.message))
+    ) {
+        return String(resposta.message);
+    }
+
+    return null;
+}
 
 export class ContatosViewModel {
     constructor(endpoint = "contatos") {
@@ -10,13 +38,7 @@ export class ContatosViewModel {
 
     async obterContatos() {
         const resposta = await api.buscarDados(this.endpoint);
-        const lista = Array.isArray(resposta)
-            ? resposta
-            : Array.isArray(resposta?.dados)
-            ? resposta.dados
-            : Array.isArray(resposta?.contatos)
-            ? resposta.contatos
-            : [];
+        const lista = Array.isArray(resposta) ? resposta : [];
 
         this.contatos = lista
             .map((item) => new Contato(item))
@@ -43,12 +65,16 @@ export class ContatosViewModel {
             salvo = await api.atualizarDados(payload, this.endpoint);
         } else {
             salvo = await api.salvarDados(payload, this.endpoint);
+            const erro = extrairErroResposta(salvo);
+            if (erro) {
+                throw new Error(erro);
+            }
         }
 
         // Controller.js do API-Life-Dashboard retorna:
         // - POST: { message: "...", registro: { ... } }
         // - PUT:  { message: "..." }
-        const registro = salvo?.registro || salvo?.data || (salvo?.id ? salvo : null);
+        const registro = salvo?.registro || (salvo?.id ? salvo : null);
         const contatoFinal = registro
             ? new Contato(registro)
             : new Contato({ ...payload, id: payload.id ?? null });
@@ -62,44 +88,6 @@ export class ContatosViewModel {
             .map((item) => new Contato(item).toPayload())
             .filter((p) => p.nome || p.sobrenome || p.email || p.telefone);
 
-        // Tenta endpoint em lote apenas se o backend suportar (no API-Life-Dashboard padrão não existe /importar)
-        let usarFallbackIndividual = false;
-        try {
-            const response = await fetch(`${urlBase}/${this.endpoint}/importar`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    contatos: payloads,
-                    ignorarDuplicados
-                })
-            });
-
-            if (response.ok) {
-                const resultado = await response.json();
-                await this.obterContatos();
-                return {
-                    importados: Number(resultado.importados) || 0,
-                    ignorados: Number(resultado.ignorados) || 0,
-                    falhas: 0,
-                    erros: []
-                };
-            }
-
-            if (response.status === 404 || response.status === 405) {
-                usarFallbackIndividual = true;
-            } else {
-                const texto = await response.text().catch(() => "");
-                throw new Error(texto || `Falha no servidor (${response.status})`);
-            }
-        } catch (erro) {
-            if (!usarFallbackIndividual) {
-                usarFallbackIndividual = true;
-            }
-        }
-
-        // Importa via POST /:endpoint um por um (compatível com API-Life-Dashboard)
         await this.obterContatos();
         const existentes = [...this.contatos];
         let importados = 0;
@@ -127,7 +115,13 @@ export class ContatosViewModel {
 
             try {
                 const salvo = await api.salvarDados(payload, this.endpoint);
-                const registro = salvo?.registro || salvo?.data || (salvo?.id ? salvo : null);
+                const erro = extrairErroResposta(salvo);
+                if (erro) {
+                    erros.push(`${payload.nome || payload.email || "Contato"}: ${erro}`);
+                    continue;
+                }
+
+                const registro = salvo?.registro || (salvo?.id ? salvo : null);
                 existentes.push(new Contato(registro || payload));
                 importados++;
             } catch (erroItem) {
