@@ -18,6 +18,10 @@ const pageModules = {
         importar: () => import('/js/catalogo.js'),
         init: 'inicializarCatalogo'
     },
+    '/pages/contatos.html': {
+        importar: () => import('/js/contatos.js'),
+        init: 'inicializarContatos'
+    },
     '/pages/financeiro.html': {
         importar: () => import('/js/financeiro.js'),
         init: 'inicializarFinanceiro'

@@ -24,6 +24,7 @@
     import { ContasView } from "./modulos/contas/ContasView.js";
     import { NesteDiaViewModel } from "./modulos/nesteDia/NesteDiaViewModel.js";
     import { NesteDiaView } from "./modulos/nesteDia/NesteDiaView.js";
+    import { ContatosViewModel } from "./modulos/contatos/ContatosViewModel.js";
 
    export async function inicializarHome() {
     const botaoTarefa = document.getElementById('adiciona-tarefa'); 
@@ -63,11 +64,14 @@
         //         }
         //     }, configuracoes.atualizaClima ? configuracoes.atualizaClima * 60000 : 0); // Converte minutos para milissegundos
         // }
+        const contatosVM = new ContatosViewModel("contatos");
         await evm.obterCursos(); 
         await tvm.obterTarefas();   
         await cvm.obterCatalogo(); 
         await avm.obterAgenda();
-        await contasVM.obterContas(); 
+        await contasVM.obterContas();
+        await contatosVM.obterContatos();
+        await avm.gerarRecorrenciasAgenda();     
         
         estudoView.renderCursando("lista-cursando");
         tarefaView.listarTarefas('lista-tarefa')
@@ -79,10 +83,11 @@
         contadorView.exibirContador('contador')
         relogioView.exibirRelogio('relogio')
         contasView.renderContas('lista-contas')
-               const nesteDiaVM = new NesteDiaViewModel({
+        const nesteDiaVM = new NesteDiaViewModel({
             agenda: avm.agenda,
             catalogo: cvm.catalogo,
-            cursos: evm.cursos
+            cursos: evm.cursos,
+            contatos: contatosVM.contatos
         });
         const nesteDiaView = new NesteDiaView(nesteDiaVM);
         nesteDiaView.renderNesteDia('lista-neste-dia');
@@ -138,4 +143,3 @@
         });
 
     } 
-

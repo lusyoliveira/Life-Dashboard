@@ -1,0 +1,61 @@
+<section class="contatos-page py-3 px-2 px-md-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h1 class="h3 mb-1 fw-semibold">Contatos</h1>
+            <p class="text-body-secondary small mb-0" id="contatos-resumo-total">0 contatos cadastrados</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btn-importar-contatos">
+                <i class="bi bi-upload me-1"></i>Importar
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btn-exportar-contatos">
+                <i class="bi bi-download me-1"></i>Exportar
+            </button>
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" id="btn-novo-contato">
+                <i class="bi bi-person-plus me-1"></i>Novo contato
+            </button>
+        </div>
+    </div>
+
+    <div id="contatos-feedback" class="mb-3 d-none" role="status" aria-live="polite"></div>
+
+    <div class="contatos-layout">
+        <!-- Coluna 1: ~30% - Lista de contatos -->
+        <aside class="contatos-coluna-lista bg-body-tertiary border rounded-3" aria-label="Lista de contatos">
+            <div class="contatos-lista-topo p-3 border-bottom">
+                <div class="input-group input-group-sm mb-2">
+                    <span class="input-group-text bg-transparent border-end-0">
+                        <i class="bi bi-search text-body-secondary"></i>
+                    </span>
+                    <input
+                        type="search"
+                        class="form-control border-start-0"
+                        id="contatos-busca"
+                        placeholder="Buscar por nome, telefone ou e-mail..."
+                        aria-label="Buscar contatos"
+                    >
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <select class="form-select form-select-sm" id="contatos-filtro-grupo" aria-label="Filtrar por grupo">
+                        <option value="todos">Todos os grupos</option>
+                    </select>
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm text-nowrap"
+                        id="contatos-filtro-favoritos"
+                        title="Mostrar apenas favoritos"
+                        aria-pressed="false"
+                    >
+                        <i class="bi bi-star me-1"></i>Favoritos
+                    </button>
+                </div>
+            </div>
+
+            <div class="contatos-lista-scroll" id="contatos-lista" role="listbox" aria-label="Contatos cadastrados"></div>
+        </aside>
+
+        <!-- Coluna 2: ~70% - Visualização e edição do contato -->
+        <section class="contatos-coluna-detalhe bg-body-tertiary border rounded-3" id="contatos-detalhe" aria-label="Detalhes e edição do contato"></section>
+    </div>
+</section>

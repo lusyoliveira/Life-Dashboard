@@ -1,5 +1,4 @@
 import api from "../../servicos/metodoApi.js";
-import utils from "../../Utils/utils.js"
 import Agenda from "../agenda/agendaModel.js";
 import { CategoriaViewModel } from "../categorias/CategoriasViewModel.js";
  
@@ -31,7 +30,10 @@ export class AgendaViewModel {
           },
           compromisso.data,
           compromisso.recorrente,
-          compromisso.periodicidade
+          compromisso.periodicidade,
+          compromisso.capa ?? compromisso.Capa ?? null,
+          compromisso.Contatos ?? [],
+          compromisso.contatosIds ?? []
         );             
         return compromissos;        
     })     
@@ -59,7 +61,10 @@ export class AgendaViewModel {
           },
           compromisso.data,
           compromisso.recorrente,
-          compromisso.periodicidade
+          compromisso.periodicidade,
+          compromisso.capa ?? compromisso.Capa ?? null,
+          compromisso.Contatos ?? [],
+          compromisso.contatosIds ?? []
         );                   
       return agenda
   };
@@ -117,7 +122,7 @@ export class AgendaViewModel {
       };
   };
   
- obterCompetenciaLocal(data = new Date()) {
+  obterCompetenciaLocal(data = new Date()) {
     const ano = data.getFullYear();
     const mes = data.getMonth(); // 0..11
     const chave = `${ano}-${String(mes + 1).padStart(2, '0')}`;
@@ -154,7 +159,7 @@ export class AgendaViewModel {
       minuto: data.getUTCMinutes(),
       segundo: data.getUTCSeconds()
     };
-    }
+  }
 
   ultimoDiaDoMes(ano, mes) {
     return new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
@@ -278,7 +283,8 @@ export class AgendaViewModel {
         categoriaId: compromisso.Categoria?.id ?? compromisso.Categoria,
         tipoId: compromisso.Tipo?.id ?? compromisso.Tipo,
         recorrente: true,
-        periodicidade: compromisso.Periodicidade
+        periodicidade: compromisso.Periodicidade,
+        contatosIds: compromisso.ContatosIds ?? []
       };
 
       await api.atualizarDados(payload, this.endpoint);

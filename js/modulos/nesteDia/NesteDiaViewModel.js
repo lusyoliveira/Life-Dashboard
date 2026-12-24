@@ -1,10 +1,12 @@
 import utils from "../../Utils/utils.js";
+import { calcularIdadeNoAno, ehAniversarioNoDia, obterNomeCompleto } from "../contatos/contatosUI.js";
 
 export class NesteDiaViewModel {
-  constructor({ agenda = [], catalogo = [], cursos = [] } = {}) {
+  constructor({ agenda = [], catalogo = [], cursos = [], contatos = [] } = {}) {
     this.agenda = agenda;
     this.catalogo = catalogo;
     this.cursos = cursos;
+    this.contatos = contatos;
   }
 
   extrairDataLocal(valor) {
@@ -84,8 +86,7 @@ export class NesteDiaViewModel {
         modulo: "Agenda",
         icone: "bi-calendar-event",
         titulo: item.Titulo || "Compromisso",
-        imagem:  "",
-        //imagem: utils.renderMiniatura(item.Capa) || "",
+        imagem: utils.renderMiniatura(item.Capa) || "",
         status: null,
         plataforma: null,
         data: dataItem,
@@ -133,8 +134,33 @@ export class NesteDiaViewModel {
       });
     });
 
+    // Aniversários de contatos (recorrentes todo ano)
+    this.contatos.forEach((contato) => {
+      if (!contato.dataNascimento) return;
+      if (!ehAniversarioNoDia(contato.dataNascimento, hoje.getDate(), hoje.getMonth(), hoje.getFullYear())) {
+        return;
+      }
+
+      const idade = calcularIdadeNoAno(contato.dataNascimento, hoje.getFullYear());
+      const dataItem = this.extrairDataLocal(contato.dataNascimento);
+
+      lembrancas.push({
+        modulo: "Aniversário",
+        icone: "bi-cake2-fill",
+        titulo: obterNomeCompleto(contato),
+        imagem: utils.renderMiniatura(contato.foto) || "",
+        status: idade !== null ? `${idade} anos hoje` : "Hoje",
+        plataforma: contato.grupo || null,
+        data: dataItem || hoje,
+        mesmoMes: true,
+        tempoDecorrido: idade !== null ? `${idade} ${idade === 1 ? "ano" : "anos"}` : "Hoje"
+      });
+    });
+
     // Prioriza aniversários (mesmo dia e mês em anos anteriores), depois mais recentes
     return lembrancas.sort((a, b) => {
+      if (a.modulo === "Aniversário" && b.modulo !== "Aniversário") return -1;
+      if (b.modulo === "Aniversário" && a.modulo !== "Aniversário") return 1;
       if (a.mesmoMes !== b.mesmoMes) return a.mesmoMes ? -1 : 1;
       return b.data.getTime() - a.data.getTime();
     });

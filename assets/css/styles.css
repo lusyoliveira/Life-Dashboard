@@ -184,3 +184,271 @@
     cursor: pointer;
     font-weight: bold;
 }
+
+/* Módulo de Contatos (30% lista / 70% edição) */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.contatos-page {
+    min-height: calc(100vh - 135px);
+}
+
+.contatos-layout {
+    display: flex;
+    gap: 1rem;
+    align-items: stretch;
+    min-height: calc(100vh - 250px);
+}
+
+.contatos-coluna-lista {
+    flex: 0 0 30%;
+    width: 30%;
+    max-width: 30%;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: calc(100vh - 230px);
+}
+
+.contatos-coluna-detalhe {
+    flex: 1 1 70%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.contatos-lista-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.contato-lista-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+    background: transparent;
+    color: var(--bs-body-color);
+    text-align: left;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+}
+
+.contato-lista-item:hover {
+    background-color: var(--bs-secondary-bg);
+}
+
+.contato-lista-item.ativo {
+    background-color: rgba(29, 82, 168, 0.22);
+}
+
+.contato-lista-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.contato-lista-nome {
+    font-weight: 600;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.contato-lista-meta {
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.contato-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: #ffffff;
+    font-weight: 600;
+    overflow: hidden;
+    user-select: none;
+    line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.contato-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.contato-avatar-grande {
+    border: 2px solid var(--bs-border-color);
+}
+
+.contato-avatar-placeholder {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background-color: var(--bs-secondary-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.contatos-form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.contatos-detalhe-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+
+/* Aniversários no calendário da Home */
+.aniversario-dia-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.25rem 0.35rem;
+    border-radius: 6px;
+    background-color: rgba(174, 4, 100, 0.18);
+    border: 1px solid rgba(174, 4, 100, 0.42);
+    color: var(--bs-body-color);
+    text-align: left;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.aniversario-dia-item:hover {
+    background-color: rgba(174, 4, 100, 0.32);
+}
+
+.aniversario-dia-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.aniversario-dia-nome {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aniversario-dia-sub {
+    font-size: 0.85em;
+    color: var(--bs-secondary-color);
+}
+
+/* Avatares vinculados em compromissos da Agenda */
+.agenda-contatos-grupo {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.agenda-contatos-grupo .contato-avatar + .contato-avatar {
+    margin-left: -8px;
+}
+
+.agenda-contatos-selecionados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.agenda-contato-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.4rem 0.2rem 0.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-secondary-bg);
+    font-size: 0.82rem;
+}
+
+.agenda-contato-chip-remover {
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    padding: 0 0.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.agenda-contato-chip-remover:hover {
+    color: var(--bs-danger);
+}
+
+.agenda-contatos-sugestoes {
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+}
+
+.agenda-contato-opcao {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+    background: transparent;
+    color: var(--bs-body-color);
+    text-align: left;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+
+.agenda-contato-opcao:last-child {
+    border-bottom: 0;
+}
+
+.agenda-contato-opcao:hover {
+    background-color: var(--bs-secondary-bg);
+}
+
+@media (max-width: 991.98px) {
+    .contatos-layout {
+        flex-direction: column;
+        min-height: auto;
+    }
+
+    .contatos-coluna-lista {
+        flex: none;
+        width: 100%;
+        max-width: 100%;
+        max-height: 360px;
+    }
+
+    .contatos-coluna-detalhe {
+        flex: none;
+        width: 100%;
+    }
+}
