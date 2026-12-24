@@ -32,7 +32,9 @@ export class AgendaViewModel {
           compromisso.data,
           compromisso.recorrente,
           compromisso.periodicidade,
-          compromisso.capa ?? compromisso.Capa ?? null
+          compromisso.capa ?? compromisso.Capa ?? null,
+          compromisso.Contatos ?? [],
+          compromisso.contatosIds ?? []
         );             
         return compromissos;        
     })     
@@ -61,7 +63,9 @@ export class AgendaViewModel {
           compromisso.data,
           compromisso.recorrente,
           compromisso.periodicidade,
-          compromisso.capa ?? compromisso.Capa ?? null
+          compromisso.capa ?? compromisso.Capa ?? null,
+          compromisso.Contatos ?? [],
+          compromisso.contatosIds ?? []
         );                   
       return agenda
   };
@@ -280,7 +284,8 @@ export class AgendaViewModel {
         categoriaId: compromisso.Categoria?.id ?? compromisso.Categoria,
         tipoId: compromisso.Tipo?.id ?? compromisso.Tipo,
         recorrente: true,
-        periodicidade: compromisso.Periodicidade
+        periodicidade: compromisso.Periodicidade,
+        contatosIds: compromisso.ContatosIds ?? []
       };
 
       await api.atualizarDados(payload, this.endpoint);

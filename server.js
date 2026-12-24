@@ -108,6 +108,7 @@ const db = {
   contas: [],
   tarefas: [],
   agenda: [],
+  contatos: [],
   cursos: [],
   transacoes: [],
   catalogo: [],
@@ -157,6 +158,74 @@ const normalizePayload = (collection, body = {}) => {
     if (normalized.Data !== undefined && normalized.data === undefined) normalized.data = normalized.Data;
     if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = normalized.Recorrente;
     if (normalized.Periodicidade !== undefined && normalized.periodicidade === undefined) normalized.periodicidade = normalized.Periodicidade;
+    if (normalized.ContatosIds !== undefined && normalized.contatosIds === undefined) normalized.contatosIds = normalized.ContatosIds;
+    if (normalized.Contatos !== undefined && normalized.contatosIds === undefined) {
+      normalized.contatosIds = Array.isArray(normalized.Contatos)
+        ? normalized.Contatos.map((c) => (typeof c === 'object' && c !== null ? c.id : c))
+        : [];
+      delete normalized.Contatos;
+    }
+    if (normalized.contatosIds !== undefined) {
+      const lista = Array.isArray(normalized.contatosIds) ? normalized.contatosIds : [];
+      const vistos = new Set();
+      normalized.contatosIds = lista
+        .filter((id) => id !== null && id !== undefined && id !== '')
+        .map((id) => (Number.isNaN(Number(id)) ? String(id) : Number(id)))
+        .filter((id) => {
+          const chave = String(id);
+          if (vistos.has(chave)) return false;
+          vistos.add(chave);
+          return findById('contatos', id) !== null;
+        });
+    }
+  }
+
+  if (collection === 'contatos') {
+    const str = (val) => (typeof val === 'string' ? val.trim() : '');
+    const mapear = (destino, ...chaves) => {
+      for (const chave of chaves) {
+        if (normalized[chave] !== undefined && normalized[destino] === undefined) {
+          normalized[destino] = normalized[chave];
+        }
+      }
+    };
+
+    mapear('nome', 'Nome', 'firstName');
+    mapear('sobrenome', 'Sobrenome', 'lastName');
+    mapear('apelido', 'Apelido', 'nickname');
+    mapear('telefone', 'Telefone', 'phone');
+    mapear('telefoneSecundario', 'TelefoneSecundario', 'secondaryPhone');
+    mapear('email', 'Email');
+    mapear('dataNascimento', 'DataNascimento', 'birthday');
+    mapear('foto', 'Foto', 'photo');
+    mapear('empresa', 'Empresa', 'company');
+    mapear('cargo', 'Cargo', 'role', 'title');
+    mapear('grupo', 'Grupo', 'group');
+    mapear('endereco', 'Endereco', 'address');
+    mapear('cidade', 'Cidade', 'city');
+    mapear('redeSocial', 'RedeSocial', 'website', 'url');
+    mapear('notas', 'Notas', 'notes');
+    mapear('favorito', 'Favorito', 'favorite');
+
+    return {
+      id: normalized.id,
+      nome: str(normalized.nome),
+      sobrenome: str(normalized.sobrenome),
+      apelido: str(normalized.apelido),
+      telefone: str(normalized.telefone),
+      telefoneSecundario: str(normalized.telefoneSecundario),
+      email: str(normalized.email),
+      dataNascimento: str(normalized.dataNascimento),
+      foto: typeof normalized.foto === 'string' ? normalized.foto : '',
+      empresa: str(normalized.empresa),
+      cargo: str(normalized.cargo),
+      grupo: str(normalized.grupo) || 'Pessoal',
+      endereco: str(normalized.endereco),
+      cidade: str(normalized.cidade),
+      redeSocial: str(normalized.redeSocial),
+      notas: str(normalized.notas),
+      favorito: Boolean(normalized.favorito)
+    };
   }
 
   if (collection === 'cursos') {
@@ -226,8 +295,23 @@ const enrichItem = (collection, item) => {
     const tipo = findById('tipos', item.tipoId);
     const status = findById('status', item.statusId);
     const categoria = findById('categorias', item.categoriaId);
+    const idsValidos = Array.isArray(item.contatosIds) ? item.contatosIds : [];
+    const contatos = idsValidos
+      .map((cid) => findById('contatos', cid))
+      .filter(Boolean)
+      .map((c) => ({
+        id: c.id,
+        nome: c.nome,
+        sobrenome: c.sobrenome,
+        telefone: c.telefone,
+        email: c.email,
+        foto: c.foto,
+        grupo: c.grupo
+      }));
     return {
       ...item,
+      contatosIds: contatos.map((c) => c.id),
+      Contatos: contatos,
       Tipo: tipo || { id: item.tipoId, descricao: 'Desconhecido' },
       Status: status || { id: item.statusId, descricao: 'Desconhecido' },
       Categoria: categoria || { id: item.categoriaId, descricao: 'Desconhecida' }
@@ -285,6 +369,21 @@ async function startServer() {
     const pagina = Math.max(1, Number(req.query.pagina) || 1);
 
     const filtrados = db[recurso].filter((item) => {
+      if (recurso === 'contatos') {
+        const texto = [
+          item.nome,
+          item.sobrenome,
+          item.apelido,
+          item.email,
+          item.telefone,
+          item.empresa,
+          item.grupo
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return texto.includes(titulo);
+      }
       const texto = String(item.titulo || item.descricao || item.name || '').toLowerCase();
       return texto.includes(titulo);
     });
@@ -313,6 +412,51 @@ async function startServer() {
       return res.status(404).json({ error: 'Registro não encontrado' });
     }
     res.json(enrichItem(recurso, item));
+  });
+
+  apiRouter.post('/contatos/importar', (req, res) => {
+    const { contatos = [], ignorarDuplicados = true } = req.body || {};
+    if (!Array.isArray(contatos)) {
+      return res.status(400).json({ error: 'Lista de contatos inválida.' });
+    }
+
+    const importados = [];
+    let ignorados = 0;
+
+    for (const bruto of contatos) {
+      const payload = normalizePayload('contatos', bruto);
+      if (!payload.nome && !payload.sobrenome && !payload.email && !payload.telefone) {
+        ignorados++;
+        continue;
+      }
+
+      if (ignorarDuplicados) {
+        const nomeCompletoNovo = `${payload.nome} ${payload.sobrenome}`.trim().toLowerCase();
+        const emailNovo = payload.email.toLowerCase();
+        const duplicado = db.contatos.some((existente) => {
+          const nomeExistente = `${existente.nome} ${existente.sobrenome}`.trim().toLowerCase();
+          const emailExistente = String(existente.email || '').toLowerCase();
+          if (emailNovo && emailExistente && emailNovo === emailExistente) return true;
+          if (nomeCompletoNovo && nomeExistente && nomeCompletoNovo === nomeExistente) return true;
+          return false;
+        });
+        if (duplicado) {
+          ignorados++;
+          continue;
+        }
+      }
+
+      const id = nextIds.contatos++;
+      const novo = { ...payload, id };
+      db.contatos.push(novo);
+      importados.push(novo);
+    }
+
+    res.status(201).json({
+      importados: importados.length,
+      ignorados,
+      dados: importados
+    });
   });
 
   apiRouter.post('/:recurso', (req, res) => {
@@ -381,7 +525,16 @@ async function startServer() {
       return res.status(404).json({ error: 'Registro não encontrado' });
     }
 
-    db[recurso].splice(idx, 1);
+    const [removido] = db[recurso].splice(idx, 1);
+
+    if (recurso === 'contatos' && removido) {
+      db.agenda.forEach((item) => {
+        if (Array.isArray(item.contatosIds)) {
+          item.contatosIds = item.contatosIds.filter((cid) => String(cid) !== String(removido.id));
+        }
+      });
+    }
+
     res.status(204).end();
   });
 

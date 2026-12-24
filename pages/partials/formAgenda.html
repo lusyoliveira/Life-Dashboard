@@ -40,4 +40,28 @@
                 </div>
             </div>
     </div>
-</form>  
+    <div class="row mt-2 pt-2 border-top w-100">
+        <div class="col-12">
+            <label for="agenda-contatos-busca" class="col-form-label fw-semibold small pb-1">
+                <i class="bi bi-people me-1"></i>Contatos vinculados
+            </label>
+            <div class="agenda-contatos-selecionados mb-2" id="agenda-contatos-selecionados"></div>
+            <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input
+                    type="search"
+                    class="form-control"
+                    id="agenda-contatos-busca"
+                    placeholder="Buscar contato para adicionar ao compromisso..."
+                    autocomplete="off"
+                >
+            </div>
+            <div class="agenda-contatos-sugestoes" id="agenda-contatos-sugestoes"></div>
+            <div class="form-text small" id="agenda-contatos-ajuda">
+                Adicione ou remova um ou mais contatos deste compromisso.
+            </div>
+        </div>
+    </div>
+</form>
