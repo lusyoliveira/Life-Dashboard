@@ -1,4 +1,4 @@
-import api from "../../servicos/metodoApi.js";
+import api, { urlBase } from "../../servicos/metodoApi.js";
 import Contato from "./contatoModel.js";
 import { ehAniversarioNoDia, obterNomeCompleto } from "./contatosUI.js";
 
@@ -10,7 +10,14 @@ export class ContatosViewModel {
 
     async obterContatos() {
         const resposta = await api.buscarDados(this.endpoint);
-        const lista = Array.isArray(resposta) ? resposta : [];
+        const lista = Array.isArray(resposta)
+            ? resposta
+            : Array.isArray(resposta?.dados)
+            ? resposta.dados
+            : Array.isArray(resposta?.contatos)
+            ? resposta.contatos
+            : [];
+
         this.contatos = lista
             .map((item) => new Contato(item))
             .sort((a, b) =>
@@ -39,29 +46,92 @@ export class ContatosViewModel {
         }
 
         await this.obterContatos();
-        return new Contato(salvo);
+        return new Contato(salvo || payload);
     }
 
     async importarContatos(listaContatos, { ignorarDuplicados = true } = {}) {
-        const response = await fetch(`/api/${this.endpoint}/importar`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                contatos: listaContatos,
-                ignorarDuplicados
-            })
-        });
+        const payloads = listaContatos
+            .map((item) => new Contato(item).toPayload())
+            .filter((p) => p.nome || p.sobrenome || p.email || p.telefone);
 
-        if (!response.ok) {
-            const texto = await response.text();
-            throw new Error(texto || "Erro ao importar contatos.");
+        // Tenta endpoint em lote usando urlBase configurado em metodoApi.js
+        try {
+            const response = await fetch(`${urlBase}/${this.endpoint}/importar`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    contatos: payloads,
+                    ignorarDuplicados
+                })
+            });
+
+            if (response.ok) {
+                const resultado = await response.json();
+                await this.obterContatos();
+                return {
+                    importados: Number(resultado.importados) || 0,
+                    ignorados: Number(resultado.ignorados) || 0,
+                    falhas: 0,
+                    erros: []
+                };
+            }
+
+            // Se o backend externo não possuir rota /importar (404/405), segue para fallback individual
+            if (response.status !== 404 && response.status !== 405) {
+                const texto = await response.text().catch(() => "");
+                throw new Error(texto || `Falha no servidor (${response.status})`);
+            }
+        } catch (erro) {
+            // Se falhou por rede ou CORS, deixa propagar apenas se não for ausência de rota em lote
+            if (erro && !/404|405/.test(String(erro.message || ""))) {
+                console.warn("Endpoint em lote indisponível, importando individualmente:", erro.message);
+            }
         }
 
-        const resultado = await response.json();
+        // Fallback universal: importa via POST /:endpoint um por um (compatível com qualquer API REST)
         await this.obterContatos();
-        return resultado;
+        const existentes = [...this.contatos];
+        let importados = 0;
+        let ignorados = 0;
+        const erros = [];
+
+        for (const payload of payloads) {
+            if (ignorarDuplicados) {
+                const nomeNovo = `${payload.nome || ""} ${payload.sobrenome || ""}`.trim().toLowerCase();
+                const emailNovo = String(payload.email || "").trim().toLowerCase();
+
+                const duplicado = existentes.some((c) => {
+                    const nomeExist = `${c.nome || ""} ${c.sobrenome || ""}`.trim().toLowerCase();
+                    const emailExist = String(c.email || "").trim().toLowerCase();
+                    if (emailNovo && emailExist && emailNovo === emailExist) return true;
+                    if (nomeNovo && nomeExist && nomeNovo === nomeExist) return true;
+                    return false;
+                });
+
+                if (duplicado) {
+                    ignorados++;
+                    continue;
+                }
+            }
+
+            try {
+                const salvo = await api.salvarDados(payload, this.endpoint);
+                existentes.push(new Contato(salvo || payload));
+                importados++;
+            } catch (erroItem) {
+                erros.push(`${payload.nome || payload.email || "Contato"}: ${erroItem.message}`);
+            }
+        }
+
+        await this.obterContatos();
+        return {
+            importados,
+            ignorados,
+            falhas: erros.length,
+            erros
+        };
     }
 
     async excluirContato(id) {

@@ -1,40 +1,41 @@
+import utils from "../../Utils/utils.js";
+
+function normalizarDataInput(valor) {
+    if (!valor) return "";
+    const texto = String(valor).trim();
+    const matchISO = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
+    return texto;
+}
+
+function normalizarFotoEntrada(foto) {
+    if (!foto) return "";
+    if (typeof foto === "string") return foto.trim();
+    return utils.renderMiniatura(foto) || "";
+}
+
 export default class Contato {
-    constructor({
-        id = null,
-        nome = "",
-        sobrenome = "",
-        apelido = "",
-        telefone = "",
-        telefoneSecundario = "",
-        email = "",
-        dataNascimento = "",
-        foto = "",
-        empresa = "",
-        cargo = "",
-        grupo = "Pessoal",
-        endereco = "",
-        cidade = "",
-        redeSocial = "",
-        notas = "",
-        favorito = false
-    } = {}) {
-        this.id = id;
-        this.nome = nome;
-        this.sobrenome = sobrenome;
-        this.apelido = apelido;
-        this.telefone = telefone;
-        this.telefoneSecundario = telefoneSecundario;
-        this.email = email;
-        this.dataNascimento = dataNascimento;
-        this.foto = foto;
-        this.empresa = empresa;
-        this.cargo = cargo;
-        this.grupo = grupo || "Pessoal";
-        this.endereco = endereco;
-        this.cidade = cidade;
-        this.redeSocial = redeSocial;
-        this.notas = notas;
-        this.favorito = Boolean(favorito);
+    constructor(dados = {}) {
+        const d = dados || {};
+        this.id = d.id ?? null;
+        this.nome = d.nome ?? d.Nome ?? "";
+        this.sobrenome = d.sobrenome ?? d.Sobrenome ?? "";
+        this.apelido = d.apelido ?? d.Apelido ?? "";
+        this.telefone = d.telefone ?? d.Telefone ?? "";
+        this.telefoneSecundario = d.telefoneSecundario ?? d.telefone_secundario ?? d.TelefoneSecundario ?? "";
+        this.email = d.email ?? d.Email ?? "";
+        this.dataNascimento = normalizarDataInput(
+            d.dataNascimento ?? d.data_nascimento ?? d.DataNascimento ?? ""
+        );
+        this.foto = normalizarFotoEntrada(d.foto ?? d.Foto ?? "");
+        this.empresa = d.empresa ?? d.Empresa ?? "";
+        this.cargo = d.cargo ?? d.Cargo ?? "";
+        this.grupo = d.grupo ?? d.Grupo ?? "Pessoal";
+        this.endereco = d.endereco ?? d.Endereco ?? "";
+        this.cidade = d.cidade ?? d.Cidade ?? "";
+        this.redeSocial = d.redeSocial ?? d.rede_social ?? d.RedeSocial ?? "";
+        this.notas = d.notas ?? d.Notas ?? "";
+        this.favorito = Boolean(d.favorito ?? d.Favorito ?? false);
     }
 
     get nomeCompleto() {
@@ -45,30 +46,49 @@ export default class Contato {
             || "Sem nome";
     }
 
+    /**
+     * Gera payload compatível com validações estritas (Sequelize/Express):
+     * - Campos opcionais vazios não são enviados como "" (evita erro 400 em DATE/DATEONLY, isEmail, isUrl e BLOB).
+     * - No PUT (quando há id), envia null para campos limpos.
+     * - No POST (sem id), omite campos opcionais vazios para preservar defaults do banco.
+     */
     toPayload() {
-        const payload = {
+        const ehEdicao = this.id !== null && this.id !== undefined && this.id !== "";
+        const limparOpcional = (val) => {
+            const texto = typeof val === "string" ? val.trim() : "";
+            return texto ? texto : null;
+        };
+
+        const campos = {
             nome: String(this.nome || "").trim(),
-            sobrenome: String(this.sobrenome || "").trim(),
-            apelido: String(this.apelido || "").trim(),
-            telefone: String(this.telefone || "").trim(),
-            telefoneSecundario: String(this.telefoneSecundario || "").trim(),
-            email: String(this.email || "").trim(),
-            dataNascimento: String(this.dataNascimento || "").trim(),
-            foto: typeof this.foto === "string" ? this.foto : "",
-            empresa: String(this.empresa || "").trim(),
-            cargo: String(this.cargo || "").trim(),
+            sobrenome: limparOpcional(this.sobrenome),
+            apelido: limparOpcional(this.apelido),
+            telefone: limparOpcional(this.telefone),
+            telefoneSecundario: limparOpcional(this.telefoneSecundario),
+            email: limparOpcional(this.email),
+            dataNascimento: limparOpcional(normalizarDataInput(this.dataNascimento)),
+            foto: limparOpcional(typeof this.foto === "string" ? this.foto : ""),
+            empresa: limparOpcional(this.empresa),
+            cargo: limparOpcional(this.cargo),
             grupo: String(this.grupo || "Pessoal").trim() || "Pessoal",
-            endereco: String(this.endereco || "").trim(),
-            cidade: String(this.cidade || "").trim(),
-            redeSocial: String(this.redeSocial || "").trim(),
-            notas: String(this.notas || "").trim(),
+            endereco: limparOpcional(this.endereco),
+            cidade: limparOpcional(this.cidade),
+            redeSocial: limparOpcional(this.redeSocial),
+            notas: limparOpcional(this.notas),
             favorito: Boolean(this.favorito)
         };
 
-        if (this.id !== null && this.id !== undefined && this.id !== "") {
-            payload.id = this.id;
+        if (ehEdicao) {
+            return { id: this.id, ...campos };
         }
 
-        return payload;
+        const payloadPost = { nome: campos.nome };
+        for (const [chave, valor] of Object.entries(campos)) {
+            if (chave === "nome") continue;
+            if (valor !== null && valor !== undefined) {
+                payloadPost[chave] = valor;
+            }
+        }
+        return payloadPost;
     }
 }

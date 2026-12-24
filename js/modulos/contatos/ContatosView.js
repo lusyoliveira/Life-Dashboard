@@ -651,7 +651,12 @@ export class ContatosView {
                     "success"
                 );
             } catch (erro) {
-                this.mostrarFeedback("Não foi possível salvar o contato.", "danger");
+                this.mostrarFeedback(
+                    erro?.message
+                        ? `Não foi possível salvar o contato: ${erro.message}`
+                        : "Não foi possível salvar o contato.",
+                    "danger"
+                );
             }
         });
     }
@@ -847,7 +852,20 @@ export class ContatosView {
                             }`
                         );
                     }
-                    this.mostrarFeedback(`${detalhes.join(" · ")}.`, "success");
+                    if (resultado.falhas > 0) {
+                        detalhes.push(
+                            `${resultado.falhas} ${
+                                resultado.falhas === 1 ? "falha" : "falhas"
+                            }`
+                        );
+                        const primeiroErro = resultado.erros?.[0] ? ` (${resultado.erros[0]})` : "";
+                        this.mostrarFeedback(
+                            `${detalhes.join(" · ")}.${primeiroErro}`,
+                            resultado.importados > 0 ? "warning" : "danger"
+                        );
+                    } else {
+                        this.mostrarFeedback(`${detalhes.join(" · ")}.`, "success");
+                    }
                 } catch (erro) {
                     const preview = document.getElementById("importar-preview-container");
                     if (preview) {
