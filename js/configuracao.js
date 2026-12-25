@@ -3,6 +3,11 @@ import { ConfiguracaoViewModel } from './modulos/configuracoes/ConfiguracaoViewM
 import { ConfiguracaoView } from './modulos/configuracoes/ConfiguracaoView.js';
 import Configuracao from './modulos/configuracoes/configuracaoModel.js';
 import { CatalogoViewModel } from './modulos/catalogo/CatalogoViewModel.js';
+import apiOpenMeteo from './integracoes/openMeteo.js';
+import {
+    MINIMO_ATUALIZACAO_CLIMA_MINUTOS,
+    normalizarIntervaloClima
+} from './modulos/clima/climaCodigos.js';
 
 export async function inicializarConfiguracao() {
 
@@ -56,6 +61,43 @@ export async function inicializarConfiguracao() {
         });
     }
 
+    const btnBuscarCidade = document.getElementById('btn-buscar-cidade');
+    if (btnBuscarCidade) {
+        btnBuscarCidade.addEventListener('click', async () => {
+            const inputCidade = document.getElementById('cidade');
+            const inputLatitude = document.getElementById('latitude');
+            const inputLongitude = document.getElementById('longitude');
+            const statusCidade = document.getElementById('status-busca-cidade');
+            const nome = inputCidade?.value.trim() || '';
+
+            if (!nome) {
+                if (statusCidade) statusCidade.textContent = 'Informe o nome de uma cidade para buscar.';
+                return;
+            }
+
+            try {
+                if (statusCidade) statusCidade.textContent = 'Buscando coordenadas...';
+                const resultado = await apiOpenMeteo.obterCidade(nome);
+                const primeira = resultado?.results?.[0];
+
+                if (!primeira) {
+                    if (statusCidade) statusCidade.textContent = 'Cidade não encontrada.';
+                    return;
+                }
+
+                inputCidade.value = primeira.name;
+                inputLatitude.value = primeira.latitude;
+                inputLongitude.value = primeira.longitude;
+                if (statusCidade) {
+                    const local = [primeira.name, primeira.admin1, primeira.country].filter(Boolean).join(', ');
+                    statusCidade.textContent = `Local encontrado: ${local}.`;
+                }
+            } catch (erro) {
+                if (statusCidade) statusCidade.textContent = `Erro ao buscar cidade: ${erro.message}`;
+            }
+        });
+    }
+
 
     // Botão salvar
     const btnSalvar = document.getElementById('btn-salvar');
@@ -96,8 +138,17 @@ export async function inicializarConfiguracao() {
         const ativaClima =
             document.getElementById('habilitar-clima').checked;
 
-        const atualizaClima =
-            document.getElementById('atualiza-clima').value;
+        const inputAtualizaClima = document.getElementById('atualiza-clima');
+        const atualizaClimaBruto = Number(inputAtualizaClima?.value);
+        const atualizaClima = normalizarIntervaloClima(atualizaClimaBruto);
+
+        if (inputAtualizaClima && (!Number.isFinite(atualizaClimaBruto) || atualizaClimaBruto < MINIMO_ATUALIZACAO_CLIMA_MINUTOS)) {
+            inputAtualizaClima.value = String(MINIMO_ATUALIZACAO_CLIMA_MINUTOS);
+            const statusCidade = document.getElementById('status-busca-cidade');
+            if (statusCidade) {
+                statusCidade.textContent = 'Intervalo ajustado para o mínimo de 120 minutos (2 horas).';
+            }
+        }
 
         const dataContagem =
             document.getElementById('data-contagem').value;

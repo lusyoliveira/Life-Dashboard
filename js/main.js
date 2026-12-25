@@ -25,8 +25,15 @@
     import { NesteDiaViewModel } from "./modulos/nesteDia/NesteDiaViewModel.js";
     import { NesteDiaView } from "./modulos/nesteDia/NesteDiaView.js";
     import { ContatosViewModel } from "./modulos/contatos/ContatosViewModel.js";
+    import { normalizarIntervaloClima } from "./modulos/clima/climaCodigos.js";
+
+    let climaIntervalId = null;
 
    export async function inicializarHome() {
+    if (climaIntervalId) {
+        clearInterval(climaIntervalId);
+        climaIntervalId = null;
+    }
     const botaoTarefa = document.getElementById('adiciona-tarefa'); 
     const botaoCatalogo = document.getElementById("adicionarCatalogo");   
     const botaoCurso = document.getElementById("adicionarCurso");
@@ -54,16 +61,7 @@
     const contasVM = new ContasViewModel();
     const contasView = new ContasView(contasVM);  
 
-        const configuracoes = (await cfvm.obterConfiguracoes())[0] 
-        //Se a configuração de clima estiver ativa, inicia o setInterval para atualizar o clima
-        // if (configuracoes.ativaClima) {
-        //     setInterval(async () => {
-        //         if (configuracoes.atualizaClima) {
-        //             await clvm.atualizarClima(configuracoes)
-        //             climaView.exibirClima('clima')
-        //         }
-        //     }, configuracoes.atualizaClima ? configuracoes.atualizaClima * 60000 : 0); // Converte minutos para milissegundos
-        // }
+        const configuracoes = (await cfvm.obterConfiguracoes())[0];
         const contatosVM = new ContatosViewModel("contatos");
         await evm.obterCursos(); 
         await tvm.obterTarefas();   
@@ -78,7 +76,42 @@
         catalogoView.renderAssistindo(['Assistindo','Re-Assistindo'],'lista-assistindo')
         financeiroView.renderTransacoesAVencer('proximos-transacoes', 7)
         agendaView.renderCalendario('calendario')
-        climaView.exibirClima('clima')
+
+        if (configuracoes?.ativaClima) {
+            await climaView.exibirClima('clima', {
+                ativaClima: true,
+                cidadeConfig: configuracoes.cidade
+            });
+
+            const sincronizarClima = async () => {
+                if (!document.getElementById('clima')) {
+                    if (climaIntervalId) {
+                        clearInterval(climaIntervalId);
+                        climaIntervalId = null;
+                    }
+                    return;
+                }
+                try {
+                    const resultado = await clvm.atualizarClima(configuracoes);
+                    if (resultado.atualizado) {
+                        await climaView.exibirClima('clima', {
+                            ativaClima: true,
+                            cidadeConfig: configuracoes.cidade
+                        });
+                    }
+                } catch (erro) {
+                    console.error('Erro ao atualizar previsão do tempo:', erro);
+                }
+            };
+
+            await sincronizarClima();
+
+            const intervaloMinutos = normalizarIntervaloClima(configuracoes.atualizaClima);
+            climaIntervalId = setInterval(sincronizarClima, intervaloMinutos * 60000);
+        } else {
+            climaView.ocultarClima('clima');
+        }
+
         contagemView.exibirContagem('contagemRegressiva')
         contadorView.exibirContador('contador')
         relogioView.exibirRelogio('relogio')

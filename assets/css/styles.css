@@ -452,3 +452,26 @@
         width: 100%;
     }
 }
+
+/* Previsão semanal de 7 dias do módulo de Clima */
+.clima-semana-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.clima-dia-col {
+    min-width: 0;
+}
+
+@media (max-width: 991.98px) {
+    .clima-semana-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .clima-semana-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

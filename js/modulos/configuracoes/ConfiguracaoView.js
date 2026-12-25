@@ -374,115 +374,138 @@ export class ConfiguracaoView {
         }
     };
 
-    async  configuracaoClima(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId)   
+    async configuracaoClima(elementoId, configuracoes) {
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divClima = document.createElement('div');
-            divClima.classList.add('form-control')
+        elementoDestino.innerHTML = '';
 
-            const titulClima = document.createElement('h4')
-            titulClima.classList.add('pb-2')
-            titulClima.textContent = 'Clima'
+        const divClima = document.createElement('div');
+        divClima.classList.add('form-control', 'p-3');
 
-            const divSwitch = document.createElement('div');
-            divSwitch.classList.add('form-check', 'form-switch')
+        const titulClima = document.createElement('h4');
+        titulClima.classList.add('pb-2');
+        titulClima.textContent = 'Clima';
 
-            const labelSwitch = document.createElement('label');
-            labelSwitch.classList.add('form-label')
-            labelSwitch.setAttribute('for','habilitar-clima')
-            labelSwitch.textContent = 'Habilita Clima'
+        const divSwitch = document.createElement('div');
+        divSwitch.classList.add('form-check', 'form-switch', 'mb-3');
 
-            const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaClima) {                
-                inputSwitch.setAttribute('checked', 'checked')
-                } 
-            inputSwitch.classList.add('form-check-input')
-            inputSwitch.setAttribute('type', 'checkbox')
-            inputSwitch.setAttribute('role', 'switch')
-            inputSwitch.setAttribute('id', 'habilitar-clima')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaClima) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+        const labelSwitch = document.createElement('label');
+        labelSwitch.classList.add('form-check-label');
+        labelSwitch.setAttribute('for', 'habilitar-clima');
+        labelSwitch.textContent = 'Habilitar Clima na página inicial';
 
-            const divCidade = document.createElement('div');
-            divCidade.classList.add('col', 'd-flex', 'justify-content-between', 'align-items-center')
+        const inputSwitch = document.createElement('input');
+        inputSwitch.classList.add('form-check-input');
+        inputSwitch.setAttribute('type', 'checkbox');
+        inputSwitch.setAttribute('role', 'switch');
+        inputSwitch.setAttribute('id', 'habilitar-clima');
+        inputSwitch.checked = Boolean(configuracoes?.ativaClima);
 
-            const inputCidade = document.createElement('input');
-            inputCidade.classList.add('form-control')
-            inputCidade.setAttribute('type', 'text')
-            inputCidade.setAttribute('placeholder', 'Informe a cidade')
-            inputCidade.setAttribute('aria-label', 'Informe a cidade')
-            inputCidade.setAttribute('id', 'cidade')
-            inputCidade.value = configuracoes.cidade
+        const divCidade = document.createElement('div');
+        divCidade.classList.add('input-group', 'mb-2');
 
-            const btnBuscar = document.createElement('button')
-            btnBuscar.classList.add('btn', 'btn-primary', 'm-2')
-            btnBuscar.setAttribute('type','submit')
-            btnBuscar.setAttribute('id','btn-buscar-cidade')
-            btnBuscar.setAttribute('title','Buscar Cidade')
-            btnBuscar.textContent = 'Buscar'
+        const inputCidade = document.createElement('input');
+        inputCidade.classList.add('form-control');
+        inputCidade.setAttribute('type', 'text');
+        inputCidade.setAttribute('placeholder', 'Informe a cidade');
+        inputCidade.setAttribute('aria-label', 'Informe a cidade');
+        inputCidade.setAttribute('id', 'cidade');
+        inputCidade.value = configuracoes?.cidade ?? '';
 
-            const divLocalizacao = document.createElement('div');
-            divLocalizacao.classList.add('form-text')
+        const btnBuscar = document.createElement('button');
+        btnBuscar.classList.add('btn', 'btn-outline-primary');
+        btnBuscar.setAttribute('type', 'button');
+        btnBuscar.setAttribute('id', 'btn-buscar-cidade');
+        btnBuscar.setAttribute('title', 'Buscar Cidade');
+        btnBuscar.textContent = 'Buscar';
 
-            const labelLatitude = document.createElement('label');
-            labelLatitude.classList.add('form-label')
-            labelLatitude.setAttribute('for','latitude')
-            labelLatitude.textContent = 'Latitude'
+        const statusCidade = document.createElement('div');
+        statusCidade.id = 'status-busca-cidade';
+        statusCidade.className = 'form-text mb-2';
 
-            const inputLatitude = document.createElement('input');
-            inputLatitude.classList.add('form-control')
-            inputLatitude.setAttribute('type', 'text')
-            inputLatitude.setAttribute('placeholder', 'Informe a latitude')
-            inputLatitude.setAttribute('aria-label', 'Informe a latitude')
-            inputLatitude.setAttribute('id', 'latitude')
-            inputLatitude.value = configuracoes.latitude
+        const divLocalizacao = document.createElement('div');
+        divLocalizacao.classList.add('row', 'g-2');
 
-            const labelLongitude = document.createElement('label');
-            labelLongitude.classList.add('form-label')
-            labelLongitude.setAttribute('for','longitude')
-            labelLongitude.textContent = 'Longitude'
+        const colAtualizacao = document.createElement('div');
+        colAtualizacao.className = 'col-12';
 
-            const inputLongitude = document.createElement('input');
-            inputLongitude.classList.add('form-control')
-            inputLongitude.setAttribute('type', 'text')
-            inputLongitude.setAttribute('placeholder', 'Informe a longitude')
-            inputLongitude.setAttribute('aria-label', 'Informe a longitude')
-            inputLongitude.setAttribute('id', 'longitude')
-            inputLongitude.value = configuracoes.longitude
+        const labelAtualizacao = document.createElement('label');
+        labelAtualizacao.classList.add('form-label', 'small', 'mb-1');
+        labelAtualizacao.setAttribute('for', 'atualiza-clima');
+        labelAtualizacao.textContent = 'Tempo de atualização (minutos)';
 
-            const labelAtualizacao = document.createElement('label');
-            labelAtualizacao.classList.add('form-label')
-            labelAtualizacao.setAttribute('for','atualiza-clima')
-            labelAtualizacao.textContent = 'Tempo de Atualização (minutos)'
+        const inputAtualizacao = document.createElement('input');
+        inputAtualizacao.classList.add('form-control');
+        inputAtualizacao.setAttribute('type', 'number');
+        inputAtualizacao.setAttribute('id', 'atualiza-clima');
+        inputAtualizacao.setAttribute('min', '120');
+        inputAtualizacao.setAttribute('step', '1');
+        const intervaloInicial = Number(configuracoes?.atualizaClima);
+        inputAtualizacao.value =
+            Number.isFinite(intervaloInicial) && intervaloInicial >= 120
+                ? String(Math.round(intervaloInicial))
+                : '120';
 
-            const inputAtualizacao = document.createElement('input');
-            inputAtualizacao.classList.add('form-control')
-            inputAtualizacao.setAttribute('type', 'number') 
-            inputAtualizacao.setAttribute('id', 'atualiza-clima')
-            inputAtualizacao.value = configuracoes.atualizaClima
+        const ajudaAtualizacao = document.createElement('div');
+        ajudaAtualizacao.className = 'form-text';
+        ajudaAtualizacao.textContent = 'Mínimo de 120 minutos (2 horas) para não sobrecarregar a API.';
 
-            divLocalizacao.appendChild(labelAtualizacao)
-            divLocalizacao.appendChild(inputAtualizacao)
-            divLocalizacao.appendChild(labelLatitude)
-            divLocalizacao.appendChild(inputLatitude)
-            divLocalizacao.appendChild(labelLongitude)
-            divLocalizacao.appendChild(inputLongitude)
-            divSwitch.appendChild(labelSwitch)
-            divSwitch.appendChild(inputSwitch)
-            divCidade.appendChild(inputCidade)
-            divCidade.appendChild(btnBuscar)
-            divClima.appendChild(titulClima)
-            divClima.appendChild(divSwitch)
-            divClima.appendChild(divCidade)
-            divClima.appendChild(divLocalizacao)
-            elementoDestino.appendChild(divClima)
-        }
+        colAtualizacao.appendChild(labelAtualizacao);
+        colAtualizacao.appendChild(inputAtualizacao);
+        colAtualizacao.appendChild(ajudaAtualizacao);
+
+        const colLatitude = document.createElement('div');
+        colLatitude.className = 'col-6';
+
+        const labelLatitude = document.createElement('label');
+        labelLatitude.classList.add('form-label', 'small', 'mb-1');
+        labelLatitude.setAttribute('for', 'latitude');
+        labelLatitude.textContent = 'Latitude';
+
+        const inputLatitude = document.createElement('input');
+        inputLatitude.classList.add('form-control');
+        inputLatitude.setAttribute('type', 'text');
+        inputLatitude.setAttribute('placeholder', 'Informe a latitude');
+        inputLatitude.setAttribute('aria-label', 'Informe a latitude');
+        inputLatitude.setAttribute('id', 'latitude');
+        inputLatitude.value = configuracoes?.latitude ?? '';
+
+        colLatitude.appendChild(labelLatitude);
+        colLatitude.appendChild(inputLatitude);
+
+        const colLongitude = document.createElement('div');
+        colLongitude.className = 'col-6';
+
+        const labelLongitude = document.createElement('label');
+        labelLongitude.classList.add('form-label', 'small', 'mb-1');
+        labelLongitude.setAttribute('for', 'longitude');
+        labelLongitude.textContent = 'Longitude';
+
+        const inputLongitude = document.createElement('input');
+        inputLongitude.classList.add('form-control');
+        inputLongitude.setAttribute('type', 'text');
+        inputLongitude.setAttribute('placeholder', 'Informe a longitude');
+        inputLongitude.setAttribute('aria-label', 'Informe a longitude');
+        inputLongitude.setAttribute('id', 'longitude');
+        inputLongitude.value = configuracoes?.longitude ?? '';
+
+        colLongitude.appendChild(labelLongitude);
+        colLongitude.appendChild(inputLongitude);
+
+        divLocalizacao.appendChild(colAtualizacao);
+        divLocalizacao.appendChild(colLatitude);
+        divLocalizacao.appendChild(colLongitude);
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+        divCidade.appendChild(inputCidade);
+        divCidade.appendChild(btnBuscar);
+        divClima.appendChild(titulClima);
+        divClima.appendChild(divSwitch);
+        divClima.appendChild(divCidade);
+        divClima.appendChild(statusCidade);
+        divClima.appendChild(divLocalizacao);
+        elementoDestino.appendChild(divClima);
     }
     async configuracaoTMDB(elementoId, configuracoes) {
         const elementoDestino = document.getElementById(elementoId)

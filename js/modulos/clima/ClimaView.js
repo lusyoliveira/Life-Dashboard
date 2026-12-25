@@ -1,240 +1,228 @@
+import {
+    DIAS_PREVISAO_CLIMA,
+    obterInfoClima
+} from "./climaCodigos.js";
+
+const DIAS_SEMANA_PT = [
+    "Domingo",
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
+    "Sábado"
+];
+
+function extrairDataLocal(isoDate) {
+    if (!isoDate || typeof isoDate !== "string") return null;
+    const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!match) return null;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function obterNomeDia(isoDate, indice) {
+    if (indice === 0) return "Hoje";
+
+    const data = extrairDataLocal(isoDate);
+    if (data) {
+        return DIAS_SEMANA_PT[data.getDay()];
+    }
+
+    const fallback = new Date();
+    fallback.setDate(fallback.getDate() + indice);
+    return DIAS_SEMANA_PT[fallback.getDay()];
+}
+
+function formatarTemperatura(valor) {
+    if (valor === null || valor === undefined || valor === "" || valor === "--") {
+        return "--";
+    }
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? `${Math.round(numero)}°` : `${valor}°`;
+}
+
+function extrairPrevisaoSemanal(clima) {
+    let diasBrutos = [];
+
+    if (Array.isArray(clima?.ClimaDaily) && clima.ClimaDaily.length > 0) {
+        diasBrutos = clima.ClimaDaily;
+    } else if (clima?.daily && Array.isArray(clima.daily.temperature_2m_max)) {
+        diasBrutos = clima.daily.temperature_2m_max.map((_, idx) => ({
+            time: clima.daily.time?.[idx] ?? null,
+            weather_code: clima.daily.weather_code?.[idx] ?? null,
+            temperature_2m_max: clima.daily.temperature_2m_max?.[idx] ?? "--",
+            temperature_2m_min: clima.daily.temperature_2m_min?.[idx] ?? "--",
+            precipitation_probability_max: clima.daily.precipitation_probability_max?.[idx] ?? null
+        }));
+    }
+
+    return Array.from({ length: DIAS_PREVISAO_CLIMA }, (_, idx) => {
+        const item = diasBrutos[idx] || {};
+        return {
+            time: item.time ?? null,
+            weather_code: item.weather_code ?? null,
+            temperature_2m_max: item.temperature_2m_max ?? "--",
+            temperature_2m_min: item.temperature_2m_min ?? "--",
+            precipitation_probability_max: item.precipitation_probability_max ?? null
+        };
+    });
+}
+
 export class ClimaView {
     constructor(vm) {
         this.vm = vm;
     }
 
-    async exibirClima(elementoId) {
-        const clima = (await this.vm.consultaClima())[0];
-        const climaContainer = document.getElementById(elementoId)   
-         if (!climaContainer) return;
+    ocultarClima(elementoId = "clima") {
+        const secao = document.getElementById("secao-clima");
+        const container = document.getElementById(elementoId);
+        if (secao) secao.classList.add("d-none");
+        if (container) container.innerHTML = "";
+    }
 
-        climaContainer.innerHTML = '';
+    async exibirClima(elementoId = "clima", { ativaClima = true, cidadeConfig = "" } = {}) {
+        const secao = document.getElementById("secao-clima");
+        const climaContainer = document.getElementById(elementoId);
+        if (!climaContainer) return;
 
-        const divColunaHoje = document.createElement('div');
-        divColunaHoje.classList.add('col')
+        if (!ativaClima) {
+            this.ocultarClima(elementoId);
+            return;
+        }
 
-        const divContainerHoje = document.createElement('div');
-        divContainerHoje.classList.add('col-md', 'd-flex', 'justify-content-evenly')
+        if (secao) secao.classList.remove("d-none");
 
-        const spanHoje = document.createElement('span');
-        spanHoje.classList.add('fs-3', 'm-4');
-        spanHoje.textContent = clima.name;
+        const lista = await this.vm.consultaClima();
+        const clima = lista[0] || null;
+        climaContainer.innerHTML = "";
 
-        const iconeClima = document.createElement('i');
-        iconeClima.classList.add('bi', 'bi-moon-stars-fill', 'fs-3', 'm-4');
+        if (!clima) {
+            const aviso = document.createElement("div");
+            aviso.className = "col-12 text-body-secondary py-3 small";
+            aviso.textContent = "Aguardando dados do clima. Verifique a cidade e a latitude/longitude nas Configurações.";
+            climaContainer.appendChild(aviso);
+            return;
+        }
 
-        const divColunaTemperatura = document.createElement('div');
-        divColunaTemperatura.classList.add('d-flex', 'flex-column');
+        const atual = clima.ClimaCurrent || clima.current || {};
+        const infoAtual = obterInfoClima(atual.weather_code, atual.is_day);
+        const previsaoSemanal = extrairPrevisaoSemanal(clima);
 
-        const spanTemperatura = document.createElement('span');
-        spanTemperatura.classList.add('fs-3', 'm-2');
-        spanTemperatura.textContent = `${clima.ClimaCurrent.temperature_2m}°`;
-        
-        const spanSitucao = document.createElement('span');
-        spanSitucao.classList.add('fs-5', 'm-1');
-        spanSitucao.textContent = 'Céu claro';
+        // Coluna esquerda: Clima atual
+        const divColunaHoje = document.createElement("div");
+        divColunaHoje.classList.add("col-12", "col-lg-4", "mb-3", "mb-lg-0");
 
-        divContainerHoje.appendChild(spanHoje);
-        divContainerHoje.appendChild(iconeClima); 
-        divContainerHoje.appendChild(divColunaTemperatura);           
-        divColunaTemperatura.appendChild(spanTemperatura);
-        divColunaTemperatura.appendChild(spanSitucao);
-        divColunaHoje.appendChild(divContainerHoje);
+        const divCardHoje = document.createElement("div");
+        divCardHoje.className = "d-flex align-items-center justify-content-center gap-3 h-100 px-3 py-2 bg-body-tertiary rounded-3";
+
+        const iconeClima = document.createElement("i");
+        iconeClima.classList.add("bi", infoAtual.icone, infoAtual.cor);
+        iconeClima.style.fontSize = "2.75rem";
+        iconeClima.title = infoAtual.descricao;
+        iconeClima.setAttribute("aria-label", infoAtual.descricao);
+
+        const divInfoHoje = document.createElement("div");
+        divInfoHoje.className = "text-start";
+
+        const spanCidade = document.createElement("div");
+        spanCidade.className = "fs-5 fw-semibold text-truncate";
+        spanCidade.textContent = clima.name || cidadeConfig || "Clima";
+
+        const linhaTemp = document.createElement("div");
+        linhaTemp.className = "d-flex align-items-baseline gap-2";
+
+        const spanTemperatura = document.createElement("span");
+        spanTemperatura.className = "fs-2 fw-bold lh-1";
+        spanTemperatura.style.fontVariantNumeric = "tabular-nums";
+        spanTemperatura.textContent = formatarTemperatura(atual.temperature_2m);
+
+        const spanSituacao = document.createElement("span");
+        spanSituacao.className = "small text-body-secondary";
+        spanSituacao.textContent = infoAtual.descricao;
+
+        linhaTemp.appendChild(spanTemperatura);
+        linhaTemp.appendChild(spanSituacao);
+        divInfoHoje.appendChild(spanCidade);
+        divInfoHoje.appendChild(linhaTemp);
+
+        const detalhesAtuais = [];
+        if (atual.relative_humidity_2m !== undefined && atual.relative_humidity_2m !== null) {
+            detalhesAtuais.push(`Umidade ${Math.round(atual.relative_humidity_2m)}%`);
+        }
+        if (atual.wind_speed_10m !== undefined && atual.wind_speed_10m !== null) {
+            detalhesAtuais.push(`Vento ${Math.round(atual.wind_speed_10m)} km/h`);
+        }
+        if (detalhesAtuais.length > 0) {
+            const spanDetalhes = document.createElement("div");
+            spanDetalhes.className = "small text-body-secondary mt-1";
+            spanDetalhes.style.fontVariantNumeric = "tabular-nums";
+            spanDetalhes.textContent = detalhesAtuais.join(" · ");
+            divInfoHoje.appendChild(spanDetalhes);
+        }
+
+        divCardHoje.appendChild(iconeClima);
+        divCardHoje.appendChild(divInfoHoje);
+        divColunaHoje.appendChild(divCardHoje);
         climaContainer.appendChild(divColunaHoje);
-        
-        const divColunaPrevisao = document.createElement('div');
-        divColunaPrevisao.classList.add('col', 'd-flex', 'justify-content-between');
 
-        const divContainerDomingo = document.createElement('div');
-        divContainerDomingo.classList.add('col-md-auto');
+        // Coluna direita: Previsão de 7 dias (sempre uma semana completa)
+        const divColunaPrevisao = document.createElement("div");
+        divColunaPrevisao.className = "col-12 col-lg-8";
 
-        const divDomingo = document.createElement('div');
-        divDomingo.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
+        const gridSemana = document.createElement("div");
+        gridSemana.className = "clima-semana-grid h-100";
 
-        const spanDomingo = document.createElement('span');
-        spanDomingo.classList.add('fs-5');
-        spanDomingo.textContent = 'Domingo';
+        previsaoSemanal.forEach((dia, idx) => {
+            const infoDia = obterInfoClima(dia.weather_code, 1);
 
-        const iconeDomingo = document.createElement('i');
-        iconeDomingo.classList.add('bi', 'bi-moon-stars-fill');
+            const colDia = document.createElement("div");
+            colDia.className = "clima-dia-col";
 
-        const spanTemperaturaMaximaDomingo = document.createElement('span');
-        spanTemperaturaMaximaDomingo.classList.add('fs-7');
-        spanTemperaturaMaximaDomingo.textContent = `${clima.ClimaDaily[0].temperature_2m_max}°`;
+            const cardDia = document.createElement("div");
+            cardDia.className = "d-flex flex-column align-items-center justify-content-center gap-1 h-100 px-2 py-2 bg-body-tertiary rounded-3";
+            cardDia.title = infoDia.descricao;
 
-        const spanTemperaturaMinimaDomingo = document.createElement('span');
-        spanTemperaturaMinimaDomingo.classList.add('fs-7');
-        spanTemperaturaMinimaDomingo.textContent = `${clima.ClimaDaily[0].temperature_2m_min}°`;
+            const spanNomeDia = document.createElement("span");
+            spanNomeDia.className = idx === 0 ? "small fw-semibold" : "small text-body-secondary";
+            spanNomeDia.textContent = obterNomeDia(dia.time, idx);
 
-        const divContainerSegunda = document.createElement('div');
-        divContainerSegunda.classList.add('col-md-auto');
+            const iconeDia = document.createElement("i");
+            iconeDia.classList.add("bi", infoDia.icone, infoDia.cor, "fs-4");
+            iconeDia.setAttribute("aria-label", infoDia.descricao);
 
-        const divSegunda = document.createElement('div');
-        divSegunda.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
+            const spanMax = document.createElement("span");
+            spanMax.className = "small fw-semibold";
+            spanMax.style.fontVariantNumeric = "tabular-nums";
+            spanMax.textContent = formatarTemperatura(dia.temperature_2m_max);
 
-        const spanSegunda = document.createElement('span');
-        spanSegunda.classList.add('fs-5');
-        spanSegunda.textContent = 'Segunda';
+            const spanMin = document.createElement("span");
+            spanMin.className = "small text-body-secondary";
+            spanMin.style.fontVariantNumeric = "tabular-nums";
+            spanMin.textContent = formatarTemperatura(dia.temperature_2m_min);
 
-        const iconeSegunda = document.createElement('i');
-        iconeSegunda.classList.add('bi', 'bi-moon-stars-fill');
+            cardDia.appendChild(spanNomeDia);
+            cardDia.appendChild(iconeDia);
+            cardDia.appendChild(spanMax);
+            cardDia.appendChild(spanMin);
 
-        const spanTemperaturaMaximaSegunda = document.createElement('span');
-        spanTemperaturaMaximaSegunda.classList.add('fs-7');
-        spanTemperaturaMaximaSegunda.textContent = `${clima.ClimaDaily[1].temperature_2m_max}°`;
+            if (
+                dia.precipitation_probability_max !== null &&
+                dia.precipitation_probability_max !== undefined &&
+                Number(dia.precipitation_probability_max) > 0
+            ) {
+                const spanChuva = document.createElement("span");
+                spanChuva.className = "small text-info";
+                spanChuva.style.fontSize = "0.72rem";
+                spanChuva.style.fontVariantNumeric = "tabular-nums";
+                spanChuva.textContent = `${Math.round(Number(dia.precipitation_probability_max))}%`;
+                cardDia.appendChild(spanChuva);
+            }
 
-        const spanTemperaturaMinimaSegunda = document.createElement('span');
-        spanTemperaturaMinimaSegunda.classList.add('fs-7');
-        spanTemperaturaMinimaSegunda.textContent = `${clima.ClimaDaily[1].temperature_2m_min}°`;
+            colDia.appendChild(cardDia);
+            gridSemana.appendChild(colDia);
+        });
 
-        const divContainerTerca = document.createElement('div');
-        divContainerTerca.classList.add('col-md-auto');
-
-        const divTerca = document.createElement('div');
-        divTerca.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
-
-        const spanTerca = document.createElement('span');
-        spanTerca.classList.add('fs-5');
-        spanTerca.textContent = 'Terca';
-
-        const iconeTerca = document.createElement('i');
-        iconeTerca.classList.add('bi', 'bi-moon-stars-fill');
-
-        const spanTemperaturaMaximaTerca = document.createElement('span');
-        spanTemperaturaMaximaTerca.classList.add('fs-7');
-        spanTemperaturaMaximaTerca.textContent = `${clima.ClimaDaily[2].temperature_2m_max}°`;
-
-        const spanTemperaturaMinimaTerca = document.createElement('span');
-        spanTemperaturaMinimaTerca.classList.add('fs-7');
-        spanTemperaturaMinimaTerca.textContent = `${clima.ClimaDaily[2].temperature_2m_min}°`;
-        
-        const divContainerQuarta = document.createElement('div');
-        divContainerQuarta.classList.add('col-md-auto');
-
-        const divQuarta = document.createElement('div');
-        divQuarta.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
-
-        const spanQuarta = document.createElement('span');
-        spanQuarta.classList.add('fs-5');
-        spanQuarta.textContent = 'Quarta';
-
-        const iconeQuarta = document.createElement('i');
-        iconeQuarta.classList.add('bi', 'bi-moon-stars-fill');
-
-        const spanTemperaturaMaximaQuarta = document.createElement('span');
-        spanTemperaturaMaximaQuarta.classList.add('fs-7');
-        spanTemperaturaMaximaQuarta.textContent = `${clima.ClimaDaily[3].temperature_2m_max}°`;
-
-        const spanTemperaturaMinimaQuarta = document.createElement('span');
-        spanTemperaturaMinimaQuarta.classList.add('fs-7');
-        spanTemperaturaMinimaQuarta.textContent = `${clima.ClimaDaily[3].temperature_2m_min}°`;
-
-        const divContainerQuinta = document.createElement('div');
-        divContainerQuinta.classList.add('col-md-auto');
-
-        const divQuinta = document.createElement('div');
-        divQuinta.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
-
-        const spanQuinta = document.createElement('span');
-        spanQuinta.classList.add('fs-5');
-        spanQuinta.textContent = 'Quinta';
-
-        const iconeQuinta = document.createElement('i');
-        iconeQuinta.classList.add('bi', 'bi-moon-stars-fill');
-
-        const spanTemperaturaMaximaQuinta = document.createElement('span');
-        spanTemperaturaMaximaQuinta.classList.add('fs-7');
-        spanTemperaturaMaximaQuinta.textContent = `${clima.ClimaDaily[4].temperature_2m_max}°`;
-
-        const spanTemperaturaMinimaQuinta = document.createElement('span');
-        spanTemperaturaMinimaQuinta.classList.add('fs-7');
-        spanTemperaturaMinimaQuinta.textContent = `${clima.ClimaDaily[4].temperature_2m_min}°`;
-
-        const divContainerSexta = document.createElement('div');
-        divContainerSexta.classList.add('col-md-auto');
-
-        const divSexta = document.createElement('div');
-        divSexta.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
-
-        const spanSexta = document.createElement('span');
-        spanSexta.classList.add('fs-5');
-        spanSexta.textContent = 'Sexta';
-
-        const iconeSexta = document.createElement('i');
-        iconeSexta.classList.add('bi', 'bi-moon-stars-fill');
-
-        const spanTemperaturaMaximaSexta = document.createElement('span');
-        spanTemperaturaMaximaSexta.classList.add('fs-7');
-        spanTemperaturaMaximaSexta.textContent = `${clima.ClimaDaily[5].temperature_2m_max}°`;
-
-        const spanTemperaturaMinimaSexta = document.createElement('span');
-        spanTemperaturaMinimaSexta.classList.add('fs-7');
-        spanTemperaturaMinimaSexta.textContent = `${clima.ClimaDaily[5].temperature_2m_min}°`;
-
-        const divContainerSabado = document.createElement('div');
-        divContainerSabado.classList.add('col-md-auto');
-
-        const divSabado = document.createElement('div');
-        divSabado.classList.add('col-8','col-sm-6', 'd-flex', 'flex-column', 'align-items-center');
-
-        const spanSabado = document.createElement('span');
-        spanSabado.classList.add('fs-5');
-        spanSabado.textContent = 'Sabado';
-
-        const iconeSabado = document.createElement('i');
-        iconeSabado.classList.add('bi', 'bi-moon-stars-fill');
-        
-        const spanTemperaturaMaximaSabado = document.createElement('span');
-        spanTemperaturaMaximaSabado.classList.add('fs-7');
-        spanTemperaturaMaximaSabado.textContent = `${clima.ClimaDaily[6].temperature_2m_max}°`;
-
-        const spanTemperaturaMinimaSabado = document.createElement('span');
-        spanTemperaturaMinimaSabado.classList.add('fs-7');
-        spanTemperaturaMinimaSabado.textContent = `${clima.ClimaDaily[6].temperature_2m_min}°`;
-
-        divContainerDomingo.appendChild(divDomingo);
-        divDomingo.appendChild(spanDomingo);
-        divDomingo.appendChild(iconeDomingo);
-        divDomingo.appendChild(spanTemperaturaMaximaDomingo);
-        divDomingo.appendChild(spanTemperaturaMinimaDomingo);
-        divContainerSegunda.appendChild(divSegunda);
-        divSegunda.appendChild(spanSegunda);
-        divSegunda.appendChild(iconeSegunda);
-        divSegunda.appendChild(spanTemperaturaMaximaSegunda);
-        divSegunda.appendChild(spanTemperaturaMinimaSegunda);
-        divContainerTerca.appendChild(divTerca);
-        divTerca.appendChild(spanTerca);
-        divTerca.appendChild(iconeTerca);
-        divTerca.appendChild(spanTemperaturaMaximaTerca);
-        divTerca.appendChild(spanTemperaturaMinimaTerca);
-        divContainerQuarta.appendChild(divQuarta);
-        divQuarta.appendChild(spanQuarta);
-        divQuarta.appendChild(iconeQuarta);
-        divQuarta.appendChild(spanTemperaturaMaximaQuarta);
-        divQuarta.appendChild(spanTemperaturaMinimaQuarta);
-        divContainerQuinta.appendChild(divQuinta);
-        divQuinta.appendChild(spanQuinta);
-        divQuinta.appendChild(iconeQuinta);
-        divQuinta.appendChild(spanTemperaturaMaximaQuinta);
-        divQuinta.appendChild(spanTemperaturaMinimaQuinta);
-        divContainerSexta.appendChild(divSexta);
-        divSexta.appendChild(spanSexta);
-        divSexta.appendChild(iconeSexta);
-        divSexta.appendChild(spanTemperaturaMaximaSexta);
-        divSexta.appendChild(spanTemperaturaMinimaSexta);
-        divContainerSabado.appendChild(divSabado);
-        divSabado.appendChild(spanSabado);
-        divSabado.appendChild(iconeSabado);
-        divSabado.appendChild(spanTemperaturaMaximaSabado);
-        divSabado.appendChild(spanTemperaturaMinimaSabado);        
-        divColunaPrevisao.appendChild(divContainerDomingo);
-        divColunaPrevisao.appendChild(divContainerSegunda);
-        divColunaPrevisao.appendChild(divContainerTerca);
-        divColunaPrevisao.appendChild(divContainerQuarta);
-        divColunaPrevisao.appendChild(divContainerQuinta);
-        divColunaPrevisao.appendChild(divContainerSexta);
-        divColunaPrevisao.appendChild(divContainerSabado);
+        divColunaPrevisao.appendChild(gridSemana);
         climaContainer.appendChild(divColunaPrevisao);
-
     }
 }
