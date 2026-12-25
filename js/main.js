@@ -28,6 +28,8 @@
     import { normalizarIntervaloClima } from "./modulos/clima/climaCodigos.js";
     import { PomodoroViewModel } from "./modulos/pomodoro/PomodoroViewModel.js";
     import { PomodoroView } from "./modulos/pomodoro/PomodoroView.js";
+    import { DiarioViewModel } from "./modulos/diario/DiarioViewModel.js";
+    import { DiarioView } from "./modulos/diario/DiarioView.js";
 
     let climaIntervalId = null;
     let pomodoroViewAtivo = null;
@@ -76,10 +78,14 @@
         await avm.obterAgenda();
         await contasVM.obterContas();
         await contatosVM.obterContatos();
+        const diarioVM = new DiarioViewModel("diario");
+        const diarioView = new DiarioView(diarioVM);
+        await diarioVM.obterEntradas();
         await avm.gerarRecorrenciasAgenda();     
         
         estudoView.renderCursando("lista-cursando");
         tarefaView.listarTarefas('lista-tarefa')
+        diarioView.renderPreviaHome('lista-diario-home');
         catalogoView.renderAssistindo(['Assistindo','Re-Assistindo'],'lista-assistindo')
         financeiroView.renderTransacoesAVencer('proximos-transacoes', 7)
         agendaView.renderCalendario('calendario')

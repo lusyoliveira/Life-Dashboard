@@ -117,7 +117,64 @@ const db = {
   transacoes: [],
   catalogo: [],
   temporada: [],
-  episodios: []
+  episodios: [],
+  diarioEtiquetas: [
+    { id: 1, nome: 'Reflexões', slug: 'reflexoes', dataCriacao: '2026-10-12T18:30:00.000Z' },
+    { id: 2, nome: 'Rotina', slug: 'rotina', dataCriacao: '2026-10-12T18:30:00.000Z' },
+    { id: 3, nome: 'Viagem', slug: 'viagem', dataCriacao: '2026-11-08T21:15:00.000Z' },
+    { id: 4, nome: 'Projetos', slug: 'projetos', dataCriacao: '2026-12-02T14:10:00.000Z' },
+    { id: 5, nome: 'Leitura', slug: 'leitura', dataCriacao: '2026-12-20T22:00:00.000Z' }
+  ],
+  diario: [
+    {
+      id: 1,
+      titulo: 'Fechando o ano com mais clareza e menos pressa',
+      conteudo:
+        'Tirei a tarde para reler as anotações dos últimos meses e organizar o que realmente importa para o próximo ciclo. Percebi que os dias mais produtivos não foram os mais corridos, mas aqueles em que escolhi poucas prioridades e fui até o fim em cada uma delas.\n\nTambém reservei um tempo para caminhar sem fones de ouvido no fim da tarde. Ouvir o movimento da rua, notar o vento fresco e desacelerar o ritmo ajudou a colocar várias ideias em perspectiva.\n\nPara janeiro, quero manter esse hábito de escrever pelo menos duas vezes por semana neste diário. Registrar o que acontece sem esperar grandes eventos transforma pequenos momentos em memórias fáceis de revisitar.',
+      resumo:
+        'Uma pausa no fim do ano para reler anotações antigas, reconhecer o valor das prioridades simples e planejar uma rotina mais calma.',
+      dataOcorrido: '2026-12-22',
+      dataCriacao: '2026-12-22T20:15:00.000Z',
+      dataAtualizacao: '2026-12-22T20:15:00.000Z',
+      etiquetasIds: [1, 2]
+    },
+    {
+      id: 2,
+      titulo: 'Notas sobre o livro que me fez repensar hábitos',
+      conteudo:
+        'Terminei a leitura antes de dormir e marquei pelo menos uma dúzia de trechos para consultar depois. A principal lição ficou muito clara: pequenas mudanças consistentes superam metas ambiciosas abandonadas na terceira semana.\n\nDecidi aplicar uma versão bem simples disso já nesta semana: deixar o caderno de anotações aberto em cima da mesa e reservar quinze minutos logo depois do café para planejar o dia.',
+      resumo:
+        'Reflexões após terminar a leitura da semana e como aplicar pequenas melhorias contínuas no dia a dia.',
+      dataOcorrido: '2026-12-05',
+      dataCriacao: '2026-12-05T22:40:00.000Z',
+      dataAtualizacao: '2026-12-05T22:40:00.000Z',
+      etiquetasIds: [5, 2, 1]
+    },
+    {
+      id: 3,
+      titulo: 'Fim de semana na serra e café na varanda',
+      conteudo:
+        'Saímos cedo no sábado para aproveitar a estrada tranquila. Chegando à pousada, a neblina ainda cobria boa parte do vale e o frio convidava a preparar um café bem passado.\n\nPassamos a tarde sem olhar o relógio: caminhada curta pela trilha da mata, almoço caseiro e conversa boa à noite. Voltar para a cidade depois de dois dias assim renova completamente a energia.',
+      resumo:
+        'Dois dias tranquilos na serra com trilha leve, manhã fria e tempo de descanso longe das telas.',
+      dataOcorrido: '2026-11-14',
+      dataCriacao: '2026-11-15T19:10:00.000Z',
+      dataAtualizacao: '2026-11-15T19:10:00.000Z',
+      etiquetasIds: [3, 1]
+    },
+    {
+      id: 4,
+      titulo: 'Organizando a estrutura dos projetos pessoais',
+      conteudo:
+        'Dediquei o domingo a revisar ideias antigas que estavam espalhadas em blocos de notas diferentes. Reunir tudo em um só lugar tirou aquela sensação constante de esquecer algo importante.\n\nSeparei os projetos em andamento daqueles que ficam apenas na lista de curiosidades para o futuro. Agora cada semana começa com um foco bem definido.',
+      resumo:
+        'Consolidação de ideias e anotações de projetos pessoais em um único fluxo organizado.',
+      dataOcorrido: '2026-10-12',
+      dataCriacao: '2026-10-12T18:30:00.000Z',
+      dataAtualizacao: '2026-10-12T18:30:00.000Z',
+      etiquetasIds: [4, 2]
+    }
+  ]
 };
 
 const nextIds = Object.fromEntries(
@@ -129,6 +186,62 @@ const nextIds = Object.fromEntries(
 
 const findById = (collection, id) =>
   (db[collection] || []).find((item) => String(item.id) === String(id)) || null;
+
+const gerarSlug = (texto = '') =>
+  String(texto)
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const gerarResumoDiario = (conteudo = '', limite = 220) => {
+  const limpo = String(conteudo).replace(/\s+/g, ' ').trim();
+  if (limpo.length <= limite) return limpo;
+  return `${limpo.slice(0, limite).trimEnd()}...`;
+};
+
+const resolverEtiquetasDiario = (etiquetasRaw) => {
+  if (!Array.isArray(etiquetasRaw)) return null;
+  const ids = [];
+  const slugsVistos = new Set();
+
+  for (const item of etiquetasRaw) {
+    const nome =
+      typeof item === 'object' && item !== null
+        ? String(item.nome ?? item.name ?? item.label ?? '').trim()
+        : String(item ?? '').trim();
+    const slug = gerarSlug(nome);
+    if (!nome || !slug || slugsVistos.has(slug)) continue;
+    slugsVistos.add(slug);
+
+    let etiqueta = db.diarioEtiquetas.find((e) => e.slug === slug);
+    if (!etiqueta) {
+      etiqueta = {
+        id: nextIds.diarioEtiquetas++,
+        nome,
+        slug,
+        dataCriacao: new Date().toISOString()
+      };
+      db.diarioEtiquetas.push(etiqueta);
+    }
+    ids.push(etiqueta.id);
+  }
+
+  return ids;
+};
+
+const ordenarEntradasDiario = (lista) =>
+  [...lista].sort((a, b) => {
+    const dataA = String(a.dataOcorrido || '').slice(0, 10);
+    const dataB = String(b.dataOcorrido || '').slice(0, 10);
+    if (dataA !== dataB) return dataB.localeCompare(dataA);
+    const criacaoA = String(a.dataCriacao || '');
+    const criacaoB = String(b.dataCriacao || '');
+    if (criacaoA !== criacaoB) return criacaoB.localeCompare(criacaoA);
+    return Number(b.id) - Number(a.id);
+  });
 
 const normalizePayload = (collection, body = {}) => {
   const normalized = { ...body };
@@ -335,6 +448,42 @@ const normalizePayload = (collection, body = {}) => {
     if (normalized.ParcelaInicio !== undefined && normalized.parcelaInicio === undefined) normalized.parcelaInicio = normalized.ParcelaInicio;
   }
 
+  if (collection === 'diario') {
+    if (normalized.Titulo !== undefined && normalized.titulo === undefined) normalized.titulo = normalized.Titulo;
+    if (normalized.Conteudo !== undefined && normalized.conteudo === undefined) normalized.conteudo = normalized.Conteudo;
+    if (normalized.DataOcorrido !== undefined && normalized.dataOcorrido === undefined) normalized.dataOcorrido = normalized.DataOcorrido;
+    if (normalized.data_ocorrido !== undefined && normalized.dataOcorrido === undefined) normalized.dataOcorrido = normalized.data_ocorrido;
+    if (normalized.DataCriacao !== undefined && normalized.dataCriacao === undefined) normalized.dataCriacao = normalized.DataCriacao;
+    if (normalized.data_criacao !== undefined && normalized.dataCriacao === undefined) normalized.dataCriacao = normalized.data_criacao;
+
+    if (normalized.titulo !== undefined) normalized.titulo = String(normalized.titulo || '').trim();
+    if (normalized.conteudo !== undefined) normalized.conteudo = String(normalized.conteudo || '').trim();
+    if (normalized.dataOcorrido !== undefined) {
+      normalized.dataOcorrido = String(normalized.dataOcorrido || '').slice(0, 10);
+    }
+    if (normalized.conteudo !== undefined && !normalized.resumo) {
+      normalized.resumo = gerarResumoDiario(normalized.conteudo);
+    } else if (normalized.resumo !== undefined) {
+      normalized.resumo = String(normalized.resumo || '').trim() || gerarResumoDiario(normalized.conteudo || '');
+    }
+
+    if (normalized.etiquetas !== undefined) {
+      normalized.etiquetasIds = resolverEtiquetasDiario(normalized.etiquetas) || [];
+      delete normalized.etiquetas;
+    } else if (normalized.etiquetasIds !== undefined && Array.isArray(normalized.etiquetasIds)) {
+      normalized.etiquetasIds = normalized.etiquetasIds
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id) && findById('diarioEtiquetas', id));
+    }
+
+    delete normalized.Titulo;
+    delete normalized.Conteudo;
+    delete normalized.DataOcorrido;
+    delete normalized.data_ocorrido;
+    delete normalized.DataCriacao;
+    delete normalized.data_criacao;
+  }
+
   if (['status', 'tipos', 'categorias', 'plataformas', 'areas'].includes(collection)) {
     if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
     if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
@@ -426,6 +575,19 @@ const enrichItem = (collection, item) => {
     };
   }
 
+  if (collection === 'diario') {
+    const ids = Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [];
+    const etiquetas = ids
+      .map((eid) => findById('diarioEtiquetas', eid))
+      .filter(Boolean)
+      .map((e) => ({ id: e.id, nome: e.nome, slug: e.slug }));
+    return {
+      ...item,
+      resumo: item.resumo || gerarResumoDiario(item.conteudo),
+      etiquetas
+    };
+  }
+
   return item;
 };
 
@@ -453,6 +615,13 @@ async function startServer() {
     const pagina = Math.max(1, Number(req.query.pagina) || 1);
 
     const filtrados = db[recurso].filter((item) => {
+      if (recurso === 'diario') {
+        const etiquetasTexto = (Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [])
+          .map((eid) => findById('diarioEtiquetas', eid)?.nome || '')
+          .join(' ');
+        const texto = [item.titulo, item.conteudo, etiquetasTexto].filter(Boolean).join(' ').toLowerCase();
+        return texto.includes(titulo);
+      }
       if (recurso === 'contatos') {
         const texto = [
           item.nome,
@@ -472,17 +641,96 @@ async function startServer() {
       return texto.includes(titulo);
     });
 
-    const total = filtrados.length;
+    const ordenados = recurso === 'diario' ? ordenarEntradasDiario(filtrados) : filtrados;
+    const total = ordenados.length;
     const totalPaginas = Math.max(1, Math.ceil(total / limite));
     const inicio = (pagina - 1) * limite;
-    const dados = filtrados.slice(inicio, inicio + limite).map((item) => enrichItem(recurso, item));
+    const dados = ordenados.slice(inicio, inicio + limite).map((item) => enrichItem(recurso, item));
 
     res.json({ dados, total, totalPaginas, paginaAtual: pagina });
+  });
+
+  apiRouter.get('/diario/etiquetas', (_req, res) => {
+    const contagem = new Map();
+    db.diario.forEach((entrada) => {
+      const ids = Array.isArray(entrada.etiquetasIds) ? entrada.etiquetasIds : [];
+      new Set(ids).forEach((id) => {
+        contagem.set(String(id), (contagem.get(String(id)) || 0) + 1);
+      });
+    });
+
+    const resultado = db.diarioEtiquetas
+      .map((tag) => ({
+        id: tag.id,
+        nome: tag.nome,
+        slug: tag.slug,
+        quantidade: contagem.get(String(tag.id)) || 0
+      }))
+      .filter((tag) => tag.quantidade > 0)
+      .sort((a, b) => {
+        if (b.quantidade !== a.quantidade) return b.quantidade - a.quantidade;
+        return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+      });
+
+    res.json(resultado);
+  });
+
+  apiRouter.get('/diario/arquivo', (_req, res) => {
+    const mapa = new Map();
+    db.diario.forEach((entrada) => {
+      const dataStr = String(entrada.dataOcorrido || '').slice(0, 10);
+      const match = dataStr.match(/^(\d{4})-(\d{2})/);
+      if (!match) return;
+      const ano = Number(match[1]);
+      const mes = Number(match[2]);
+      const chave = `${ano}-${String(mes).padStart(2, '0')}`;
+      if (!mapa.has(chave)) {
+        mapa.set(chave, { ano, mes, quantidade: 0 });
+      }
+      mapa.get(chave).quantidade++;
+    });
+
+    const resultado = Array.from(mapa.values()).sort((a, b) => {
+      if (b.ano !== a.ano) return b.ano - a.ano;
+      return b.mes - a.mes;
+    });
+
+    res.json(resultado);
   });
 
   apiRouter.get('/:recurso', (req, res) => {
     const recurso = ensureCollection(req, res);
     if (!recurso) return;
+
+    if (recurso === 'diario') {
+      const { etiqueta, ano, mes, busca } = req.query;
+      let lista = ordenarEntradasDiario(db.diario);
+
+      if (etiqueta) {
+        const slugFiltro = gerarSlug(etiqueta);
+        lista = lista.filter((item) => {
+          const ids = Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [];
+          return ids.some((eid) => findById('diarioEtiquetas', eid)?.slug === slugFiltro);
+        });
+      }
+
+      if (ano && mes) {
+        const prefixo = `${Number(ano)}-${String(Number(mes)).padStart(2, '0')}`;
+        lista = lista.filter((item) => String(item.dataOcorrido || '').startsWith(prefixo));
+      }
+
+      if (busca && String(busca).trim()) {
+        const termo = String(busca).trim().toLowerCase();
+        lista = lista.filter((item) => {
+          const tags = (Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [])
+            .map((eid) => findById('diarioEtiquetas', eid)?.nome || '')
+            .join(' ');
+          return `${item.titulo} ${item.conteudo} ${tags}`.toLowerCase().includes(termo);
+        });
+      }
+
+      return res.json(lista.map((item) => enrichItem(recurso, item)));
+    }
 
     res.json(db[recurso].map((item) => enrichItem(recurso, item)));
   });
@@ -661,10 +909,17 @@ async function startServer() {
       delete payload.listaTemporadas;
     }
 
+    if (recurso === 'diario') {
+      if (!payload.titulo || !payload.conteudo || !payload.dataOcorrido) {
+        return res.status(400).json({ error: 'Título, texto e data do ocorrido são obrigatórios.' });
+      }
+    }
+
+    const agora = new Date().toISOString();
     const id = nextIds[recurso]++;
     const defaultsTarefa = recurso === 'tarefas'
       ? {
-          adicionado: new Date().toISOString(),
+          adicionado: agora,
           feito: false,
           prioridade: 'media',
           dataLimite: null,
@@ -673,7 +928,19 @@ async function startServer() {
           notas: null
         }
       : {};
-    const novo = { ...defaultsTarefa, ...payload, id };
+    const defaultsDiario = recurso === 'diario'
+      ? {
+          resumo: gerarResumoDiario(payload.conteudo),
+          dataCriacao: agora,
+          dataAtualizacao: agora,
+          etiquetasIds: []
+        }
+      : {};
+    const novo = { ...defaultsTarefa, ...defaultsDiario, ...payload, id };
+    if (recurso === 'diario') {
+      novo.dataCriacao = payload.dataCriacao || agora;
+      novo.dataAtualizacao = agora;
+    }
     db[recurso].push(novo);
 
     if (recurso === 'catalogo' && Array.isArray(listaTemporadas) && listaTemporadas.length > 0) {
@@ -696,6 +963,20 @@ async function startServer() {
     const listaTemporadas = recurso === 'catalogo' ? payload.listaTemporadas : undefined;
     if (recurso === 'catalogo') {
       delete payload.listaTemporadas;
+    }
+
+    if (recurso === 'diario') {
+      const tituloFinal = payload.titulo !== undefined ? payload.titulo : db[recurso][idx].titulo;
+      const conteudoFinal = payload.conteudo !== undefined ? payload.conteudo : db[recurso][idx].conteudo;
+      const dataFinal = payload.dataOcorrido !== undefined ? payload.dataOcorrido : db[recurso][idx].dataOcorrido;
+      if (!tituloFinal || !conteudoFinal || !dataFinal) {
+        return res.status(400).json({ error: 'Título, texto e data do ocorrido são obrigatórios.' });
+      }
+      delete payload.dataCriacao;
+      payload.dataAtualizacao = new Date().toISOString();
+      if (payload.conteudo !== undefined) {
+        payload.resumo = payload.resumo || gerarResumoDiario(payload.conteudo);
+      }
     }
 
     db[recurso][idx] = { ...db[recurso][idx], ...payload, id: db[recurso][idx].id };
