@@ -143,7 +143,346 @@ const db = {
     { id: 2, nome: 'Trabalho', cor: '#0f766e', icone: 'bi-briefcase' }
   ],
   tarefas: [],
-  agenda: [],
+  agenda: (() => {
+    const hoje = new Date();
+    const criarDataISO = (offsetDias, hora = 9, minuto = 0) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + offsetDias);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const h = String(hora).padStart(2, '0');
+      const min = String(minuto).padStart(2, '0');
+      return `${y}-${m}-${day}T${h}:${min}:00.000Z`;
+    };
+    const criarDataMesOffset = (offsetMeses, dia, hora = 10, minuto = 0) => {
+      const base = new Date(hoje.getFullYear(), hoje.getMonth() - offsetMeses, 1);
+      const ultimoDia = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+      const d = new Date(base.getFullYear(), base.getMonth(), Math.min(dia, ultimoDia));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const h = String(hora).padStart(2, '0');
+      const min = String(minuto).padStart(2, '0');
+      return `${y}-${m}-${day}T${h}:${min}:00.000Z`;
+    };
+
+    return [
+      // Hoje e próximos dias
+      {
+        id: 1,
+        titulo: 'Reunião de alinhamento semanal',
+        data: criarDataISO(0, 10, 0),
+        statusId: 2,
+        categoriaId: 2,
+        tipoId: 1,
+        recorrente: true,
+        periodicidade: 'Semanal',
+        local: 'Google Meet',
+        descricao: 'Revisão das entregas da semana e prioridades do próximo sprint.',
+        contatosIds: []
+      },
+      {
+        id: 2,
+        titulo: 'Consulta odontológica de rotina',
+        data: criarDataISO(0, 15, 30),
+        statusId: 1,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Clínica Sorriso Centro',
+        descricao: 'Levar exames anteriores e carteirinha do convênio.',
+        contatosIds: []
+      },
+      {
+        id: 3,
+        titulo: 'Renovar seguro do automóvel',
+        data: criarDataISO(-2, 11, 0),
+        statusId: 1,
+        categoriaId: 1,
+        tipoId: 2,
+        recorrente: true,
+        periodicidade: 'Anual',
+        local: 'Portal da corretora',
+        descricao: 'Comparar cotações antes de confirmar a renovação.',
+        contatosIds: []
+      },
+      {
+        id: 4,
+        titulo: 'Treino de corrida no parque',
+        data: criarDataISO(1, 7, 15),
+        statusId: 1,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: true,
+        periodicidade: 'Semanal',
+        local: 'Parque Ibirapuera',
+        descricao: 'Treino leve de 5 km pela manhã.',
+        contatosIds: []
+      },
+      {
+        id: 5,
+        titulo: 'Apresentação de proposta comercial',
+        data: criarDataISO(2, 14, 0),
+        statusId: 1,
+        categoriaId: 2,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Sala 4 — Escritório',
+        descricao: 'Apresentar cronograma e escopo detalhado ao cliente.',
+        contatosIds: []
+      },
+      {
+        id: 6,
+        titulo: 'Jantar de confraternização',
+        data: criarDataISO(3, 20, 0),
+        statusId: 1,
+        categoriaId: 1,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Restaurante Vila Nova',
+        descricao: 'Confirmar reserva para 4 pessoas até meio-dia.',
+        contatosIds: []
+      },
+      {
+        id: 7,
+        titulo: 'Enviar relatório financeiro mensal',
+        data: criarDataISO(5, 16, 30),
+        statusId: 1,
+        categoriaId: 2,
+        tipoId: 2,
+        recorrente: true,
+        periodicidade: 'Mensal',
+        local: 'Sistema interno',
+        descricao: 'Consolidar fechamento do mês e anexar comprovantes.',
+        contatosIds: []
+      },
+      {
+        id: 8,
+        titulo: 'Exames laboratoriais anuais',
+        data: criarDataISO(10, 8, 0),
+        statusId: 1,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: true,
+        periodicidade: 'Anual',
+        local: 'Laboratório Central',
+        descricao: 'Jejum de 12 horas necessário.',
+        contatosIds: []
+      },
+      {
+        id: 9,
+        titulo: 'Revisão do carro (10.000 km)',
+        data: criarDataISO(14, 9, 30),
+        statusId: 1,
+        categoriaId: 1,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Concessionária Sul',
+        descricao: 'Verificar óleo, filtros e alinhamento.',
+        contatosIds: []
+      },
+      // Histórico dos últimos meses para estatísticas e tendência
+      {
+        id: 10,
+        titulo: 'Check-up anual com clínico geral',
+        data: criarDataISO(-6, 9, 0),
+        statusId: 4,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Clínica Vida',
+        descricao: 'Consulta concluída, exames solicitados.',
+        contatosIds: []
+      },
+      {
+        id: 11,
+        titulo: 'Planejamento trimestral de metas',
+        data: criarDataISO(-9, 14, 30),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Sala Principal',
+        descricao: 'Metas do próximo trimestre definidas com a equipe.',
+        contatosIds: []
+      },
+      {
+        id: 12,
+        titulo: 'Café com amigo',
+        data: criarDataISO(-4, 17, 0),
+        statusId: 5,
+        categoriaId: 1,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Cafeteria do Parque',
+        descricao: 'Reagendado para o próximo mês.',
+        contatosIds: []
+      },
+      {
+        id: 13,
+        titulo: 'Fechamento de projeto web',
+        data: criarDataMesOffset(1, 18, 16, 0),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Remoto',
+        descricao: 'Entrega final validada.',
+        contatosIds: []
+      },
+      {
+        id: 14,
+        titulo: 'Avaliação física na academia',
+        data: criarDataMesOffset(1, 7, 8, 30),
+        statusId: 4,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Academia Forma',
+        descricao: 'Plano de treino atualizado.',
+        contatosIds: []
+      },
+      {
+        id: 15,
+        titulo: 'Organizar documentos pessoais',
+        data: criarDataMesOffset(1, 22, 19, 0),
+        statusId: 4,
+        categoriaId: 1,
+        tipoId: 2,
+        recorrente: true,
+        periodicidade: 'Mensal',
+        local: 'Casa',
+        descricao: 'Backup na nuvem e revisão de faturas.',
+        contatosIds: []
+      },
+      {
+        id: 16,
+        titulo: 'Workshop de produtividade',
+        data: criarDataMesOffset(2, 11, 13, 30),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Auditório Paulista',
+        descricao: 'Sessão prática de organização de rotina.',
+        contatosIds: []
+      },
+      {
+        id: 17,
+        titulo: 'Consulta dermatologista',
+        data: criarDataMesOffset(2, 19, 10, 45),
+        statusId: 5,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Clínica Norte',
+        descricao: 'Cancelada por imprevisto.',
+        contatosIds: []
+      },
+      {
+        id: 18,
+        titulo: 'Revisão de contratos',
+        data: criarDataMesOffset(2, 25, 15, 0),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Escritório',
+        descricao: 'Todos os aditivos assinados.',
+        contatosIds: []
+      },
+      {
+        id: 19,
+        titulo: 'Aniversário de casamento dos pais',
+        data: criarDataMesOffset(3, 12, 19, 30),
+        statusId: 4,
+        categoriaId: 1,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Casa dos pais',
+        descricao: 'Jantar em família.',
+        contatosIds: []
+      },
+      {
+        id: 20,
+        titulo: 'Sprint review e retrospectiva',
+        data: criarDataMesOffset(3, 21, 11, 0),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Google Meet',
+        descricao: 'Feedback consolidado.',
+        contatosIds: []
+      },
+      {
+        id: 21,
+        titulo: 'Sessão de fisioterapia',
+        data: criarDataMesOffset(4, 15, 18, 0),
+        statusId: 4,
+        categoriaId: 3,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Clínica Movimento',
+        descricao: 'Alta das sessões concluída.',
+        contatosIds: []
+      },
+      {
+        id: 22,
+        titulo: 'Palestra de tecnologia',
+        data: criarDataMesOffset(4, 24, 20, 30),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 3,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Online',
+        descricao: 'Transmissão ao vivo acompanhada.',
+        contatosIds: []
+      },
+      {
+        id: 23,
+        titulo: 'Planejamento de férias',
+        data: criarDataMesOffset(5, 9, 19, 0),
+        statusId: 4,
+        categoriaId: 1,
+        tipoId: 2,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Casa',
+        descricao: 'Roteiro e reservas definidos.',
+        contatosIds: []
+      },
+      {
+        id: 24,
+        titulo: 'Reunião com contador',
+        data: criarDataMesOffset(5, 17, 10, 0),
+        statusId: 4,
+        categoriaId: 2,
+        tipoId: 1,
+        recorrente: false,
+        periodicidade: null,
+        local: 'Escritório Contábil',
+        descricao: 'Revisão fiscal concluída.',
+        contatosIds: []
+      }
+    ];
+  })(),
   contatos: [],
   cursos: [],
   transacoes: (() => {
@@ -591,19 +930,31 @@ const normalizePayload = (collection, body = {}) => {
   }
 
   if (collection === 'agenda') {
+    const parseRefId = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const bruto = typeof v === 'object' ? v?.id : v;
+      if (bruto === null || bruto === undefined || bruto === '') return null;
+      const num = Number(bruto);
+      return Number.isNaN(num) ? bruto : num;
+    };
+    const tem = (chave) => Object.prototype.hasOwnProperty.call(normalized, chave);
+
     if (normalized.Titulo !== undefined && normalized.titulo === undefined) normalized.titulo = normalized.Titulo;
     if (normalized.Status !== undefined && normalized.statusId === undefined) {
-      normalized.statusId = typeof normalized.Status === 'object' ? normalized.Status?.id : normalized.Status;
+      normalized.statusId = parseRefId(normalized.Status);
     }
     if (normalized.Categoria !== undefined && normalized.categoriaId === undefined) {
-      normalized.categoriaId = typeof normalized.Categoria === 'object' ? normalized.Categoria?.id : normalized.Categoria;
+      normalized.categoriaId = parseRefId(normalized.Categoria);
     }
     if (normalized.Tipo !== undefined && normalized.tipoId === undefined) {
-      normalized.tipoId = typeof normalized.Tipo === 'object' ? normalized.Tipo?.id : normalized.Tipo;
+      normalized.tipoId = parseRefId(normalized.Tipo);
     }
     if (normalized.Data !== undefined && normalized.data === undefined) normalized.data = normalized.Data;
     if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = normalized.Recorrente;
     if (normalized.Periodicidade !== undefined && normalized.periodicidade === undefined) normalized.periodicidade = normalized.Periodicidade;
+    if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
+    if (normalized.Local !== undefined && normalized.local === undefined) normalized.local = normalized.Local;
+    if (normalized.Capa !== undefined && normalized.capa === undefined) normalized.capa = normalized.Capa;
     if (normalized.ContatosIds !== undefined && normalized.contatosIds === undefined) normalized.contatosIds = normalized.ContatosIds;
     if (normalized.Contatos !== undefined && normalized.contatosIds === undefined) {
       normalized.contatosIds = Array.isArray(normalized.Contatos)
@@ -611,6 +962,20 @@ const normalizePayload = (collection, body = {}) => {
         : [];
       delete normalized.Contatos;
     }
+
+    if (tem('titulo') && typeof normalized.titulo === 'string') normalized.titulo = normalized.titulo.trim();
+    if (tem('descricao')) normalized.descricao = typeof normalized.descricao === 'string' ? normalized.descricao.trim() : '';
+    if (tem('local')) normalized.local = typeof normalized.local === 'string' ? normalized.local.trim() : '';
+    if (tem('statusId')) normalized.statusId = parseRefId(normalized.statusId);
+    if (tem('categoriaId')) normalized.categoriaId = parseRefId(normalized.categoriaId);
+    if (tem('tipoId')) normalized.tipoId = parseRefId(normalized.tipoId);
+    if (tem('recorrente')) normalized.recorrente = Boolean(normalized.recorrente);
+    if (tem('recorrente') && !normalized.recorrente) {
+      normalized.periodicidade = null;
+    } else if (tem('periodicidade')) {
+      normalized.periodicidade = normalized.periodicidade ? String(normalized.periodicidade).trim() : null;
+    }
+
     if (normalized.contatosIds !== undefined) {
       const lista = Array.isArray(normalized.contatosIds) ? normalized.contatosIds : [];
       const vistos = new Set();
@@ -624,6 +989,18 @@ const normalizePayload = (collection, body = {}) => {
           return findById('contatos', id) !== null;
         });
     }
+
+    delete normalized.Titulo;
+    delete normalized.Status;
+    delete normalized.Categoria;
+    delete normalized.Tipo;
+    delete normalized.Data;
+    delete normalized.Recorrente;
+    delete normalized.Periodicidade;
+    delete normalized.Descricao;
+    delete normalized.Local;
+    delete normalized.Capa;
+    delete normalized.ContatosIds;
   }
 
   if (collection === 'contatos') {

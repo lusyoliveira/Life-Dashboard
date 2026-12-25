@@ -1,18 +1,19 @@
 export default class Agenda {
-    id
-    Titulo
-    Status
-    Categoria
-    Tipo
-    Data
-    Recorrente
-    Periodicidade
-    Capa
-    Contatos
-    ContatosIds
+    id;
+    Titulo;
+    Status;
+    Categoria;
+    Tipo;
+    Data;
+    Recorrente;
+    Periodicidade;
+    Capa;
+    Contatos;
+    ContatosIds;
+    Local;
+    Descricao;
 
-
-    constructor (
+    constructor(
         id,
         titulo,
         status,
@@ -23,31 +24,38 @@ export default class Agenda {
         periodicidade,
         capa = null,
         contatos = [],
-        contatosIds = []
+        contatosIds = [],
+        local = "",
+        descricao = ""
     ) {
-        this.id = id
-        this.Titulo = titulo           
-        this.Status = status  
-        this.Categoria = categoria
-        this.Tipo = tipo
-        this.Data = data        
-        this.Recorrente = recorrente ? recorrente : false
-        this.Periodicidade = periodicidade ? periodicidade : null
-        this.Capa = capa ?? null
+        this.id = id;
+        this.Titulo = titulo ?? "";
+        this.Status = status ?? { id: null, descricao: "Desconhecido" };
+        this.Categoria = categoria ?? { id: null, descricao: "Desconhecida" };
+        this.Tipo = tipo ?? { id: null, descricao: "Desconhecido" };
+        this.Data = data;
+        this.Recorrente = Boolean(recorrente);
+        this.Periodicidade = this.Recorrente && periodicidade ? periodicidade : null;
+        this.Capa = capa ?? null;
+        this.Local = typeof local === "string" ? local : "";
+        this.Descricao = typeof descricao === "string" ? descricao : "";
+
         if (Array.isArray(contatos)) {
-            this.Contatos = contatos
+            this.Contatos = contatos;
         } else if (contatos && typeof contatos === "object") {
-            this.Contatos = [contatos]
+            this.Contatos = [contatos];
         } else {
-            this.Contatos = []
+            this.Contatos = [];
         }
 
         if (Array.isArray(contatosIds)) {
-            this.ContatosIds = contatosIds
+            this.ContatosIds = contatosIds;
         } else if (contatosIds !== null && contatosIds !== undefined && contatosIds !== "") {
-            this.ContatosIds = [contatosIds]
+            this.ContatosIds = [contatosIds];
         } else {
-            this.ContatosIds = this.Contatos.map((c) => c.id).filter((cid) => cid !== undefined && cid !== null)
+            this.ContatosIds = this.Contatos
+                .map((c) => c.id)
+                .filter((cid) => cid !== undefined && cid !== null);
         }
     }
 }

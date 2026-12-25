@@ -1,75 +1,311 @@
+<div class="container-fluid agenda-page py-3 px-md-4">
+  <!-- Cabeçalho -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+    <div>
+      <h1 class="h3 mb-1 fw-semibold">Agenda</h1>
+      <div class="small text-body-secondary">Compromissos, recorrências, calendário e estatísticas da sua rotina</div>
+    </div>
 
-       <div class="row row-cols-auto"> 
-        <div class="col-5 mb-4">
-            <div class="col">
-                <h3 >Próximos Compromissos</h3>
-                <div class="list-group text-start" id="proximos-compromissos" data-filtro="compromissos" data-status="recentes"></div>
-            </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group" role="group" aria-label="Navegação do mês de referência">
+        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="agendaMesAnterior" title="Mês anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-medium text-nowrap fin-mes-btn" id="agendaMesAno" title="Voltar para o mês atual">—</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="agendaMesProximo" title="Próximo mês">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      <div class="btn-group btn-group-sm" role="group" aria-label="Modo de visualização">
+        <button type="button" class="btn btn-outline-secondary active text-nowrap" data-agenda-view="geral">
+          <i class="bi bi-grid-1x2 me-1"></i>Visão geral
+        </button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap" data-agenda-view="calendario">
+          <i class="bi bi-calendar3 me-1"></i>Calendário
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="agendaExportarCsv" title="Exportar agendamentos filtrados em CSV">
+        <i class="bi bi-download me-1"></i>Exportar CSV
+      </button>
+
+      <button type="button" class="btn btn-primary btn-sm text-nowrap px-3" id="adicionarAgenda">
+        <i class="bi bi-plus-lg me-1"></i>Novo agendamento
+      </button>
+    </div>
+  </div>
+
+  <!-- Visão Geral -->
+  <div id="agenda-secao-geral">
+    <!-- Faixa de KPIs -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Compromissos no mês</span>
+            <i class="bi bi-calendar-event text-body-secondary"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-agenda-mes">0</div>
+          <div class="small text-body-secondary mt-1" id="kpi-agenda-mes-meta">—</div>
         </div>
-        <div class="col-7 mb-4 justify-content-center">
-            <div class="col">
-                <canvas id="graficoCategoria"></canvas>
-            </div>                         
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Próximos 7 dias</span>
+            <i class="bi bi-clock-history text-primary"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-primary" id="kpi-agenda-7dias">0</div>
+          <div class="small text-body-secondary mt-1" id="kpi-agenda-7dias-meta">—</div>
         </div>
-       </div>               
-        <div class="row">                    
-            <div class="col">
-                <div class="card" data-filtro="tipo" data-tipo="tipo">
-                    <div class="card-header">
-                        <i class="bi bi-list-columns-reverse"></i> Tipo
-                    </div>
-                    <div class="card-body">
-                        <div class="input-group mb-3">
-                            <input type="hidden" class="form-control" id="input-id-tipos">
-                            <input type="text" class="form-control" id="descricao-tipos" placeholder="Novo tipo..." aria-label="Nova tipo...">
-                            <button class="btn btn-outline-secondary" type="button" title="Adicionar Tipo" id="adiciona-tipo"><i class="bi bi-plus-lg"></i></button>
-                        </div>
-                        <ul class="list-group list-group-flush gap-1" id="lista-tipo"> </ul>
-                    </div>
-                </div>
-            </div>
+      </div>
 
-            <div class="col">
-                <div class="card" data-filtro="status" data-tipo="status">
-                    <div class="card-header">
-                        <i class="bi bi-arrow-repeat"></i> Status
-                    </div>
-                    <div class="card-body">
-                        <div class="input-group mb-3">
-                            <input type="hidden" class="form-control" id="input-id-status">
-                            <input type="text" class="form-control" id="descricao-status" placeholder="Nova status..." aria-label="Nova status...">
-                            <button class="btn btn-outline-secondary" type="button" title="Adicionar Status" id="adiciona-status"><i class="bi bi-plus-lg"></i></button>
-                        </div>
-                        <ul class="list-group list-group-flush gap-1" id="lista-status"></ul>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col">
-                <div class="card" data-filtro="categoria" data-tipo="categoria">
-                    <div class="card-header">
-                        <i class="bi bi-list-task"></i> Categoria
-                    </div>
-                    <div class="card-body">
-                        <div class="input-group mb-3">
-                        <input type="hidden" class="form-control" id="input-id-categoria">
-                        <input type="text" class="form-control" id="descricao-categoria" placeholder="Nova categoria..." aria-label="Nova categoria...">
-                        <button class="btn btn-outline-secondary" type="button" title="Adicionar Categoria" id="adiciona-categoria"><i class="bi bi-plus-lg"></i></button>
-                    </div>
-                    <ul class="list-group list-group-flush gap-1" id="lista-categoria"> </ul>
-                    </div>
-                </div>
-            </div>
-        </div>            
-
-        <div class="table-responsive mb-2">
-            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom">
-                <h2 class="pb-1">Lista de Agendamentos</h2>
-                <button class="btn btn-primary mb-3" id="adicionarAgenda">
-                    <i class="bi bi-plus-lg"></i> Adicionar a agenda
-                </button>
-            </div>
-            <table id="tabelaAgenda" class="table-responsive table-hover datatable"></table>    
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Taxa de conclusão</span>
+            <i class="bi bi-check2-circle text-success"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-success" id="kpi-agenda-conclusao">0%</div>
+          <div class="small text-body-secondary mt-1" id="kpi-agenda-conclusao-meta">—</div>
         </div>
- 
+      </div>
 
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Recorrentes ativos</span>
+            <i class="bi bi-arrow-repeat text-info"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-agenda-recorrentes">0</div>
+          <div class="small text-body-secondary mt-1" id="kpi-agenda-recorrentes-meta">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Destaques rápidos (texto limpo com separadores) -->
+    <div class="agenda-insights-strip mb-4" id="agenda-insights"></div>
+
+    <!-- Gráficos linha 1: Tendência 6 meses + Distribuição (Categoria / Tipo / Status) -->
+    <div class="row g-3 mb-4 align-items-stretch">
+      <div class="col-12 col-xl-8">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h6 mb-0 fw-semibold">Volume dos últimos 6 meses</h2>
+              <div class="small text-body-secondary">Evolução mensal entre concluídos, em aberto e cancelados</div>
+            </div>
+          </div>
+          <div class="fin-chart-box flex-grow-1">
+            <canvas id="graficoAgendaTendencia"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-4">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Distribuição</h2>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Dimensão da distribuição">
+              <button type="button" class="btn btn-outline-secondary active agenda-toggle-dist" data-dim="categoria">Categoria</button>
+              <button type="button" class="btn btn-outline-secondary agenda-toggle-dist" data-dim="tipo">Tipo</button>
+              <button type="button" class="btn btn-outline-secondary agenda-toggle-dist" data-dim="status">Status</button>
+            </div>
+          </div>
+
+          <div id="wrap-grafico-categoria" class="d-flex flex-column flex-grow-1">
+            <div class="fin-doughnut-wrap mx-auto mb-3">
+              <canvas id="graficoCategoria"></canvas>
+              <div class="fin-doughnut-center">
+                <span class="small text-body-secondary">Total</span>
+                <span class="fw-semibold tabular-nums" id="total-agenda-rosca">0</span>
+              </div>
+            </div>
+            <div class="d-flex flex-column gap-2 mt-auto" id="legenda-agenda-ranking"></div>
+          </div>
+
+          <div id="empty-grafico-categoria" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum compromisso cadastrado ainda.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Gráficos linha 2: Dia da semana + Turno do dia -->
+    <div class="row g-3 mb-4 align-items-stretch">
+      <div class="col-12 col-lg-7">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Ritmo por dia da semana</h2>
+            <div class="small text-body-secondary">Concentração de compromissos entre domingo e sábado</div>
+          </div>
+          <div class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoAgendaDiasSemana"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Distribuição por turno</h2>
+            <div class="small text-body-secondary">Horários mais frequentes na sua agenda</div>
+          </div>
+          <div class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoAgendaTurnos"></canvas>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Próximos compromissos + Lista de agendamentos -->
+    <div class="row g-3 mb-4 align-items-start">
+      <div class="col-12 col-xl-4">
+        <section class="fin-panel">
+          <div class="d-flex justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+            <h2 class="h6 mb-0 fw-semibold">Radar rápido</h2>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Alternar entre próximos e atrasados">
+              <button type="button" class="btn btn-outline-secondary active agenda-toggle-radar" data-radar="proximos">Próximos</button>
+              <button type="button" class="btn btn-outline-secondary agenda-toggle-radar" data-radar="atrasados" id="btn-radar-atrasados">Atrasados</button>
+            </div>
+          </div>
+          <div class="list-group list-group-flush agenda-radar-scroll" id="proximos-compromissos" data-filtro="compromissos" data-status="recentes"></div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <section class="fin-panel">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div>
+              <h2 class="h6 mb-0 fw-semibold">Lista de agendamentos</h2>
+              <div class="small text-body-secondary tabular-nums" id="agenda-lista-resumo">—</div>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="agendaLimparFiltros">
+              <i class="bi bi-funnel me-1"></i>Limpar filtros
+            </button>
+          </div>
+
+          <!-- Filtros rápidos -->
+          <div class="row g-2 mb-3 align-items-center">
+            <div class="col-12 col-md-4">
+              <input type="search" class="form-control form-control-sm" id="agenda-filtro-busca" placeholder="Buscar título, local ou contato...">
+            </div>
+            <div class="col-6 col-md-2">
+              <select class="form-select form-select-sm" id="agenda-filtro-periodo" aria-label="Filtrar por período">
+                <option value="todos">Todos os períodos</option>
+                <option value="hoje">Hoje</option>
+                <option value="7dias">Próximos 7 dias</option>
+                <option value="mes">Mês selecionado</option>
+                <option value="atrasados">Atrasados</option>
+                <option value="ativos">Em aberto</option>
+                <option value="concluidos">Concluídos</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <select class="form-select form-select-sm" id="agenda-filtro-categoria" aria-label="Filtrar por categoria">
+                <option value="">Todas categorias</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <select class="form-select form-select-sm" id="agenda-filtro-tipo" aria-label="Filtrar por tipo">
+                <option value="">Todos tipos</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <select class="form-select form-select-sm" id="agenda-filtro-status" aria-label="Filtrar por status">
+                <option value="">Todos status</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="agenda-filtro-recorrente">
+                <label class="form-check-label small text-body-secondary" for="agenda-filtro-recorrente">
+                  Mostrar apenas compromissos recorrentes
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table id="tabelaAgenda" class="table table-hover align-middle w-100 agenda-tabela"></table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Gerenciamento de Tipo, Status e Categoria -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="tipo" data-tipo="tipo">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Tipos</h2>
+            <span class="small text-body-secondary">Agenda</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-tipos">
+            <input type="text" class="form-control" id="descricao-tipos" placeholder="Novo tipo..." aria-label="Novo tipo">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-tipo" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar tipo" id="adiciona-tipo">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="tipo-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-tipo"></ul>
+        </section>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="status" data-tipo="status">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Status</h2>
+            <span class="small text-body-secondary">Geral</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-status">
+            <input type="text" class="form-control" id="descricao-status" placeholder="Novo status..." aria-label="Novo status">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-status" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar status" id="adiciona-status">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="status-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-status"></ul>
+        </section>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="categoria" data-tipo="categoria">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Categorias</h2>
+            <span class="small text-body-secondary">Agenda</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-categoria">
+            <input type="text" class="form-control" id="descricao-categoria" placeholder="Nova categoria..." aria-label="Nova categoria">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-categoria" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar categoria" id="adiciona-categoria">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="categoria-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-categoria"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visão Calendário -->
+  <div id="agenda-secao-calendario" class="d-none">
+    <section class="fin-panel">
+      <div id="calendario-agenda"></div>
+    </section>
+  </div>
+</div>
