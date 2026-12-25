@@ -26,13 +26,20 @@
     import { NesteDiaView } from "./modulos/nesteDia/NesteDiaView.js";
     import { ContatosViewModel } from "./modulos/contatos/ContatosViewModel.js";
     import { normalizarIntervaloClima } from "./modulos/clima/climaCodigos.js";
+    import { PomodoroViewModel } from "./modulos/pomodoro/PomodoroViewModel.js";
+    import { PomodoroView } from "./modulos/pomodoro/PomodoroView.js";
 
     let climaIntervalId = null;
+    let pomodoroViewAtivo = null;
 
    export async function inicializarHome() {
     if (climaIntervalId) {
         clearInterval(climaIntervalId);
         climaIntervalId = null;
+    }
+    if (pomodoroViewAtivo) {
+        pomodoroViewAtivo.destruir();
+        pomodoroViewAtivo = null;
     }
     const botaoTarefa = document.getElementById('adiciona-tarefa'); 
     const botaoCatalogo = document.getElementById("adicionarCatalogo");   
@@ -114,6 +121,9 @@
 
         contagemView.exibirContagem('contagemRegressiva')
         contadorView.exibirContador('contador')
+        const pomodoroVM = new PomodoroViewModel();
+        pomodoroViewAtivo = new PomodoroView(pomodoroVM);
+        pomodoroViewAtivo.exibirPomodoro('pomodoro');
         relogioView.exibirRelogio('relogio')
         contasView.renderContas('lista-contas')
         const nesteDiaVM = new NesteDiaViewModel({
@@ -154,25 +164,55 @@
         botaoCurso.addEventListener("click", async () => {
             await estudoView.abrirModalCriarCursos();
         });
-        //Adiciona tarefa
-        botaoTarefa.addEventListener("click", async (evento) => { 
-            evento.preventDefault();   
+        // Adiciona ou atualiza tarefa rápida na Home
+        const inputDescricaoTarefa = document.getElementById('descricao-tarefa');
+        const inputIdTarefaEl = document.getElementById('id-tarefa');
 
-            const descricaoTarefa = document.getElementById('descricao-tarefa').value
-            const inputIdTarefa = document.getElementById('id-tarefa').value;
+        const salvarTarefaRapida = async () => {
+            const descricaoTarefa = inputDescricaoTarefa?.value.trim() || '';
+            const inputIdTarefa = inputIdTarefaEl?.value || '';
 
-            if (descricaoTarefa === '') {
-                alert('É necessário inserir uma tarefa!');
-                return
+            if (!descricaoTarefa) {
+                inputDescricaoTarefa?.focus();
+                return;
             }
-            const tarefa = {
-                id: inputIdTarefa,
-                Tarefa: descricaoTarefa,
-                Adicionado:  new Date(),
-                Feito: false
-            }           
-            await tvm.salvarTarefa(tarefa);
-            tarefaView.listarTarefas('lista-tarefa')
+
+            if (inputIdTarefa) {
+                const existente = await tvm.obterTarefaPorID(inputIdTarefa);
+                await tvm.salvarTarefa({
+                    ...(existente || {}),
+                    id: inputIdTarefa,
+                    tarefa: descricaoTarefa
+                });
+            } else {
+                await tvm.salvarTarefa({
+                    tarefa: descricaoTarefa,
+                    adicionado: new Date().toISOString(),
+                    feito: false,
+                    prioridade: 'media',
+                    progresso: 0
+                });
+            }
+
+            if (inputDescricaoTarefa) inputDescricaoTarefa.value = '';
+            if (inputIdTarefaEl) inputIdTarefaEl.value = '';
+            const iconeBotao = botaoTarefa?.querySelector('i');
+            if (iconeBotao) iconeBotao.className = 'bi bi-plus-lg';
+            botaoTarefa?.setAttribute('title', 'Adicionar Tarefa');
+
+            await tarefaView.listarTarefas('lista-tarefa');
+        };
+
+        botaoTarefa?.addEventListener("click", async (evento) => {
+            evento.preventDefault();
+            await salvarTarefaRapida();
+        });
+
+        inputDescricaoTarefa?.addEventListener("keydown", async (evento) => {
+            if (evento.key === "Enter") {
+                evento.preventDefault();
+                await salvarTarefaRapida();
+            }
         });
 
     } 

@@ -106,6 +106,10 @@ const db = {
     { id: 6, descricao: 'Encadernação' }
   ],
   contas: [],
+  gruposTarefas: [
+    { id: 1, nome: 'Pessoal', cor: '#1d52a8', icone: 'bi-person' },
+    { id: 2, nome: 'Trabalho', cor: '#0f766e', icone: 'bi-briefcase' }
+  ],
   tarefas: [],
   agenda: [],
   contatos: [],
@@ -129,10 +133,81 @@ const findById = (collection, id) =>
 const normalizePayload = (collection, body = {}) => {
   const normalized = { ...body };
 
+  if (collection === 'gruposTarefas') {
+    if (normalized.Nome !== undefined && normalized.nome === undefined) normalized.nome = normalized.Nome;
+    if (normalized.Descricao !== undefined && normalized.nome === undefined) normalized.nome = normalized.Descricao;
+    if (normalized.Cor !== undefined && normalized.cor === undefined) normalized.cor = normalized.Cor;
+    if (normalized.Icone !== undefined && normalized.icone === undefined) normalized.icone = normalized.Icone;
+    return {
+      id: normalized.id,
+      nome: typeof normalized.nome === 'string' ? normalized.nome.trim() : '',
+      cor: typeof normalized.cor === 'string' && normalized.cor.trim() ? normalized.cor.trim() : '#1d52a8',
+      icone: typeof normalized.icone === 'string' && normalized.icone.trim() ? normalized.icone.trim() : 'bi-folder2'
+    };
+  }
+
   if (collection === 'tarefas') {
+    const tem = (chave) => Object.prototype.hasOwnProperty.call(normalized, chave);
     if (normalized.Tarefa !== undefined && normalized.tarefa === undefined) normalized.tarefa = normalized.Tarefa;
     if (normalized.Adicionado !== undefined && normalized.adicionado === undefined) normalized.adicionado = normalized.Adicionado;
     if (normalized.Feito !== undefined && normalized.feito === undefined) normalized.feito = Boolean(normalized.Feito);
+    if (normalized.Prioridade !== undefined && normalized.prioridade === undefined) normalized.prioridade = normalized.Prioridade;
+    if (normalized.DataLimite !== undefined && normalized.dataLimite === undefined) normalized.dataLimite = normalized.DataLimite;
+    if (normalized.data_limite !== undefined && normalized.dataLimite === undefined) normalized.dataLimite = normalized.data_limite;
+    if (normalized.Progresso !== undefined && normalized.progresso === undefined) normalized.progresso = normalized.Progresso;
+    if (normalized.GrupoId !== undefined && normalized.grupoId === undefined) normalized.grupoId = normalized.GrupoId;
+    if (normalized.grupo_id !== undefined && normalized.grupoId === undefined) normalized.grupoId = normalized.grupo_id;
+    if (normalized.GrupoTarefa !== undefined && normalized.grupoId === undefined) {
+      normalized.grupoId = typeof normalized.GrupoTarefa === 'object' ? normalized.GrupoTarefa?.id : normalized.GrupoTarefa;
+    }
+    if (normalized.Notas !== undefined && normalized.notas === undefined) normalized.notas = normalized.Notas;
+
+    if (tem('prioridade')) {
+      const prioridadesValidas = new Set(['baixa', 'media', 'alta', 'urgente']);
+      const prioridadeNormalizada = String(normalized.prioridade || 'media').trim().toLowerCase();
+      normalized.prioridade = prioridadesValidas.has(prioridadeNormalizada) ? prioridadeNormalizada : 'media';
+    }
+
+    if (tem('feito')) {
+      normalized.feito = Boolean(normalized.feito);
+    }
+
+    if (tem('progresso')) {
+      const progressoNum = Number(normalized.progresso);
+      normalized.progresso = Number.isFinite(progressoNum)
+        ? Math.min(100, Math.max(0, Math.round(progressoNum)))
+        : 0;
+    }
+
+    if (tem('dataLimite') && normalized.dataLimite === '') {
+      normalized.dataLimite = null;
+    }
+
+    if (tem('grupoId')) {
+      if (normalized.grupoId === '' || normalized.grupoId === null) {
+        normalized.grupoId = null;
+      } else {
+        const idGrupo = Number(normalized.grupoId);
+        normalized.grupoId = !Number.isNaN(idGrupo) && findById('gruposTarefas', idGrupo) ? idGrupo : null;
+      }
+    }
+
+    if (tem('notas')) {
+      normalized.notas = typeof normalized.notas === 'string' ? normalized.notas.trim() : (normalized.notas ?? null);
+      if (normalized.notas === '') normalized.notas = null;
+    }
+
+    delete normalized.Tarefa;
+    delete normalized.Adicionado;
+    delete normalized.Feito;
+    delete normalized.Prioridade;
+    delete normalized.DataLimite;
+    delete normalized.data_limite;
+    delete normalized.Progresso;
+    delete normalized.GrupoId;
+    delete normalized.grupo_id;
+    delete normalized.GrupoTarefa;
+    delete normalized.Notas;
   }
 
   if (collection === 'contas') {
@@ -270,6 +345,15 @@ const normalizePayload = (collection, body = {}) => {
 
 const enrichItem = (collection, item) => {
   if (!item) return item;
+
+  if (collection === 'tarefas') {
+    const grupo = item.grupoId ? findById('gruposTarefas', item.grupoId) : null;
+    return {
+      ...item,
+      grupoId: grupo ? grupo.id : null,
+      GrupoTarefa: grupo || null
+    };
+  }
 
   if (collection === 'catalogo') {
     const tipo = findById('tipos', item.tipoId);
@@ -578,7 +662,18 @@ async function startServer() {
     }
 
     const id = nextIds[recurso]++;
-    const novo = { ...payload, id };
+    const defaultsTarefa = recurso === 'tarefas'
+      ? {
+          adicionado: new Date().toISOString(),
+          feito: false,
+          prioridade: 'media',
+          dataLimite: null,
+          progresso: 0,
+          grupoId: null,
+          notas: null
+        }
+      : {};
+    const novo = { ...defaultsTarefa, ...payload, id };
     db[recurso].push(novo);
 
     if (recurso === 'catalogo' && Array.isArray(listaTemporadas) && listaTemporadas.length > 0) {
@@ -652,6 +747,14 @@ async function startServer() {
     }
 
     const [removido] = db[recurso].splice(idx, 1);
+
+    if (recurso === 'gruposTarefas' && removido) {
+      db.tarefas.forEach((t) => {
+        if (String(t.grupoId) === String(removido.id)) {
+          t.grupoId = null;
+        }
+      });
+    }
 
     if (recurso === 'contatos' && removido) {
       db.agenda.forEach((item) => {
