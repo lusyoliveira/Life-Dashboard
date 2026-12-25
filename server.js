@@ -459,14 +459,131 @@ async function startServer() {
     });
   });
 
+  const sincronizarTemporadasCatalogo = (tituloId, listaTemporadas) => {
+    if (!Array.isArray(listaTemporadas)) return;
+
+    const temporadasAntigas = db.temporada.filter((t) => String(t.tituloId) === String(tituloId));
+    const idsTemporadasAntigas = new Set(temporadasAntigas.map((t) => String(t.id)));
+
+    const idsTemporadasMantidas = new Set();
+    const idsEpisodiosMantidos = new Set();
+
+    for (const tempRaw of listaTemporadas) {
+      if (!tempRaw || typeof tempRaw !== 'object') continue;
+      const existenteTemp = tempRaw.id ? findById('temporada', tempRaw.id) : null;
+      const idTemporada = existenteTemp ? existenteTemp.id : nextIds.temporada++;
+      idsTemporadasMantidas.add(String(idTemporada));
+
+      const episodiosRaw = Array.isArray(tempRaw.listaEpisodios) ? tempRaw.listaEpisodios : [];
+      const registroTemp = {
+        id: idTemporada,
+        tituloId,
+        id_tmdb_temporada: tempRaw.id_tmdb_temporada ?? null,
+        numero_temporada: Number(tempRaw.numero_temporada) || 0,
+        nome_temporada: tempRaw.nome_temporada || tempRaw.titulo_temporada || `Temporada ${tempRaw.numero_temporada ?? 0}`,
+        sinopse: tempRaw.sinopse || tempRaw.sinopse_temporada || '',
+        estreia: tempRaw.estreia || tempRaw.exibicao_temporada || null,
+        poster: tempRaw.poster || tempRaw.poster_temporada || '',
+        votos: Number(tempRaw.votos ?? tempRaw.media_votos_temporada) || 0,
+        quantidade_episodios: episodiosRaw.length || Number(tempRaw.quantidade_episodios) || 0
+      };
+
+      if (existenteTemp) {
+        const idxT = db.temporada.findIndex((t) => String(t.id) === String(idTemporada));
+        if (idxT !== -1) db.temporada[idxT] = registroTemp;
+      } else {
+        db.temporada.push(registroTemp);
+      }
+
+      for (const epRaw of episodiosRaw) {
+        if (!epRaw || typeof epRaw !== 'object') continue;
+        const existenteEp = epRaw.id ? findById('episodios', epRaw.id) : null;
+        const idEp = existenteEp ? existenteEp.id : nextIds.episodios++;
+        idsEpisodiosMantidos.add(String(idEp));
+
+        const registroEp = {
+          id: idEp,
+          temporadaId: idTemporada,
+          id_tmdb_episodio: epRaw.id_tmdb_episodio ?? null,
+          numero_episodio: Number(epRaw.numero_episodio) || 0,
+          assistido: Boolean(epRaw.assistido),
+          titulo_episodio: epRaw.titulo_episodio || `Episódio ${epRaw.numero_episodio ?? 0}`,
+          sinopse: epRaw.sinopse || epRaw.sinopse_episodio || '',
+          duracao: Number(epRaw.duracao ?? epRaw.duracao_episodio) || 0,
+          estreia: epRaw.estreia || epRaw.exibicao_episodios || null,
+          votos: Number(epRaw.votos ?? epRaw.media_votos_episodio) || 0
+        };
+
+        if (existenteEp) {
+          const idxE = db.episodios.findIndex((e) => String(e.id) === String(idEp));
+          if (idxE !== -1) db.episodios[idxE] = registroEp;
+        } else {
+          db.episodios.push(registroEp);
+        }
+      }
+    }
+
+    // Remove episódios e temporadas removidos na edição
+    db.episodios = db.episodios.filter((ep) => {
+      if (!idsTemporadasAntigas.has(String(ep.temporadaId))) return true;
+      return idsEpisodiosMantidos.has(String(ep.id));
+    });
+    db.temporada = db.temporada.filter((t) => {
+      if (String(t.tituloId) !== String(tituloId)) return true;
+      return idsTemporadasMantidas.has(String(t.id));
+    });
+
+    // Sincroniza contagem de assistidos no catálogo quando há episódios cadastrados
+    const temporadasAtuaisIds = new Set(
+      db.temporada.filter((t) => String(t.tituloId) === String(tituloId)).map((t) => String(t.id))
+    );
+    const episodiosAtuais = db.episodios.filter((e) => temporadasAtuaisIds.has(String(e.temporadaId)));
+    if (episodiosAtuais.length > 0) {
+      const idxCat = db.catalogo.findIndex((c) => String(c.id) === String(tituloId));
+      if (idxCat !== -1) {
+        db.catalogo[idxCat].assistidos = episodiosAtuais.filter((e) => e.assistido).length;
+      }
+    }
+  };
+
+  apiRouter.patch('/catalogo/temporadas/episodios/:episodioId/assistido', (req, res) => {
+    const ep = findById('episodios', req.params.episodioId);
+    if (!ep) {
+      return res.status(404).json({ error: 'Episódio não encontrado' });
+    }
+
+    ep.assistido = Boolean(req.body?.assistido);
+
+    const temp = findById('temporada', ep.temporadaId);
+    if (temp) {
+      const idsTemps = new Set(
+        db.temporada.filter((t) => String(t.tituloId) === String(temp.tituloId)).map((t) => String(t.id))
+      );
+      const totalAssistidos = db.episodios.filter((e) => idsTemps.has(String(e.temporadaId)) && e.assistido).length;
+      const cat = findById('catalogo', temp.tituloId);
+      if (cat) cat.assistidos = totalAssistidos;
+    }
+
+    res.json(ep);
+  });
+
   apiRouter.post('/:recurso', (req, res) => {
     const recurso = ensureCollection(req, res);
     if (!recurso) return;
 
     const payload = normalizePayload(recurso, req.body);
+    const listaTemporadas = recurso === 'catalogo' ? payload.listaTemporadas : undefined;
+    if (recurso === 'catalogo') {
+      delete payload.listaTemporadas;
+    }
+
     const id = nextIds[recurso]++;
     const novo = { ...payload, id };
     db[recurso].push(novo);
+
+    if (recurso === 'catalogo' && Array.isArray(listaTemporadas) && listaTemporadas.length > 0) {
+      sincronizarTemporadasCatalogo(id, listaTemporadas);
+    }
 
     res.status(201).json(enrichItem(recurso, novo));
   });
@@ -481,7 +598,16 @@ async function startServer() {
     }
 
     const payload = normalizePayload(recurso, req.body);
+    const listaTemporadas = recurso === 'catalogo' ? payload.listaTemporadas : undefined;
+    if (recurso === 'catalogo') {
+      delete payload.listaTemporadas;
+    }
+
     db[recurso][idx] = { ...db[recurso][idx], ...payload, id: db[recurso][idx].id };
+
+    if (recurso === 'catalogo' && Array.isArray(listaTemporadas)) {
+      sincronizarTemporadasCatalogo(db[recurso][idx].id, listaTemporadas);
+    }
 
     res.json(enrichItem(recurso, db[recurso][idx]));
   });
@@ -533,6 +659,14 @@ async function startServer() {
           item.contatosIds = item.contatosIds.filter((cid) => String(cid) !== String(removido.id));
         }
       });
+    }
+
+    if (recurso === 'catalogo' && removido) {
+      const idsTemps = new Set(
+        db.temporada.filter((t) => String(t.tituloId) === String(removido.id)).map((t) => String(t.id))
+      );
+      db.temporada = db.temporada.filter((t) => String(t.tituloId) !== String(removido.id));
+      db.episodios = db.episodios.filter((e) => !idsTemps.has(String(e.temporadaId)));
     }
 
     res.status(204).end();

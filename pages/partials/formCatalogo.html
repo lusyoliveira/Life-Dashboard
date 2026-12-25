@@ -6,7 +6,7 @@
                 <i class="bi bi-card-text"></i> Dados Gerais
             </button>
         </li>
-        <li class="nav-item active" role="presentation">
+        <li class="nav-item" role="presentation">
             <button class="nav-link" id="tmdb-tab" data-bs-toggle="tab" data-bs-target="#tmdb-pane" type="button" role="tab" aria-controls="tmdb-pane" aria-selected="false">
                 <i class="bi bi-film"></i> Episódios
             </button>
@@ -45,7 +45,7 @@
                         <textarea class="form-control" id="overview-adicionar" rows="6" disabled placeholder="Nenhuma sinopse importada do TMDB para este título."></textarea>
                     </div>
                     <input type="hidden" id="original-name-adicionar" disabled>
-                    <input type="hidden"id="id-adicionar" disabled>
+                    <input type="hidden" id="id-adicionar" disabled>
                     <input type="hidden" id="id-tmdb-adicionar" disabled>
                     <div class="row g-3">
                         <div class="col-md-8">
@@ -91,7 +91,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="data-inicio" class="form-label small fw-bold">Data de Início</label>
-                            <input type="datetime-local" class="form-control" id="data-inicio" required>
+                            <input type="datetime-local" class="form-control" id="data-inicio">
                         </div>
                         <div class="col-md-6">
                             <label for="data-fim" class="form-label small fw-bold">Data de Término</label>
@@ -103,9 +103,10 @@
         </div>
 
   <!-- Aba 2: Metadados TMDB -->
-        <div class="tab-pane fade" id="tmdb-pane" role="tabpanel" aria-labelledby="dados-tab" tabindex="0">
-            <div class="row" id="container-temporadas-aba2" >
+        <div class="tab-pane fade" id="tmdb-pane" role="tabpanel" aria-labelledby="tmdb-tab" tabindex="0">
+            <div class="row" id="container-temporadas-aba2">
                 <div class="accordion" id="accordionTemporadas"></div>
-            </div>            
+            </div>
+        </div>
     </div>
 </form>

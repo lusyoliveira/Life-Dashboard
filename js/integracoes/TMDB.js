@@ -37,6 +37,8 @@ const apiTMDB = {
                 .map(item => {
                     return {
                         id_tmdb: item.id,
+                        media_type: item.media_type,
+                        type: item.media_type === 'movie' ? 'Filme' : 'Série',
                         title: item.title || item.name,
                         originalTitle: item.original_title || item.original_name,
                         synopsis: item.overview,
@@ -67,16 +69,56 @@ const apiTMDB = {
 
         const dadosTMDB = await respostaBusca.json();
         const dataLancamento = dadosTMDB.first_air_date || dadosTMDB.release_date || null;
+        const temporadasRaw = (incluirTemporadas && mediaType === 'tv' && Array.isArray(dadosTMDB.seasons))
+            ? dadosTMDB.seasons
+            : [];
+
+        const temporadas = await Promise.all(
+            temporadasRaw.map(async (temporada) => {
+                let dadosEpisodios = {
+                    id_tmdb_temporada: temporada.id,
+                    numero_temporada: temporada.season_number || 0,
+                    episodios: []
+                };
+
+                try {
+                    dadosEpisodios = await apiTMDB.obterEpisodios(
+                        dadosTMDB.id,
+                        temporada.season_number
+                    );
+                } catch (erroTemp) {
+                    console.warn(
+                        `Não foi possível carregar episódios da temporada ${temporada.season_number} (TMDB ${dadosTMDB.id}):`,
+                        erroTemp?.message || erroTemp
+                    );
+                }
+
+                return {
+                    exibicao_temporada: temporada.air_date || 'N/A',
+                    total_episodios_temporada: temporada.episode_count || 0,
+                    id_tmdb_temporada: temporada.id,
+                    titulo_temporada: temporada.name,
+                    sinopse_temporada: temporada.overview,
+                    poster_temporada: temporada.poster_path
+                        ? "https://image.tmdb.org/t/p/w500" + temporada.poster_path
+                        : null,
+                    numero_temporada: temporada.season_number || 0,
+                    media_votos_temporada: temporada.vote_average,
+                    episodios: dadosEpisodios
+                };
+            })
+        );
         
         return {
             id_tmdb: dadosTMDB.id,
+            media_type: mediaType,
             titulo: dadosTMDB.title || dadosTMDB.name,
             nome_original: dadosTMDB.original_title || dadosTMDB.original_name,
             tempo_episodio: dadosTMDB.episode_run_time,
             exibicao: dataLancamento || 'N/A',
             ultima_exibicao: dadosTMDB.last_air_date || 'N/A',
-            total_episodios: dadosTMDB.number_of_episodes ?? (mediaType === 'movie' ? 1 : null),
-            total_temporadas: dadosTMDB.number_of_seasons ?? null,
+            total_episodios: dadosTMDB.number_of_episodes ?? (mediaType === 'movie' ? 1 : 0),
+            total_temporadas: dadosTMDB.number_of_seasons ?? (mediaType === 'movie' ? 0 : temporadas.length),
             sinopse: dadosTMDB.overview,
             poster: dadosTMDB.poster_path
                 ? "https://image.tmdb.org/t/p/w500" + dadosTMDB.poster_path
@@ -87,28 +129,7 @@ const apiTMDB = {
             media_votos: dadosTMDB.vote_average || 0,
             popularidade: dadosTMDB.popularity || 0,
             status: dadosTMDB.status,
-            temporadas: (incluirTemporadas && Array.isArray(dadosTMDB.seasons)) ? await Promise.all(
-                dadosTMDB.seasons.map(async (temporada) => {
-                    const dadosEpisodios = await apiTMDB.obterEpisodios(
-                        dadosTMDB.id,
-                        temporada.season_number
-                    );
-
-                    return {
-                        exibicao_temporada: temporada.air_date || 'N/A',
-                        total_episodios_temporada: temporada.episode_count || 0,
-                        id_tmdb_temporada: temporada.id,
-                        titulo_temporada: temporada.name,
-                        sinopse_temporada: temporada.overview,
-                        poster_temporada: temporada.poster_path
-                            ? "https://image.tmdb.org/t/p/w500" + temporada.poster_path
-                            : null,
-                        numero_temporada: temporada.season_number || 0,
-                        media_votos_temporada: temporada.vote_average,
-                        episodios: dadosEpisodios
-                    };
-                })
-            ) : []
+            temporadas
         };                            
     },
    
