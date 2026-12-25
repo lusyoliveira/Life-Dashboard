@@ -32,7 +32,7 @@
 - Permite vincular o contato num compromisso da agenda.
 - Permite exportar e importar contatos nos formatos: csv, json e vCard.
 
-### Central de Estudos
+### ⚠️ Central de Estudos
 <img width="1257" height="862" alt="image" src="https://github.com/user-attachments/assets/3a875086-2697-4bf9-91c7-27931a89d372" />
 
 - Permite adicionar, editar ou excluir um curso.
@@ -94,6 +94,10 @@
 
 - Permitir escreve texto sobre acontecimentos do seu dia informando data do ocorrido, título, etiquetas
 
+### ⚠️ Neste Dia
+<img width="1808" height="512" alt="image" src="https://github.com/user-attachments/assets/4fcd3348-4281-4206-91f4-5e7e521d1dd7" />
+
+- Relembre titulo do catalogo, aniversário, cursos e outros.
 ### ❌ Controle de Hábitos
 
 ## Rodando localmente
