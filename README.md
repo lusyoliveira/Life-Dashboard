@@ -33,7 +33,7 @@
 - Permite exportar e importar contatos nos formatos: csv, json e vCard.
 
 ### ⚠️ Central de Estudos
-<img width="1257" height="862" alt="image" src="https://github.com/user-attachments/assets/3a875086-2697-4bf9-91c7-27931a89d372" />
+<img width="1808" height="855" alt="image" src="https://github.com/user-attachments/assets/b55f2178-8313-4fa5-92bc-4e9de8e8e36a" />
 
 - Permite adicionar, editar ou excluir um curso.
 - Permite adicionar, editar ou excluir plataforma, área e status do curso.
