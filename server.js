@@ -484,7 +484,191 @@ const db = {
     ];
   })(),
   contatos: [],
-  cursos: [],
+  cursos: (() => {
+    const hoje = new Date();
+    const dataMesOffset = (offsetMeses, dia = 12) => {
+      const base = new Date(hoje.getFullYear(), hoje.getMonth() - offsetMeses, 1);
+      const ultimoDia = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+      const d = new Date(base.getFullYear(), base.getMonth(), Math.min(dia, ultimoDia));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}T12:00:00.000Z`;
+    };
+
+    return [
+      {
+        id: 1,
+        descricao: 'JavaScript Moderno e Arquitetura Front-end',
+        professor: 'Lucas Andrade',
+        plataformaId: 6, // Alura
+        areaId: 1, // Tecnologia
+        statusId: 3, // Cursando
+        aulas: 64,
+        assistido: 42,
+        horas: 36,
+        valor: 299.9,
+        comprado: dataMesOffset(2, 10),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Focar nos módulos de assincronismo e padrões de projeto.'
+      },
+      {
+        id: 2,
+        descricao: 'UI Design: Sistemas Visuais e Tipografia',
+        professor: 'Marina Costa',
+        plataformaId: 5, // Udemy
+        areaId: 2, // Design
+        statusId: 3, // Cursando
+        aulas: 48,
+        assistido: 31,
+        horas: 18,
+        valor: 129.9,
+        comprado: dataMesOffset(1, 18),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Aplicar checklist de contraste e hierarquia nos projetos pessoais.'
+      },
+      {
+        id: 3,
+        descricao: 'Lettering Criativo: Do Rascunho ao Digital',
+        professor: 'Camila Freitas',
+        plataformaId: 5, // Udemy
+        areaId: 4, // Lettering
+        statusId: 4, // Concluído
+        aulas: 32,
+        assistido: 32,
+        horas: 12,
+        valor: 89.9,
+        comprado: dataMesOffset(5, 6),
+        certificado: true,
+        capa: '',
+        link: '',
+        anotacoes: 'Projeto final finalizado com pôster em brush pen.'
+      },
+      {
+        id: 4,
+        descricao: 'Fundamentos do Desenho de Observação',
+        professor: 'Rafael Nogueira',
+        plataformaId: 7, // Coursera
+        areaId: 3, // Desenho
+        statusId: 3, // Cursando
+        aulas: 40,
+        assistido: 18,
+        horas: 22,
+        valor: 199.0,
+        comprado: dataMesOffset(3, 14),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Praticar 20 minutos de perspectiva e sombra por sessão.'
+      },
+      {
+        id: 5,
+        descricao: 'Aquarela Botânica para Iniciantes',
+        professor: 'Beatriz Monteiro',
+        plataformaId: 5, // Udemy
+        areaId: 5, // Aquarela
+        statusId: 4, // Concluído
+        aulas: 28,
+        assistido: 28,
+        horas: 14,
+        valor: 119.9,
+        comprado: dataMesOffset(4, 21),
+        certificado: true,
+        capa: '',
+        link: '',
+        anotacoes: 'Caderno de misturas de pigmentos concluído.'
+      },
+      {
+        id: 6,
+        descricao: 'Encadernação Artesanal: Costura Copta',
+        professor: 'Henrique Dias',
+        plataformaId: 5, // Udemy
+        areaId: 6, // Encadernação
+        statusId: 1, // Pendente
+        aulas: 22,
+        assistido: 0,
+        horas: 9,
+        valor: 79.9,
+        comprado: dataMesOffset(0, 8),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Separar papel pólen e linha encerada antes de iniciar.'
+      },
+      {
+        id: 7,
+        descricao: 'Node.js, APIs REST e Boas Práticas',
+        professor: 'Diego Fernandes',
+        plataformaId: 6, // Alura
+        areaId: 1, // Tecnologia
+        statusId: 4, // Concluído
+        aulas: 52,
+        assistido: 52,
+        horas: 28,
+        valor: 349.0,
+        comprado: dataMesOffset(6, 5),
+        certificado: true,
+        capa: '',
+        link: '',
+        anotacoes: 'Revisão de middlewares, validações e organização em camadas.'
+      },
+      {
+        id: 8,
+        descricao: 'Introdução a Figma e Prototipagem',
+        professor: 'Ana Paula Silva',
+        plataformaId: 7, // Coursera
+        areaId: 2, // Design
+        statusId: 4, // Concluído
+        aulas: 30,
+        assistido: 30,
+        horas: 15,
+        valor: 0,
+        comprado: dataMesOffset(7, 15),
+        certificado: true,
+        capa: '',
+        link: '',
+        anotacoes: 'Curso gratuito excelente sobre auto layout e componentes.'
+      },
+      {
+        id: 9,
+        descricao: 'Cores, Luz e Atmosfera na Aquarela',
+        professor: 'Beatriz Monteiro',
+        plataformaId: 5, // Udemy
+        areaId: 5, // Aquarela
+        statusId: 2, // Em andamento
+        aulas: 24,
+        assistido: 6,
+        horas: 11,
+        valor: 94.9,
+        comprado: dataMesOffset(1, 3),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Estudar transparência em camadas.'
+      },
+      {
+        id: 10,
+        descricao: 'SQL e Modelagem de Bancos de Dados',
+        professor: 'Guilherme Oliveira',
+        plataformaId: 6, // Alura
+        areaId: 1, // Tecnologia
+        statusId: 1, // Pendente
+        aulas: 36,
+        assistido: 0,
+        horas: 16,
+        valor: 189.0,
+        comprado: dataMesOffset(0, 15),
+        certificado: false,
+        capa: '',
+        link: '',
+        anotacoes: 'Planejado para iniciar após concluir JavaScript Moderno.'
+      }
+    ];
+  })(),
   transacoes: (() => {
     const hoje = new Date();
     const fmt = (ano, mes, dia) => {
@@ -1052,13 +1236,81 @@ const normalizePayload = (collection, body = {}) => {
   }
 
   if (collection === 'cursos') {
+    const parseNum = (v) => {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+      if (typeof v === 'string') {
+        const limpo = v.replace(/[^\d.,-]/g, '').trim();
+        if (!limpo) return 0;
+        const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+        const num = Number(normalizado);
+        return Number.isFinite(num) ? num : 0;
+      }
+      return 0;
+    };
+    const parseRefId = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const bruto = typeof v === 'object' ? v?.id : v;
+      if (bruto === null || bruto === undefined || bruto === '') return null;
+      const num = Number(bruto);
+      return Number.isNaN(num) ? bruto : num;
+    };
+    const tem = (chave) => Object.prototype.hasOwnProperty.call(normalized, chave);
+
     if (normalized.tituloCurso !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.tituloCurso;
     if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
     if (normalized.instrutor !== undefined && normalized.professor === undefined) normalized.professor = normalized.instrutor;
+    if (normalized.Professor !== undefined && normalized.professor === undefined) normalized.professor = normalized.Professor;
     if (normalized.escola !== undefined && normalized.plataformaId === undefined) normalized.plataformaId = normalized.escola;
+    if (normalized.Plataforma !== undefined && normalized.plataformaId === undefined) normalized.plataformaId = normalized.Plataforma;
     if (normalized.area !== undefined && normalized.areaId === undefined) normalized.areaId = normalized.area;
+    if (normalized.Area !== undefined && normalized.areaId === undefined) normalized.areaId = normalized.Area;
     if (normalized.status !== undefined && normalized.statusId === undefined) normalized.statusId = normalized.status;
+    if (normalized.Status !== undefined && normalized.statusId === undefined) normalized.statusId = normalized.Status;
     if (normalized.dataCompra !== undefined && normalized.comprado === undefined) normalized.comprado = normalized.dataCompra;
+    if (normalized.Comprado !== undefined && normalized.comprado === undefined) normalized.comprado = normalized.Comprado;
+    if (normalized.Capa !== undefined && normalized.capa === undefined) normalized.capa = normalized.Capa;
+    if (normalized.Aulas !== undefined && normalized.aulas === undefined) normalized.aulas = normalized.Aulas;
+    if (normalized.Assistido !== undefined && normalized.assistido === undefined) normalized.assistido = normalized.Assistido;
+    if (normalized.Horas !== undefined && normalized.horas === undefined) normalized.horas = normalized.Horas;
+    if (normalized.Valor !== undefined && normalized.valor === undefined) normalized.valor = normalized.Valor;
+    if (normalized.Certificado !== undefined && normalized.certificado === undefined) normalized.certificado = normalized.Certificado;
+    if (normalized.Link !== undefined && normalized.link === undefined) normalized.link = normalized.Link;
+    if (normalized.Anotacoes !== undefined && normalized.anotacoes === undefined) normalized.anotacoes = normalized.Anotacoes;
+
+    if (tem('descricao') && typeof normalized.descricao === 'string') normalized.descricao = normalized.descricao.trim();
+    if (tem('professor') && typeof normalized.professor === 'string') normalized.professor = normalized.professor.trim();
+    if (tem('capa')) normalized.capa = typeof normalized.capa === 'string' ? normalized.capa.trim() : '';
+    if (tem('link')) normalized.link = typeof normalized.link === 'string' ? normalized.link.trim() : '';
+    if (tem('anotacoes')) normalized.anotacoes = typeof normalized.anotacoes === 'string' ? normalized.anotacoes.trim() : '';
+    if (tem('plataformaId')) normalized.plataformaId = parseRefId(normalized.plataformaId);
+    if (tem('areaId')) normalized.areaId = parseRefId(normalized.areaId);
+    if (tem('statusId')) normalized.statusId = parseRefId(normalized.statusId);
+    if (tem('aulas')) normalized.aulas = Math.max(0, Math.round(parseNum(normalized.aulas)));
+    if (tem('assistido')) normalized.assistido = Math.max(0, Math.round(parseNum(normalized.assistido)));
+    if (tem('horas')) normalized.horas = Math.max(0, Number(parseNum(normalized.horas).toFixed(1)));
+    if (tem('valor')) normalized.valor = Math.max(0, Number(parseNum(normalized.valor).toFixed(2)));
+    if (tem('certificado')) normalized.certificado = Boolean(normalized.certificado);
+
+    delete normalized.tituloCurso;
+    delete normalized.Descricao;
+    delete normalized.instrutor;
+    delete normalized.Professor;
+    delete normalized.escola;
+    delete normalized.Plataforma;
+    delete normalized.area;
+    delete normalized.Area;
+    delete normalized.status;
+    delete normalized.Status;
+    delete normalized.dataCompra;
+    delete normalized.Comprado;
+    delete normalized.Capa;
+    delete normalized.Aulas;
+    delete normalized.Assistido;
+    delete normalized.Horas;
+    delete normalized.Valor;
+    delete normalized.Certificado;
+    delete normalized.Link;
+    delete normalized.Anotacoes;
   }
 
   if (collection === 'transacoes') {

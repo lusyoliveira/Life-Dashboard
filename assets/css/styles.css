@@ -1411,3 +1411,106 @@
         font-size: 0.95rem;
     }
 }
+
+/* ==================================================
+   ESTUDO — LAYOUT FLAT, ÁREAS, TABELA E CRONOGRAMA
+   ================================================== */
+
+.estudo-page {
+    max-width: 1600px;
+}
+
+.estudo-area-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0.95rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+    cursor: pointer;
+}
+
+.estudo-area-card:hover {
+    border-color: var(--bs-primary);
+    background-color: rgba(var(--bs-primary-rgb), 0.04);
+    transform: translateY(-1px);
+}
+
+.estudo-area-card.ativo {
+    border-color: var(--bs-primary);
+    background-color: rgba(var(--bs-primary-rgb), 0.08);
+    box-shadow: 0 0 0 1px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.estudo-tabela-titulo {
+    min-width: 220px;
+    max-width: 340px;
+}
+
+.estudo-tabela-prog {
+    min-width: 140px;
+}
+
+.estudo-cronograma-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.estudo-dia-card {
+    padding: 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    display: flex;
+    flex-direction: column;
+}
+
+.estudo-plano-item {
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.estudo-plano-item:last-child {
+    border-bottom: none;
+}
+
+.estudo-home-thumb,
+.estudo-home-thumb-fallback {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.estudo-home-thumb {
+    object-fit: cover;
+}
+
+.estudo-home-thumb-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+}
+
+@media (max-width: 1399.98px) {
+    .estudo-cronograma-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .estudo-cronograma-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 479.98px) {
+    .estudo-cronograma-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

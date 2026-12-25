@@ -1,260 +1,318 @@
-        <h1 class="pb-2 border-bottom mb-4">Welcome to My workspace!</h1>    
-        <div class="container-fliud">                
-                <div class="col-10 mb-4">
-                    <div class="row row-cols-1 row-cols-md-4 g-4">
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/lettering.jpeg" class="card-img-top" alt="...">
-                                <div class="card-body">
-                                    <h5 class="card-title">Lettering</h5>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/desenho.jpeg" class="card-img-top" alt="...">
-                                <div class="card-body">
-                                    <h5 class="card-title">Desenho</h5>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/design.jpeg" class="card-img-top" alt="...">
-                                <div class="card-body">
-                                    <h5 class="card-title">Design</h5>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/aquarela.jpeg" class="card-img-top" alt="...">
-                                <div class="card-body">
-                                    <h5 class="card-title">Aquarela</h5>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/encadernacao.jpeg" class="card-img-top" alt="...">           
-                                <div class="card-body">
-                                    <h5 class="card-title">Encadernação</h5>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="card">
-                                <img src="../assets/img/areas/tecnologia.jpeg" class="card-img-top" alt="...">
-                                <div class="card-body">
-                                    <h5 class="card-title">Tecnologia</h5>
-                                </div>
-                            </div>
-                        </div>   
-                    </div>
-                </div>
-                <div class="row">  
-                    <div class="col">
-                        <div class="card" data-filtro="plataforma" data-tipo="plataforma">
-                            <div class="card-header">
-                                <i class="bi bi-tv"></i> Plataforma
-                            </div>
-                            <div class="card-body">
-                                    <div class="input-group mb-3">
-                                    <input type="hidden" class="form-control" id="input-id-plataformas">
-                                    <input type="text" class="form-control" id="descricao-plataformas" placeholder="Nova plataforma..." aria-label="Nova plataforma...">
-                                    <button class="btn btn-outline-secondary" type="button" title="Adicionar plataforma" id="adiciona-plataforma"><i class="bi bi-plus-lg"></i></button>
-                                </div>
-                                <ul class="list-group list-group-flush gap-1" id="lista-plataforma">
-                                    
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="card" data-filtro="status" data-tipo="status">
-                            <div class="card-header">
-                                <i class="bi bi-arrow-repeat"></i> Status
-                            </div>
-                            <div class="card-body">
-                                <div class="input-group mb-3">
-                                    <input type="hidden" class="form-control" id="input-id-status">
-                                    <input type="text" class="form-control" id="descricao-status" placeholder="Nova status..." aria-label="Nova status...">
-                                    <button class="btn btn-outline-secondary" type="button" title="Adicionar Status" id="adiciona-status"><i class="bi bi-plus-lg"></i></button>
-                                </div>
-                                <ul class="list-group list-group-flush gap-1" id="lista-status">
-                                    
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
+<div class="container-fluid estudo-page py-3 px-md-4">
+  <!-- Cabeçalho -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+    <div>
+      <h1 class="h3 mb-1 fw-semibold">Estudo</h1>
+      <div class="small text-body-secondary">Acompanhamento de cursos, carga horária, progresso e plano semanal</div>
+    </div>
 
-                    <div class="col">
-                        <div class="card" data-filtro="areas" data-tipo="areas">
-                            <div class="card-header">
-                               <i class="bi bi-list-task"></i> Áreas
-                            </div>
-                            <div class="card-body">
-                                    <div class="input-group mb-3">
-                                    <input type="hidden" class="form-control" id="input-id-areas">
-                                    <input type="text" class="form-control" id="descricao-areas" placeholder="Nova areas..." aria-label="Nova areas...">
-                                    <button class="btn btn-outline-secondary" type="button" title="Adicionar areas" id="adiciona-areas"><i class="bi bi-plus-lg"></i></button>
-                                </div>
-                                <ul class="list-group list-group-flush" id="lista-areas">
-                                    
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            <div class="table-responsive mb-2">
-                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom">
-                    <h2 class="pb-1">Lista de Cursos</h2>
-                    <button class="btn btn-primary mb-3" id="adicionarCurso">
-                        <i class="bi bi-plus-lg"></i> Adicionar curso
-                    </button>
-                </div>
-                <table id="tabelaCursos" class="table-responsive table-hover datatable"></table>
-            </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Modo de visualização">
+        <button type="button" class="btn btn-outline-secondary active text-nowrap" data-estudo-view="geral">
+          <i class="bi bi-grid-1x2 me-1"></i>Visão geral
+        </button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap" data-estudo-view="plano">
+          <i class="bi bi-calendar-week me-1"></i>Cronograma e plano
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="estudoExportarCsv" title="Exportar cursos filtrados em CSV">
+        <i class="bi bi-download me-1"></i>Exportar CSV
+      </button>
+
+      <button type="button" class="btn btn-primary btn-sm text-nowrap px-3" id="adicionarCurso">
+        <i class="bi bi-plus-lg me-1"></i>Novo curso
+      </button>
+    </div>
+  </div>
+
+  <!-- Visão Geral -->
+  <div id="estudo-secao-geral">
+    <!-- Faixa de KPIs -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Progresso geral</span>
+            <i class="bi bi-bar-chart-steps text-primary"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-primary" id="kpi-estudo-progresso">0%</div>
+          <div class="progress fin-cat-bar mt-2 mb-1">
+            <div class="progress-bar bg-primary" id="kpi-estudo-progresso-barra" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+          <div class="small text-body-secondary tabular-nums" id="kpi-estudo-progresso-meta">—</div>
         </div>
+      </div>
 
-        <br />
-        <div class="container-fliud mt-4">
-            <h2 class="pb-1 border-bottom">Cronograma de Estudos</h2>
-            <div class="row row-cols-5 align-items-center" id="areas" data-filtro="areas" data-status="cursos">
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Segunda-Feira
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>
-                </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Horas estudadas</span>
+            <i class="bi bi-clock text-body-secondary"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-estudo-horas">0 h</div>
+          <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-estudo-horas-meta">—</div>
+        </div>
+      </div>
 
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Terça-Feira
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>
-                </div>                    
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Cursos concluídos</span>
+            <i class="bi bi-award text-success"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-success" id="kpi-estudo-concluidos">0</div>
+          <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-estudo-concluidos-meta">—</div>
+        </div>
+      </div>
 
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Quarta-Feira
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>                                    
-                </div>                   
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Investimento total</span>
+            <i class="bi bi-wallet2 text-body-secondary"></i>
+          </div>
+          <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-estudo-investimento">R$ 0,00</div>
+          <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-estudo-investimento-meta">—</div>
+        </div>
+      </div>
+    </div>
 
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Quinta-Feira
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>                                    
-                </div>
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Sexta-Feira
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-2">
-                    <div class="card">
-                        <div class="card-header">
-                            Fim de Semana
-                        </div>
-                        <div class="card-body">
-                            <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
-                        </div>
-                    </div>
-                </div>                      
-            </div>                            
-        </div>   
-        
-        <br />
+    <!-- Destaques automáticos -->
+    <div class="agenda-insights-strip mb-4" id="estudo-insights"></div>
 
-        <div class="container-fliud mt-4">                
-            <h2 class="pb-1 border-bottom">Plano de Estudo por Área</h2>
-            <div class="row row-cols-5 align-items-center">
-                <div class="col-2">
-                    <div class="card" data-filtro="areas" data-status="Lettering">
-                        <div class="card-header">
-                            Lettering
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1" id="lista-lettering"></ul>
-                        </div>
-                    </div>
-                </div>
+    <!-- Cards interativos de Áreas (clicáveis para filtrar a lista) -->
+    <section class="mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h6 mb-0 fw-semibold">Áreas de estudo</h2>
+        <span class="small text-body-secondary">Clique em uma área para filtrar a lista de cursos</span>
+      </div>
+      <div class="row g-3" id="estudo-cards-areas"></div>
+    </section>
 
-                <div class="col-2">
-                    <div class="card" data-filtro="area" data-status="Desenho">
-                        <div class="card-header">
-                            Desenho
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1"  id="lista-desenho"></ul>
-                        </div>
-                    </div>
-                </div>
+    <!-- Gráficos linha 1: Horas por Área + Distribuição (Área/Plataforma/Status) -->
+    <div class="row g-3 mb-4 align-items-stretch">
+      <div class="col-12 col-xl-8">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Horas por área de estudo</h2>
+            <div class="small text-body-secondary">Comparativo entre carga horária total e horas já concluídas</div>
+          </div>
+          <div class="fin-chart-box flex-grow-1">
+            <canvas id="graficoEstudoHorasArea"></canvas>
+          </div>
+        </section>
+      </div>
 
-                <div class="col-2">
-                    <div class="card" data-filtro="area" data-status="Design">
-                        <div class="card-header">
-                            Design
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1"  id="lista-design"></ul>
-                        </div>
-                    </div>
-                </div>
+      <div class="col-12 col-xl-4">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Distribuição</h2>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Dimensão da distribuição de cursos">
+              <button type="button" class="btn btn-outline-secondary active estudo-toggle-dist" data-dim="area">Área</button>
+              <button type="button" class="btn btn-outline-secondary estudo-toggle-dist" data-dim="plataforma">Plataforma</button>
+              <button type="button" class="btn btn-outline-secondary estudo-toggle-dist" data-dim="status">Status</button>
+            </div>
+          </div>
 
-                <div class="col-2">
-                    <div class="card" data-filtro="area" data-status="Aquarela">
-                        <div class="card-header">
-                            Aquarela
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1"  id="lista-aquarela"></ul>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-2">
-                    <div class="card" data-filtro="area" data-tipo="Encadernacao">
-                        <div class="card-header">
-                            Encadernação
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1" id="lista-encadernacao"></ul>
-                        </div>
-                    </div>
-                </div>
-    
-                <div class="col-2">
-                    <div class="card" data-filtro="area" data-tipo="Tecnologia">
-                        <div class="card-header">
-                            Tecnologia
-                        </div>
-                        <div class="card-body">
-                            <ul class="list-group list-group-flush gap-1" id="lista-tecnologia"></ul>
-                        </div>
-                    </div>
-                </div>
-            </div>                 
-        </div>  
+          <div id="wrap-estudo-rosca" class="d-flex flex-column flex-grow-1">
+            <div class="fin-doughnut-wrap mx-auto mb-3">
+              <canvas id="graficoEstudoDistribuicao"></canvas>
+              <div class="fin-doughnut-center">
+                <span class="small text-body-secondary">Cursos</span>
+                <span class="fw-semibold tabular-nums" id="total-estudo-rosca">0</span>
+              </div>
+            </div>
+            <div class="d-flex flex-column gap-2 mt-auto" id="legenda-estudo-ranking"></div>
+          </div>
+
+          <div id="empty-estudo-rosca" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum curso cadastrado ainda.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Gráficos linha 2: Progresso dos ativos + Investimento -->
+    <div class="row g-3 mb-4 align-items-stretch">
+      <div class="col-12 col-lg-7">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 mb-0 fw-semibold">Progresso dos cursos em andamento</h2>
+            <div class="small text-body-secondary">Percentual concluído por curso ativo</div>
+          </div>
+          <div id="wrap-estudo-progresso" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoEstudoProgressoAtivos"></canvas>
+          </div>
+          <div id="empty-estudo-progresso" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum curso com status "Cursando" ou "Em andamento" no momento.
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <section class="fin-panel h-100 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h6 mb-0 fw-semibold">Investimento</h2>
+              <div class="small text-body-secondary">Total aplicado em cursos pagos</div>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Dimensão do investimento">
+              <button type="button" class="btn btn-outline-secondary active estudo-toggle-inv" data-inv="area">Área</button>
+              <button type="button" class="btn btn-outline-secondary estudo-toggle-inv" data-inv="plataforma">Plataforma</button>
+            </div>
+          </div>
+          <div id="wrap-estudo-investimento" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoEstudoInvestimento"></canvas>
+          </div>
+          <div id="empty-estudo-investimento" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum investimento registrado ainda.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Lista de Cursos -->
+    <section class="fin-panel mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 class="h6 mb-0 fw-semibold">Lista de cursos</h2>
+          <div class="small text-body-secondary tabular-nums" id="estudo-lista-resumo">—</div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="estudoLimparFiltros">
+          <i class="bi bi-funnel me-1"></i>Limpar filtros
+        </button>
+      </div>
+
+      <!-- Filtros -->
+      <div class="row g-2 mb-3 align-items-center">
+        <div class="col-12 col-md-4">
+          <input type="search" class="form-control form-control-sm" id="estudo-filtro-busca" placeholder="Buscar curso, instrutor ou plataforma...">
+        </div>
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="estudo-filtro-area" aria-label="Filtrar por área">
+            <option value="">Todas as áreas</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="estudo-filtro-plataforma" aria-label="Filtrar por plataforma">
+            <option value="">Todas as plataformas</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-2">
+          <select class="form-select form-select-sm" id="estudo-filtro-status" aria-label="Filtrar por status">
+            <option value="">Todos os status</option>
+          </select>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-4 pt-1">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="estudo-filtro-certificado">
+            <label class="form-check-label small text-body-secondary" for="estudo-filtro-certificado">
+              Apenas com certificado
+            </label>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="estudo-filtro-gratuito">
+            <label class="form-check-label small text-body-secondary" for="estudo-filtro-gratuito">
+              Apenas gratuitos
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table id="tabelaCursos" class="table table-hover align-middle w-100 agenda-tabela"></table>
+      </div>
+    </section>
+
+    <!-- Gerenciamento de Plataformas, Status e Áreas -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="plataforma" data-tipo="plataforma">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Plataformas</h2>
+            <span class="small text-body-secondary">Cursos</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-plataformas">
+            <input type="text" class="form-control" id="descricao-plataformas" placeholder="Nova plataforma..." aria-label="Nova plataforma">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-plataforma" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar plataforma" id="adiciona-plataforma">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="plataforma-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-plataforma"></ul>
+        </section>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="status" data-tipo="status">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Status</h2>
+            <span class="small text-body-secondary">Geral</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-status">
+            <input type="text" class="form-control" id="descricao-status" placeholder="Novo status..." aria-label="Novo status">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-status" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar status" id="adiciona-status">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="status-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-status"></ul>
+        </section>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <section class="fin-panel h-100" data-filtro="areas" data-tipo="areas">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Áreas</h2>
+            <span class="small text-body-secondary">Estudo</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-areas">
+            <input type="text" class="form-control" id="descricao-areas" placeholder="Nova área..." aria-label="Nova área">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-areas" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar área" id="adiciona-areas">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="areas-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-areas"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visão Cronograma & Plano -->
+  <div id="estudo-secao-plano" class="d-none">
+    <section class="fin-panel mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 class="h6 mb-0 fw-semibold">Cronograma semanal de estudos</h2>
+          <div class="small text-body-secondary">Defina a área foco e a meta diária; o plano é salvo automaticamente no navegador</div>
+        </div>
+        <div class="small text-body-secondary tabular-nums" id="estudo-cronograma-resumo">—</div>
+      </div>
+      <div class="estudo-cronograma-grid" id="estudo-cronograma-grid"></div>
+    </section>
+
+    <section class="mb-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 mb-0 fw-semibold">Plano de estudo por área</h2>
+          <div class="small text-body-secondary">Cursos organizados dinamicamente por área com registro rápido de progresso</div>
+        </div>
+      </div>
+      <div class="row g-3" id="estudo-plano-areas"></div>
+    </section>
+  </div>
+</div>

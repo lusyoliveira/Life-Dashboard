@@ -520,3 +520,202 @@ export function graficoAgendaTurnos(canvasId, dados) {
   });
 }
 
+// ==================================================
+// ESTUDO: GRÁFICOS DE PROGRESSO, CARGA E DISTRIBUIÇÃO
+// ==================================================
+
+export function graficoEstudoHorasArea(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const horasTotais = dados?.horas || [];
+  const horasConcluidas = dados?.horasConcluidas || [];
+  const horasRestantes = horasTotais.map((total, i) =>
+    Number(Math.max(0, (Number(total) || 0) - (Number(horasConcluidas[i]) || 0)).toFixed(1))
+  );
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels,
+    datasets: [
+      {
+        label: "Concluídas (h)",
+        data: horasConcluidas,
+        backgroundColor: "#16a34a",
+        borderRadius: 4,
+        maxBarThickness: 40
+      },
+      {
+        label: "Restantes (h)",
+        data: horasRestantes,
+        backgroundColor: "rgba(59, 130, 246, 0.35)",
+        borderColor: "rgba(59, 130, 246, 0.7)",
+        borderWidth: 1,
+        borderRadius: 4,
+        maxBarThickness: 40
+      }
+    ],
+    options: {
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: "top",
+          align: "end",
+          labels: { color: tema.corSecundaria, usePointStyle: true, boxWidth: 8, padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString("pt-BR")} h`,
+            footer: (items) => {
+              const idx = items[0]?.dataIndex ?? -1;
+              if (idx < 0) return "";
+              const total = Number(horasTotais[idx]) || 0;
+              const conc = Number(horasConcluidas[idx]) || 0;
+              const pct = total > 0 ? Math.round((conc / total) * 100) : 0;
+              return `Total: ${total.toLocaleString("pt-BR")} h (${pct}% concluído)`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          grid: { color: tema.corBorda },
+          ticks: {
+            color: tema.corSecundaria,
+            callback: (v) => `${v}h`
+          }
+        }
+      }
+    }
+  });
+}
+
+export function graficoEstudoDistribuicao(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const valores = dados?.data || [];
+  const horas = dados?.horas || [];
+  const total = valores.reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "doughnut",
+    labels,
+    datasets: [
+      {
+        label: "Cursos",
+        data: valores,
+        backgroundColor: labels.map((_, i) => CORES_GRAFICOS[i % CORES_GRAFICOS.length]),
+        borderWidth: 2,
+        borderColor: tema.corFundoTooltip,
+        hoverOffset: 6
+      }
+    ],
+    options: {
+      cutout: "68%",
+      plugins: {
+        title: { display: false },
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: (ctx) => {
+              const val = Number(ctx.raw) || 0;
+              const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+              const h = Number(horas[ctx.dataIndex]) || 0;
+              const sufixoHoras = h > 0 ? ` · ${h.toLocaleString("pt-BR")} h` : "";
+              return `${ctx.label}: ${val} ${val === 1 ? "curso" : "cursos"} (${pct}%)${sufixoHoras}`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+export function graficoEstudoProgressoAtivos(canvasId, cursos = []) {
+  const tema = obterTemaGrafico();
+  const truncar = (txt, max = 28) => {
+    const str = String(txt || "Sem título");
+    return str.length > max ? `${str.slice(0, max - 1)}…` : str;
+  };
+
+  const labels = cursos.map((c) => truncar(c.Descricao));
+  const valores = cursos.map((c) => Math.max(0, Math.min(100, Number(c.Progresso) || 0)));
+  const cores = valores.map((p) => (p >= 75 ? "#16a34a" : p >= 35 ? "#2563eb" : "#d97706"));
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels,
+    datasets: [
+      {
+        label: "Progresso (%)",
+        data: valores,
+        backgroundColor: cores,
+        borderRadius: 6,
+        barThickness: 18
+      }
+    ],
+    options: {
+      indexAxis: "y",
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            title: (items) => cursos[items[0]?.dataIndex]?.Descricao || "",
+            label: (ctx) => {
+              const curso = cursos[ctx.dataIndex];
+              if (!curso) return `${ctx.parsed.x}%`;
+              const aulas = `${curso.Assistido}/${curso.Aulas} aulas`;
+              const rest = Number(curso.HorasRestantes || 0).toLocaleString("pt-BR");
+              return `${ctx.parsed.x}% concluído · ${aulas} · restam ${rest} h`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 100,
+          grid: { color: tema.corBorda },
+          ticks: {
+            color: tema.corSecundaria,
+            callback: (v) => `${v}%`
+          }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        }
+      }
+    }
+  });
+}
+
+
