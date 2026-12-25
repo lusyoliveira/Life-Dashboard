@@ -1,66 +1,134 @@
 import "./Utils/bootstrap.js";
 import utils from "./Utils/utils.js";
 import { FinanceiroViewModel } from "./modulos/financeiro/FinanceiroViewModel.js";
-import { FinanceiroView } from "./modulos/financeiro/FinanceiroView.js"; 
+import { FinanceiroView } from "./modulos/financeiro/FinanceiroView.js";
 import { CategoriaViewModel } from "./modulos/categorias/CategoriasViewModel.js";
 import { CategoriasView } from "./modulos/categorias/CategoriasView.js";
 import { ContasViewModel } from "./modulos/contas/ContasViewModel.js";
 import { ContasView } from "./modulos/contas/ContasView.js";
 
 export async function inicializarFinanceiro() {
-    const fvm = new FinanceiroViewModel();
-    const financeiroView = new FinanceiroView(fvm);
-    const categoriaVM = new CategoriaViewModel();
-    const categoriaView = new CategoriasView(categoriaVM);
-    const contasVM = new ContasViewModel();
-    const contasView = new ContasView(contasVM);    
-    const botaoCategoria = document.getElementById('adiciona-categoria'); 
-    const botaoConta = document.getElementById('adicionarConta');
-    const botaoTransacao = document.getElementById('adicionarTransacao');
-    const formTransacaoHTML = await utils.carregarFormulario("/pages/partials/formTransacao.html");
-    financeiroView.formHTML = formTransacaoHTML
-    const formContaHTML = await utils.carregarFormulario("/pages/partials/formContas.html");
-    contasView.formHTML = formContaHTML
+  const fvm = new FinanceiroViewModel();
+  const categoriaVM = new CategoriaViewModel();
+  const contasVM = new ContasViewModel();
 
-    await contasView.listarContas();
-    await contasView.renderContas('lista-contas');
-    await categoriaView.renderCardCategorias('lista-categoria', 'Financeiro');
-    await financeiroView.renderTransacoesAVencer('proximos-transacoes', 5);
-    
-    //Adicionar conta
-    botaoConta.addEventListener("click", async () => {
-        await contasView.abrirModalCriarConta();
-    });
+  const atualizarPainel = async () => {
+    const transacoes = await fvm.gerarRecorrencias();
+    const contasComSaldo = await contasVM.obterContasComSaldo(transacoes);
+    const resumo = fvm.calcularResumoPeriodo(financeiroView.mesAtual, financeiroView.anoAtual, transacoes);
 
-    //Adicionar transação
-    botaoTransacao.addEventListener("click", async () => {
-        await financeiroView.abrirModalCriarTransacao();
-    });
+    financeiroView.atualizarTituloMes();
+    financeiroView.renderKPIs(contasComSaldo, resumo);
+    await financeiroView.renderGraficos(transacoes);
+    await financeiroView.renderTransacoesAVencer("proximos-transacoes", 6, transacoes);
+    await contasView.listarContas(transacoes);
+  };
 
-  //Adiciona categoria
-  botaoCategoria.addEventListener("click", async (evento) => { 
-      evento.preventDefault();   
+  const financeiroView = new FinanceiroView(fvm, { onDadosAlterados: atualizarPainel });
+  const categoriaView = new CategoriasView(categoriaVM, { onAlterado: atualizarPainel });
+  const contasView = new ContasView(contasVM, { onDadosAlterados: atualizarPainel });
 
-      const descricaocategoria = document.getElementById('descricao-categoria').value
-      const inputIdcategoria = document.getElementById('input-id-categoria').value;
+  const [formTransacaoHTML, formContaHTML] = await Promise.all([
+    utils.carregarFormulario("/pages/partials/formTransacao.html"),
+    utils.carregarFormulario("/pages/partials/formContas.html")
+  ]);
 
-      if (descricaocategoria === '') {
-          alert('É necessário inserir uma categoria!');
-          return
-      }
-      const categoria = {
-          id: inputIdcategoria ? inputIdcategoria : null,
-          descricao: descricaocategoria,
-          Tipo: 'Financeiro'
-      }          
-      await categoriaView.vm.salvarCategoria(categoria);
-      await categoriaView.renderCardCategorias('lista-categorias', 'Financeiro');
+  financeiroView.formHTML = formTransacaoHTML;
+  contasView.formHTML = formContaHTML;
 
-      document.getElementById('descricao-categoria').value = ''
-      document.getElementById('input-id-categoria').value = ''
+  await Promise.all([
+    categoriaView.renderCardCategorias("lista-categoria", "Financeiro"),
+    atualizarPainel()
+  ]);
+
+  // Navegação de mês
+  document.getElementById("finMesAnterior")?.addEventListener("click", async () => {
+    financeiroView.mesAnterior();
+    await atualizarPainel();
   });
 
-  financeiroView.renderGraficos();
+  document.getElementById("finMesProximo")?.addEventListener("click", async () => {
+    financeiroView.mesProximo();
+    await atualizarPainel();
+  });
 
-};
+  document.getElementById("mesAno")?.addEventListener("click", async () => {
+    financeiroView.irParaHoje();
+    await atualizarPainel();
+  });
 
+  // Alternar gráfico de rosca entre Despesas e Receitas
+  const botoesTipoCat = document.querySelectorAll(".fin-toggle-cat");
+  botoesTipoCat.forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      botoesTipoCat.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      financeiroView.tipoGraficoCategoria = btn.dataset.tipo || "D";
+      await financeiroView.renderGraficos(fvm.transacoes);
+    });
+  });
+
+  // Adicionar conta
+  document.getElementById("adicionarConta")?.addEventListener("click", async () => {
+    await contasView.abrirModalCriarConta();
+  });
+
+  // Adicionar transação
+  document.getElementById("adicionarTransacao")?.addEventListener("click", async () => {
+    await financeiroView.abrirModalCriarTransacao();
+  });
+
+  // Categorias (adicionar / editar / cancelar / Enter)
+  const inputDescCat = document.getElementById("descricao-categoria");
+  const inputIdCat = document.getElementById("input-id-categoria");
+  const erroCat = document.getElementById("categoria-erro");
+
+  const salvarCategoriaForm = async () => {
+    const desc = inputDescCat?.value.trim() || "";
+    const id = inputIdCat?.value || null;
+
+    if (!desc) {
+      if (erroCat) {
+        erroCat.textContent = "Informe o nome da categoria.";
+        erroCat.classList.remove("d-none");
+      }
+      inputDescCat?.focus();
+      return;
+    }
+
+    if (erroCat) {
+      erroCat.classList.add("d-none");
+      erroCat.textContent = "";
+    }
+
+    await categoriaVM.salvarCategoria({
+      id: id || null,
+      descricao: desc,
+      Tipo: "Financeiro"
+    });
+
+    categoriaView.resetarFormulario();
+    await categoriaView.renderCardCategorias("lista-categoria", "Financeiro");
+    await atualizarPainel();
+  };
+
+  document.getElementById("adiciona-categoria")?.addEventListener("click", async (evento) => {
+    evento.preventDefault();
+    await salvarCategoriaForm();
+  });
+
+  inputDescCat?.addEventListener("keydown", async (evento) => {
+    if (evento.key === "Enter") {
+      evento.preventDefault();
+      await salvarCategoriaForm();
+    }
+  });
+
+  document.getElementById("cancelar-categoria")?.addEventListener("click", () => {
+    categoriaView.resetarFormulario();
+    if (erroCat) {
+      erroCat.classList.add("d-none");
+      erroCat.textContent = "";
+    }
+  });
+}

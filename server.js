@@ -86,7 +86,11 @@ const db = {
     { id: 5, descricao: 'Transporte', tipo: 'Financeiro' },
     { id: 6, descricao: 'Moradia', tipo: 'Financeiro' },
     { id: 7, descricao: 'Lazer', tipo: 'Financeiro' },
-    { id: 8, descricao: 'Salário', tipo: 'Financeiro' }
+    { id: 8, descricao: 'Salário', tipo: 'Financeiro' },
+    { id: 9, descricao: 'Freelance', tipo: 'Financeiro' },
+    { id: 10, descricao: 'Saúde', tipo: 'Financeiro' },
+    { id: 11, descricao: 'Assinaturas', tipo: 'Financeiro' },
+    { id: 12, descricao: 'Educação', tipo: 'Financeiro' }
   ],
   plataformas: [
     { id: 1, descricao: 'Netflix', tipo: 'Catalogo' },
@@ -105,7 +109,35 @@ const db = {
     { id: 5, descricao: 'Aquarela' },
     { id: 6, descricao: 'Encadernação' }
   ],
-  contas: [],
+  contas: [
+    {
+      id: 1,
+      agencia: '0001',
+      conta: '12458-9',
+      banco: 'Nubank',
+      descricao: 'Conta Principal',
+      tipo: 'Conta Corrente',
+      saldo: 4200
+    },
+    {
+      id: 2,
+      agencia: '1420',
+      conta: '88341-2',
+      banco: 'Itaú',
+      descricao: 'Reserva de Emergência',
+      tipo: 'Poupança',
+      saldo: 12500
+    },
+    {
+      id: 3,
+      agencia: '0001',
+      conta: '0000-0',
+      banco: 'Carteira',
+      descricao: 'Dinheiro em Espécie',
+      tipo: 'Carteira',
+      saldo: 1850
+    }
+  ],
   gruposTarefas: [
     { id: 1, nome: 'Pessoal', cor: '#1d52a8', icone: 'bi-person' },
     { id: 2, nome: 'Trabalho', cor: '#0f766e', icone: 'bi-briefcase' }
@@ -114,7 +146,208 @@ const db = {
   agenda: [],
   contatos: [],
   cursos: [],
-  transacoes: [],
+  transacoes: (() => {
+    const hoje = new Date();
+    const fmt = (ano, mes, dia) => {
+      const d = new Date(ano, mes, dia);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const lista = [];
+    let seq = 1;
+    const add = (item) => lista.push({ id: seq++, pago: true, recorrente: false, parcelamento: false, ...item });
+
+    for (let offset = 5; offset >= 0; offset--) {
+      const base = new Date(hoje.getFullYear(), hoje.getMonth() - offset, 1);
+      const y = base.getFullYear();
+      const m = base.getMonth();
+      const isAtual = offset === 0;
+      const diaHoje = hoje.getDate();
+
+      // Receitas
+      add({
+        descricao: 'Salário mensal',
+        data: fmt(y, m, 5),
+        categoriaId: 8,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: 6800,
+        tipo: 'R',
+        recorrente: isAtual,
+        periodicidade: isAtual ? 'Mensal' : null,
+        recorrenciaInicio: isAtual ? fmt(y, m, 5) : null,
+        ultimaGeracao: isAtual ? fmt(y, m, 5) : null,
+        pago: !isAtual || diaHoje >= 5
+      });
+
+      if (offset % 2 === 0 || offset === 1) {
+        add({
+          descricao: offset === 0 ? 'Projeto consultoria web' : 'Freela design & front-end',
+          data: fmt(y, m, 14),
+          categoriaId: 9,
+          contaOrigemId: 1,
+          contaDestinoId: null,
+          valor: [1200, 1850, 950, 1600, 2100, 1400][offset] || 1200,
+          tipo: 'R',
+          pago: !isAtual || diaHoje >= 14
+        });
+      }
+
+      // Despesas fixas e variáveis
+      add({
+        descricao: 'Aluguel e condomínio',
+        data: fmt(y, m, 8),
+        categoriaId: 6,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -1850,
+        tipo: 'D',
+        recorrente: isAtual,
+        periodicidade: isAtual ? 'Mensal' : null,
+        recorrenciaInicio: isAtual ? fmt(y, m, 8) : null,
+        ultimaGeracao: isAtual ? fmt(y, m, 8) : null,
+        pago: !isAtual || diaHoje >= 8
+      });
+      add({
+        descricao: 'Supermercado do mês',
+        data: fmt(y, m, 10),
+        categoriaId: 4,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -(640 + (offset * 38) % 190),
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 10
+      });
+      add({
+        descricao: 'Restaurantes e cafés',
+        data: fmt(y, m, 18),
+        categoriaId: 4,
+        contaOrigemId: 3,
+        contaDestinoId: null,
+        valor: -(210 + (offset * 47) % 140),
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 18
+      });
+      add({
+        descricao: 'Transporte e aplicativos',
+        data: fmt(y, m, 12),
+        categoriaId: 5,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -(280 + (offset * 29) % 120),
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 12
+      });
+      add({
+        descricao: 'Streaming e nuvem',
+        data: fmt(y, m, 15),
+        categoriaId: 11,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -119.9,
+        tipo: 'D',
+        recorrente: isAtual,
+        periodicidade: isAtual ? 'Mensal' : null,
+        recorrenciaInicio: isAtual ? fmt(y, m, 15) : null,
+        ultimaGeracao: isAtual ? fmt(y, m, 15) : null,
+        pago: !isAtual || diaHoje >= 15
+      });
+      add({
+        descricao: 'Cinema, passeios e lazer',
+        data: fmt(y, m, 22),
+        categoriaId: 7,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -(240 + (offset * 55) % 210),
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 22
+      });
+      add({
+        descricao: 'Farmácia e consultas',
+        data: fmt(y, m, 19),
+        categoriaId: 10,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -(offset % 2 === 0 ? 185 : 92.5),
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 19
+      });
+      add({
+        descricao: 'Cursos e livros',
+        data: fmt(y, m, 21),
+        categoriaId: 12,
+        contaOrigemId: 1,
+        contaDestinoId: null,
+        valor: -149.9,
+        tipo: 'D',
+        pago: !isAtual || diaHoje >= 21
+      });
+
+      // Transferência mensal para reserva
+      add({
+        descricao: 'Aporte mensal para reserva',
+        data: fmt(y, m, 6),
+        categoriaId: null,
+        contaOrigemId: 1,
+        contaDestinoId: 2,
+        valor: 800,
+        tipo: 'T',
+        pago: !isAtual || diaHoje >= 6
+      });
+    }
+
+    // Próximas contas a vencer (futuras a partir de hoje)
+    const addDias = (dias) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + dias);
+      return fmt(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+    add({
+      descricao: 'Conta de energia elétrica',
+      data: addDias(2),
+      categoriaId: 6,
+      contaOrigemId: 1,
+      contaDestinoId: null,
+      valor: -238.4,
+      tipo: 'D',
+      pago: false
+    });
+    add({
+      descricao: 'Internet fibra',
+      data: addDias(4),
+      categoriaId: 11,
+      contaOrigemId: 1,
+      contaDestinoId: null,
+      valor: -129.9,
+      tipo: 'D',
+      pago: false
+    });
+    add({
+      descricao: 'Notebook (parcela 2/6)',
+      data: addDias(7),
+      categoriaId: 12,
+      contaOrigemId: 1,
+      contaDestinoId: null,
+      valor: -550,
+      tipo: 'D',
+      parcelamento: true,
+      parcelaInicio: 6,
+      pago: false
+    });
+    add({
+      descricao: 'Seguro automóvel',
+      data: addDias(12),
+      categoriaId: 5,
+      contaOrigemId: 1,
+      contaDestinoId: null,
+      valor: -315,
+      tipo: 'D',
+      pago: false
+    });
+
+    return lista;
+  })(),
   catalogo: [],
   temporada: [],
   episodios: [],
@@ -325,12 +558,36 @@ const normalizePayload = (collection, body = {}) => {
   }
 
   if (collection === 'contas') {
+    const parseNum = (v) => {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+      if (typeof v === 'string') {
+        const limpo = v.replace(/[^\d.,-]/g, '').trim();
+        if (!limpo) return 0;
+        const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+        const num = Number(normalizado);
+        return Number.isFinite(num) ? num : 0;
+      }
+      return 0;
+    };
     if (normalized.Agencia !== undefined && normalized.agencia === undefined) normalized.agencia = normalized.Agencia;
     if (normalized.Conta !== undefined && normalized.conta === undefined) normalized.conta = normalized.Conta;
     if (normalized.Banco !== undefined && normalized.banco === undefined) normalized.banco = normalized.Banco;
     if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
     if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
-    if (normalized.Saldo !== undefined && normalized.saldo === undefined) normalized.saldo = Number(normalized.Saldo) || 0;
+    if (normalized.Saldo !== undefined && normalized.saldo === undefined) normalized.saldo = normalized.Saldo;
+    if (normalized.saldo !== undefined) normalized.saldo = parseNum(normalized.saldo);
+    if (typeof normalized.agencia === 'string') normalized.agencia = normalized.agencia.trim();
+    if (typeof normalized.conta === 'string') normalized.conta = normalized.conta.trim();
+    if (typeof normalized.banco === 'string') normalized.banco = normalized.banco.trim();
+    if (typeof normalized.descricao === 'string') normalized.descricao = normalized.descricao.trim();
+    if (typeof normalized.tipo === 'string') normalized.tipo = normalized.tipo.trim();
+
+    delete normalized.Agencia;
+    delete normalized.Conta;
+    delete normalized.Banco;
+    delete normalized.Descricao;
+    delete normalized.Tipo;
+    delete normalized.Saldo;
   }
 
   if (collection === 'agenda') {
@@ -428,25 +685,78 @@ const normalizePayload = (collection, body = {}) => {
   }
 
   if (collection === 'transacoes') {
+    const parseNum = (v) => {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+      if (typeof v === 'string') {
+        const limpo = v.replace(/[^\d.,-]/g, '').trim();
+        if (!limpo) return 0;
+        const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+        const num = Number(normalizado);
+        return Number.isFinite(num) ? num : 0;
+      }
+      return 0;
+    };
+    const parseRefId = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const bruto = typeof v === 'object' ? v?.id : v;
+      if (bruto === null || bruto === undefined || bruto === '') return null;
+      const num = Number(bruto);
+      return Number.isNaN(num) ? bruto : num;
+    };
+    const tem = (chave) => Object.prototype.hasOwnProperty.call(normalized, chave);
+
     if (normalized.Descricao !== undefined && normalized.descricao === undefined) normalized.descricao = normalized.Descricao;
     if (normalized.Data !== undefined && normalized.data === undefined) normalized.data = normalized.Data;
-    if (normalized.Categoria !== undefined && normalized.categoriaId === undefined) {
-      normalized.categoriaId = typeof normalized.Categoria === 'object' ? normalized.Categoria?.id : normalized.Categoria;
-    }
-    if (normalized.ContaOrigem !== undefined && normalized.contaOrigemId === undefined) {
-      normalized.contaOrigemId = typeof normalized.ContaOrigem === 'object' ? normalized.ContaOrigem?.id : normalized.ContaOrigem;
-    }
-    if (normalized.ContaDestino !== undefined && normalized.contaDestinoId === undefined) {
-      normalized.contaDestinoId = typeof normalized.ContaDestino === 'object' ? normalized.ContaDestino?.id : normalized.ContaDestino;
-    }
-    if (normalized.Valor !== undefined && normalized.valor === undefined) normalized.valor = Number(normalized.Valor) || 0;
+    if (normalized.Categoria !== undefined && normalized.categoriaId === undefined) normalized.categoriaId = parseRefId(normalized.Categoria);
+    if (normalized.ContaOrigem !== undefined && normalized.contaOrigemId === undefined) normalized.contaOrigemId = parseRefId(normalized.ContaOrigem);
+    if (normalized.ContaDestino !== undefined && normalized.contaDestinoId === undefined) normalized.contaDestinoId = parseRefId(normalized.ContaDestino);
+    if (normalized.Valor !== undefined && normalized.valor === undefined) normalized.valor = normalized.Valor;
     if (normalized.Tipo !== undefined && normalized.tipo === undefined) normalized.tipo = normalized.Tipo;
-    if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = normalized.Recorrente;
+    if (normalized.Recorrente !== undefined && normalized.recorrente === undefined) normalized.recorrente = Boolean(normalized.Recorrente);
     if (normalized.Periodicidade !== undefined && normalized.periodicidade === undefined) normalized.periodicidade = normalized.Periodicidade;
     if (normalized.RecorrenciaInicio !== undefined && normalized.recorrenciaInicio === undefined) normalized.recorrenciaInicio = normalized.RecorrenciaInicio;
     if (normalized.RecorrenciaFim !== undefined && normalized.recorrenciaFim === undefined) normalized.recorrenciaFim = normalized.RecorrenciaFim;
-    if (normalized.Parcelamento !== undefined && normalized.parcelamento === undefined) normalized.parcelamento = normalized.Parcelamento;
+    if (normalized.UltimaGeracao !== undefined && normalized.ultimaGeracao === undefined) normalized.ultimaGeracao = normalized.UltimaGeracao;
+    if (normalized.RecorrenciaId !== undefined && normalized.recorrenciaId === undefined) normalized.recorrenciaId = parseRefId(normalized.RecorrenciaId);
+    if (normalized.Parcelamento !== undefined && normalized.parcelamento === undefined) normalized.parcelamento = Boolean(normalized.Parcelamento);
     if (normalized.ParcelaInicio !== undefined && normalized.parcelaInicio === undefined) normalized.parcelaInicio = normalized.ParcelaInicio;
+    if (normalized.Pago !== undefined && normalized.pago === undefined) normalized.pago = Boolean(normalized.Pago);
+
+    if (tem('categoriaId')) normalized.categoriaId = parseRefId(normalized.categoriaId);
+    if (tem('contaOrigemId')) normalized.contaOrigemId = parseRefId(normalized.contaOrigemId);
+    if (tem('contaDestinoId')) normalized.contaDestinoId = parseRefId(normalized.contaDestinoId);
+    if (tem('recorrenciaId')) normalized.recorrenciaId = parseRefId(normalized.recorrenciaId);
+    if (tem('valor')) normalized.valor = parseNum(normalized.valor);
+    if (tem('descricao') && typeof normalized.descricao === 'string') normalized.descricao = normalized.descricao.trim();
+    if (tem('data') && typeof normalized.data === 'string') normalized.data = normalized.data.slice(0, 10);
+    if (tem('recorrente')) normalized.recorrente = Boolean(normalized.recorrente);
+    if (tem('parcelamento')) normalized.parcelamento = Boolean(normalized.parcelamento);
+    if (tem('pago')) normalized.pago = Boolean(normalized.pago);
+    if (tem('parcelaInicio')) {
+      const p = Number(normalized.parcelaInicio);
+      normalized.parcelaInicio = Number.isFinite(p) && p > 0 ? Math.round(p) : null;
+    }
+    if (tem('tipo')) {
+      const t = String(normalized.tipo || '').toUpperCase();
+      normalized.tipo = ['R', 'D', 'T'].includes(t) ? t : 'D';
+    }
+
+    delete normalized.Descricao;
+    delete normalized.Data;
+    delete normalized.Categoria;
+    delete normalized.ContaOrigem;
+    delete normalized.ContaDestino;
+    delete normalized.Valor;
+    delete normalized.Tipo;
+    delete normalized.Recorrente;
+    delete normalized.Periodicidade;
+    delete normalized.RecorrenciaInicio;
+    delete normalized.RecorrenciaFim;
+    delete normalized.UltimaGeracao;
+    delete normalized.RecorrenciaId;
+    delete normalized.Parcelamento;
+    delete normalized.ParcelaInicio;
+    delete normalized.Pago;
   }
 
   if (collection === 'diario') {

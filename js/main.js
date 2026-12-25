@@ -66,9 +66,15 @@
     const cfvm = new ConfiguracaoViewModel('configuracoes');
     const configuracaoView = new ConfiguracaoView(cfvm);
     const cf = new FinanceiroViewModel();
-    const financeiroView = new FinanceiroView(cf);
     const contasVM = new ContasViewModel();
-    const contasView = new ContasView(contasVM);  
+    const contasView = new ContasView(contasVM);
+    const financeiroView = new FinanceiroView(cf, {
+        onDadosAlterados: async () => {
+            const lista = await cf.obterTransacoes();
+            await financeiroView.renderTransacoesAVencer('proximos-transacoes', 7, lista);
+            await contasView.renderContas('lista-contas', lista);
+        }
+    });
 
         const configuracoes = (await cfvm.obterConfiguracoes())[0];
         const contatosVM = new ContatosViewModel("contatos");

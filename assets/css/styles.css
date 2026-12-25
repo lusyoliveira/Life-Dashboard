@@ -1087,3 +1087,116 @@
         min-height: 230px;
     }
 }
+
+/* Módulo Financeiro e Transações */
+.min-width-0 {
+    min-width: 0;
+}
+
+.financeiro-page,
+.transacoes-page {
+    max-width: 1440px;
+}
+
+.fin-mes-btn {
+    min-width: 148px;
+}
+
+.fin-kpi-card {
+    background-color: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: 0.65rem;
+    padding: 1rem 1.15rem;
+    transition: border-color 160ms ease;
+}
+
+.fin-kpi-card:hover {
+    border-color: var(--bs-border-color);
+}
+
+.fin-kpi-value {
+    font-size: clamp(1.3rem, 1.8vw, 1.65rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.fin-panel {
+    background-color: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: 0.65rem;
+    padding: 1.15rem 1.25rem;
+}
+
+.fin-chart-box {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+.fin-chart-box-sm {
+    position: relative;
+    height: 250px;
+    width: 100%;
+}
+
+.fin-doughnut-wrap {
+    position: relative;
+    width: 185px;
+    height: 185px;
+}
+
+.fin-doughnut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.fin-cat-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.fin-cat-bar {
+    height: 5px;
+    background-color: var(--bs-border-color-translucent);
+}
+
+.fin-categorias-scroll {
+    max-height: 270px;
+    overflow-y: auto;
+}
+
+.categoria-btn-excluir:hover {
+    color: var(--bs-danger) !important;
+}
+
+.transacao-pendente {
+    opacity: 0.85;
+}
+
+.transacoes-tabela th {
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--bs-secondary-color);
+    border-bottom-width: 1px;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .fin-chart-box {
+        height: 240px;
+    }
+
+    .fin-chart-box-sm {
+        height: 220px;
+    }
+}
