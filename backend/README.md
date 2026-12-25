@@ -1,42 +1,35 @@
-# Backend — Módulo Diário
+# Backend — Módulo Diário e Etiquetas
 
-Arquivos para criação das tabelas e integração do módulo **Diário** (estilo blog) no backend com SQL puro ou Sequelize.
+Arquivos refeitos conforme os models ajustados (`Diario.js`, `Etiquetas.js`, `associacoes.js`) e seguindo o padrão de `agendaController.js` e `agendaService.js`.
 
-## Estrutura gerada
+## Correção aplicada em `models/associacoes.js`
 
-- `sql/create_diario_tables.sql` — Script DDL para **PostgreSQL / ANSI SQL**.
-- `sql/create_diario_tables.mysql.sql` — Script DDL para **MySQL / MariaDB**.
-- `migrations/20261225000001-create-diario-tables.js` — Migration para **Sequelize CLI**.
-- `models/diarioEntrada.model.js` — Model Sequelize da tabela `diario_entradas`.
-- `models/diarioEtiqueta.model.js` — Model Sequelize da tabela `diario_etiquetas`.
-- `models/index.diario.js` — Inicializador com relacionamento `N:N` via `diario_entradas_etiquetas`.
-- `controllers/diario.controller.js` — Controller CRUD com filtro por etiqueta, busca e arquivo por mês/ano.
-- `routes/diario.routes.js` — Rotas Express em `/api/diario`.
+No arquivo enviado, `Diario.belongsToMany(Etiquetas, ...)` estava com `through: 'etiquetas'`. Foi corrigido para `through: 'diario_entradas_etiquetas'` para coincidir com o outro lado da relação (`Etiquetas.belongsToMany(Diario, ...)`) e com a tabela intermediária criada nas migrations/SQL.
 
-## Tabelas
+## Estrutura
 
-1. `diario_entradas`: `id`, `titulo`, `conteudo`, `resumo`, `data_ocorrido`, `data_criacao`, `data_atualizacao`.
-2. `diario_etiquetas`: `id`, `nome`, `slug`, `data_criacao`.
-3. `diario_entradas_etiquetas`: tabela associativa `N:N` com chaves estrangeiras `entrada_id` e `etiqueta_id` (`ON DELETE CASCADE`).
+- `models/Diario.js` — Tabela `diario` (`defineDiarioModel` + `export default Diario`).
+- `models/Etiquetas.js` — Tabela `etiquetas` com coluna `tipo` (`EtiquetaModel` + `export default Etiquetas`).
+- `models/associacoes.js` — Associações completas incluindo `Diario <-> Etiquetas` via `diario_entradas_etiquetas`.
+- `servicos/diarioService.js` — Estende `Service`, segue o padrão de `agendaService.js` (`buscarporFiltro`, `criar`, `atualizar`, `listarEtiquetasComContagem`, `listarArquivoPorMesAno`).
+- `servicos/etiquetasService.js` — Estende `Service`, CRUD e filtro por `nome`, `slug` e `tipo`.
+- `controllers/diarioController.js` — Estende `Controller`, usa `this.populate` com `Etiquetas` (`as: "etiquetas"`), e retorna `{ message, registro }` em `cadastrarRegistro` / `atualizarRegistro`.
+- `controllers/etiquetasController.js` — Estende `Controller`, segue o mesmo padrão do `agendaController.js`.
+- `routes/diarioRoutes.js` — Rotas Express de `/diario`.
+- `routes/etiquetasRoutes.js` — Rotas Express de `/etiquetas`.
+- `migrations/20261225000001-create-diario-tables.js` — Migration Sequelize CLI (`diario`, `etiquetas`, `diario_entradas_etiquetas`).
+- `sql/create_diario_tables.sql` — Script DDL PostgreSQL / ANSI SQL.
+- `sql/create_diario_tables.mysql.sql` — Script DDL MySQL / MariaDB.
 
-## Como usar
+## Observação de conexão nos models
 
-### Opção 1 — SQL direto
-Execute no seu banco:
-- PostgreSQL: `psql -U usuario -d banco -f backend/sql/create_diario_tables.sql`
-- MySQL: `mysql -u usuario -p banco < backend/sql/create_diario_tables.mysql.sql`
+Em `models/Diario.js` e `models/Etiquetas.js`, ajuste o import `../config/db.js` para o mesmo caminho usado em `Agenda.js` no seu projeto backend.
 
-### Opção 2 — Sequelize CLI
-Copie a migration e os models para as pastas do seu projeto backend e execute:
-```bash
-npx sequelize-cli db:migrate
-```
+## Registro de rotas no seu `routes/index.js`
 
-### Registrando as rotas no Express
 ```js
-import { initDiarioModels } from './models/index.diario.js';
-import { criarDiarioRouter } from './routes/diario.routes.js';
+import diarioRoutes from "./diarioRoutes.js";
+import etiquetasRoutes from "./etiquetasRoutes.js";
 
-const { DiarioEntrada, DiarioEtiqueta } = initDiarioModels(sequelize);
-app.use('/api/diario', criarDiarioRouter({ sequelize, DiarioEntrada, DiarioEtiqueta }));
+app.use(express.json(), diarioRoutes, etiquetasRoutes);
 ```

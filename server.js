@@ -118,12 +118,12 @@ const db = {
   catalogo: [],
   temporada: [],
   episodios: [],
-  diarioEtiquetas: [
-    { id: 1, nome: 'Reflexões', slug: 'reflexoes', dataCriacao: '2026-10-12T18:30:00.000Z' },
-    { id: 2, nome: 'Rotina', slug: 'rotina', dataCriacao: '2026-10-12T18:30:00.000Z' },
-    { id: 3, nome: 'Viagem', slug: 'viagem', dataCriacao: '2026-11-08T21:15:00.000Z' },
-    { id: 4, nome: 'Projetos', slug: 'projetos', dataCriacao: '2026-12-02T14:10:00.000Z' },
-    { id: 5, nome: 'Leitura', slug: 'leitura', dataCriacao: '2026-12-20T22:00:00.000Z' }
+  etiquetas: [
+    { id: 1, nome: 'Reflexões', slug: 'reflexoes', tipo: 'Diario', dataCriacao: '2026-10-12T18:30:00.000Z' },
+    { id: 2, nome: 'Rotina', slug: 'rotina', tipo: 'Diario', dataCriacao: '2026-10-12T18:30:00.000Z' },
+    { id: 3, nome: 'Viagem', slug: 'viagem', tipo: 'Diario', dataCriacao: '2026-11-08T21:15:00.000Z' },
+    { id: 4, nome: 'Projetos', slug: 'projetos', tipo: 'Diario', dataCriacao: '2026-12-02T14:10:00.000Z' },
+    { id: 5, nome: 'Leitura', slug: 'leitura', tipo: 'Diario', dataCriacao: '2026-12-20T22:00:00.000Z' }
   ],
   diario: [
     {
@@ -216,15 +216,16 @@ const resolverEtiquetasDiario = (etiquetasRaw) => {
     if (!nome || !slug || slugsVistos.has(slug)) continue;
     slugsVistos.add(slug);
 
-    let etiqueta = db.diarioEtiquetas.find((e) => e.slug === slug);
+    let etiqueta = db.etiquetas.find((e) => e.slug === slug);
     if (!etiqueta) {
       etiqueta = {
-        id: nextIds.diarioEtiquetas++,
+        id: nextIds.etiquetas++,
         nome,
         slug,
+        tipo: typeof item === 'object' && item?.tipo ? String(item.tipo).trim() : 'Diario',
         dataCriacao: new Date().toISOString()
       };
-      db.diarioEtiquetas.push(etiqueta);
+      db.etiquetas.push(etiqueta);
     }
     ids.push(etiqueta.id);
   }
@@ -473,7 +474,7 @@ const normalizePayload = (collection, body = {}) => {
     } else if (normalized.etiquetasIds !== undefined && Array.isArray(normalized.etiquetasIds)) {
       normalized.etiquetasIds = normalized.etiquetasIds
         .map((id) => Number(id))
-        .filter((id) => Number.isFinite(id) && findById('diarioEtiquetas', id));
+        .filter((id) => Number.isFinite(id) && findById('etiquetas', id));
     }
 
     delete normalized.Titulo;
@@ -578,9 +579,9 @@ const enrichItem = (collection, item) => {
   if (collection === 'diario') {
     const ids = Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [];
     const etiquetas = ids
-      .map((eid) => findById('diarioEtiquetas', eid))
+      .map((eid) => findById('etiquetas', eid))
       .filter(Boolean)
-      .map((e) => ({ id: e.id, nome: e.nome, slug: e.slug }));
+      .map((e) => ({ id: e.id, nome: e.nome, slug: e.slug, tipo: e.tipo || 'Diario' }));
     return {
       ...item,
       resumo: item.resumo || gerarResumoDiario(item.conteudo),
@@ -617,7 +618,7 @@ async function startServer() {
     const filtrados = db[recurso].filter((item) => {
       if (recurso === 'diario') {
         const etiquetasTexto = (Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [])
-          .map((eid) => findById('diarioEtiquetas', eid)?.nome || '')
+          .map((eid) => findById('etiquetas', eid)?.nome || '')
           .join(' ');
         const texto = [item.titulo, item.conteudo, etiquetasTexto].filter(Boolean).join(' ').toLowerCase();
         return texto.includes(titulo);
@@ -650,7 +651,7 @@ async function startServer() {
     res.json({ dados, total, totalPaginas, paginaAtual: pagina });
   });
 
-  apiRouter.get('/diario/etiquetas', (_req, res) => {
+  apiRouter.get('/diario/etiquetas', (req, res) => {
     const contagem = new Map();
     db.diario.forEach((entrada) => {
       const ids = Array.isArray(entrada.etiquetasIds) ? entrada.etiquetasIds : [];
@@ -659,11 +660,14 @@ async function startServer() {
       });
     });
 
-    const resultado = db.diarioEtiquetas
+    const tipoFiltro = req.query.tipo || 'Diario';
+    const resultado = db.etiquetas
+      .filter((tag) => !tipoFiltro || tag.tipo === tipoFiltro)
       .map((tag) => ({
         id: tag.id,
         nome: tag.nome,
         slug: tag.slug,
+        tipo: tag.tipo || 'Diario',
         quantidade: contagem.get(String(tag.id)) || 0
       }))
       .filter((tag) => tag.quantidade > 0)
@@ -710,7 +714,7 @@ async function startServer() {
         const slugFiltro = gerarSlug(etiqueta);
         lista = lista.filter((item) => {
           const ids = Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [];
-          return ids.some((eid) => findById('diarioEtiquetas', eid)?.slug === slugFiltro);
+          return ids.some((eid) => findById('etiquetas', eid)?.slug === slugFiltro);
         });
       }
 
@@ -723,7 +727,7 @@ async function startServer() {
         const termo = String(busca).trim().toLowerCase();
         lista = lista.filter((item) => {
           const tags = (Array.isArray(item.etiquetasIds) ? item.etiquetasIds : [])
-            .map((eid) => findById('diarioEtiquetas', eid)?.nome || '')
+            .map((eid) => findById('etiquetas', eid)?.nome || '')
             .join(' ');
           return `${item.titulo} ${item.conteudo} ${tags}`.toLowerCase().includes(termo);
         });
@@ -947,7 +951,14 @@ async function startServer() {
       sincronizarTemporadasCatalogo(id, listaTemporadas);
     }
 
-    res.status(201).json(enrichItem(recurso, novo));
+    const criado = enrichItem(recurso, novo);
+    if (recurso === 'diario' || recurso === 'etiquetas') {
+      return res.status(201).json({
+        message: 'Registro criado com sucesso',
+        registro: criado
+      });
+    }
+    res.status(201).json(criado);
   });
 
   apiRouter.put('/:recurso/:id', (req, res) => {
@@ -985,7 +996,14 @@ async function startServer() {
       sincronizarTemporadasCatalogo(db[recurso][idx].id, listaTemporadas);
     }
 
-    res.json(enrichItem(recurso, db[recurso][idx]));
+    const atualizado = enrichItem(recurso, db[recurso][idx]);
+    if (recurso === 'diario' || recurso === 'etiquetas') {
+      return res.status(200).json({
+        message: 'Registro atualizado com sucesso!',
+        registro: atualizado
+      });
+    }
+    res.json(atualizado);
   });
 
   apiRouter.patch('/:recurso', (req, res) => {

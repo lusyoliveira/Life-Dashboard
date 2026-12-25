@@ -1,8 +1,9 @@
 import { DataTypes } from 'sequelize';
+import sequelize from '../config/db.js'; // Ajuste o caminho conforme seu arquivo de conexão Sequelize
 
-export function defineDiarioEtiquetaModel(sequelize) {
-  return sequelize.define(
-    'DiarioEtiqueta',
+export function EtiquetaModel(instance) {
+  return instance.define(
+    'Etiqueta',
     {
       id: {
         type: DataTypes.BIGINT,
@@ -26,12 +27,20 @@ export function defineDiarioEtiquetaModel(sequelize) {
         allowNull: false,
         defaultValue: DataTypes.NOW,
         field: 'data_criacao'
+      },
+      tipo: {
+        type: DataTypes.STRING,
+        allowNull: true
       }
     },
     {
-      tableName: 'diario_etiquetas',
+      tableName: 'etiquetas',
       timestamps: false,
       underscored: true
     }
   );
 }
+
+const Etiquetas = EtiquetaModel(sequelize);
+
+export default Etiquetas;

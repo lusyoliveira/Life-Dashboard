@@ -1,13 +1,13 @@
 /**
  * Migration Sequelize CLI — Módulo Diário
- * Cria as tabelas:
- *   - diario_entradas
- *   - diario_etiquetas
+ * Tabelas alinhadas aos models Diario.js, Etiquetas.js e associacoes.js:
+ *   - diario
+ *   - etiquetas (com coluna tipo)
  *   - diario_entradas_etiquetas (junção N:N)
  */
 
 export async function up(queryInterface, Sequelize) {
-  await queryInterface.createTable('diario_entradas', {
+  await queryInterface.createTable("diario", {
     id: {
       type: Sequelize.BIGINT,
       primaryKey: true,
@@ -33,16 +33,16 @@ export async function up(queryInterface, Sequelize) {
     data_criacao: {
       type: Sequelize.DATE,
       allowNull: false,
-      defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      defaultValue: Sequelize.literal("CURRENT_TIMESTAMP")
     },
     data_atualizacao: {
       type: Sequelize.DATE,
       allowNull: false,
-      defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      defaultValue: Sequelize.literal("CURRENT_TIMESTAMP")
     }
   });
 
-  await queryInterface.createTable('diario_etiquetas', {
+  await queryInterface.createTable("etiquetas", {
     id: {
       type: Sequelize.BIGINT,
       primaryKey: true,
@@ -61,59 +61,62 @@ export async function up(queryInterface, Sequelize) {
     data_criacao: {
       type: Sequelize.DATE,
       allowNull: false,
-      defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      defaultValue: Sequelize.literal("CURRENT_TIMESTAMP")
+    },
+    tipo: {
+      type: Sequelize.STRING,
+      allowNull: true
     }
   });
 
-  await queryInterface.createTable('diario_entradas_etiquetas', {
+  await queryInterface.createTable("diario_entradas_etiquetas", {
     entrada_id: {
       type: Sequelize.BIGINT,
       allowNull: false,
       primaryKey: true,
       references: {
-        model: 'diario_entradas',
-        key: 'id'
+        model: "diario",
+        key: "id"
       },
-      onUpdate: 'CASCADE',
-      onDelete: 'CASCADE'
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE"
     },
     etiqueta_id: {
       type: Sequelize.BIGINT,
       allowNull: false,
       primaryKey: true,
       references: {
-        model: 'diario_etiquetas',
-        key: 'id'
+        model: "etiquetas",
+        key: "id"
       },
-      onUpdate: 'CASCADE',
-      onDelete: 'CASCADE'
-    },
-    criado_em: {
-      type: Sequelize.DATE,
-      allowNull: false,
-      defaultValue: Sequelize.literal('CURRENT_TIMESTAMP')
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE"
     }
   });
 
-  await queryInterface.addIndex('diario_entradas', ['data_ocorrido', 'data_criacao'], {
-    name: 'idx_diario_entradas_data_ocorrido'
+  await queryInterface.addIndex("diario", ["data_ocorrido", "data_criacao"], {
+    name: "idx_diario_data_ocorrido"
   });
 
-  await queryInterface.addIndex('diario_entradas', ['data_criacao'], {
-    name: 'idx_diario_entradas_data_criacao'
+  await queryInterface.addIndex("diario", ["data_criacao"], {
+    name: "idx_diario_data_criacao"
   });
 
-  await queryInterface.addIndex('diario_etiquetas', ['nome'], {
-    name: 'idx_diario_etiquetas_nome'
+  await queryInterface.addIndex("etiquetas", ["nome"], {
+    name: "idx_etiquetas_nome"
   });
 
-  await queryInterface.addIndex('diario_entradas_etiquetas', ['etiqueta_id'], {
-    name: 'idx_diario_entradas_etiquetas_etiqueta'
+  await queryInterface.addIndex("etiquetas", ["tipo"], {
+    name: "idx_etiquetas_tipo"
+  });
+
+  await queryInterface.addIndex("diario_entradas_etiquetas", ["etiqueta_id"], {
+    name: "idx_diario_entradas_etiquetas_etiqueta"
   });
 }
 
 export async function down(queryInterface) {
-  await queryInterface.dropTable('diario_entradas_etiquetas');
-  await queryInterface.dropTable('diario_etiquetas');
-  await queryInterface.dropTable('diario_entradas');
+  await queryInterface.dropTable("diario_entradas_etiquetas");
+  await queryInterface.dropTable("etiquetas");
+  await queryInterface.dropTable("diario");
 }

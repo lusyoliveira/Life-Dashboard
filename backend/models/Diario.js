@@ -1,8 +1,9 @@
 import { DataTypes } from 'sequelize';
+import sequelize from '../config/db.js'; // Ajuste o caminho conforme seu arquivo de conexão Sequelize
 
-export function defineDiarioEntradaModel(sequelize) {
-  return sequelize.define(
-    'DiarioEntrada',
+export function defineDiarioModel(instance) {
+  return instance.define(
+    'Diario',
     {
       id: {
         type: DataTypes.BIGINT,
@@ -46,7 +47,7 @@ export function defineDiarioEntradaModel(sequelize) {
       }
     },
     {
-      tableName: 'diario_entradas',
+      tableName: 'diario',
       timestamps: true,
       createdAt: 'data_criacao',
       updatedAt: 'data_atualizacao',
@@ -54,3 +55,7 @@ export function defineDiarioEntradaModel(sequelize) {
     }
   );
 }
+
+const Diario = defineDiarioModel(sequelize);
+
+export default Diario;

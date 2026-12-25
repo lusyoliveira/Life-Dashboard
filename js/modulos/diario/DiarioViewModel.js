@@ -103,7 +103,8 @@ export class DiarioViewModel {
         }
 
         await this.obterEntradas();
-        return salvo && !salvo.error ? new DiarioEntrada(salvo) : null;
+        const registro = salvo?.registro || (salvo?.id ? salvo : null);
+        return registro ? new DiarioEntrada(registro) : null;
     }
 
     async removerEntrada(id) {
