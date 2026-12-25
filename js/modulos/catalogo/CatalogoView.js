@@ -19,7 +19,11 @@ export class CatalogoView {
         this.registrarEventosTabela();
         this.editarColecao();
         this.paginaAtualColecao = 1;
-        this.itensPorPaginaColecao = 4; // Ajuste este número para quantos cards 
+        this.itensPorPaginaColecao = 4; // Ajuste este número para quantos cards
+        this.resultadosBuscaTMDB = [];
+        this.termoBuscaTMDB = '';
+        this.paginaAtualBusca = 1;
+        this.itensPorPaginaBusca = 4;
     }
 
     registrarEventosTabela() {
@@ -99,8 +103,9 @@ export class CatalogoView {
         }
     };
 
-    async abrirModalEditarCatalogo(id) {
+    async abrirModalEditarCatalogo(id, { abaInicial = 'dados-tab' } = {}) {
         const titulo = await this.vm.obterTituloPorID(id);
+        if (!titulo) return;
 
         abrirModalAcao({
             titulo: "Editar título",
@@ -134,25 +139,31 @@ export class CatalogoView {
         await this.listarPlataforma("plataforma-adicionar");
         await this.listarStatus("status-adicionar");
 
+        const formatarInputDateTime = (valor) => {
+            if (!valor) return '';
+            const d = new Date(valor);
+            return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 16);
+        };
+
         // Preenchimento da Aba 1 (Dados Gerais)
         document.getElementById("id-adicionar").value = titulo.id;
-        document.getElementById('titulo-adicionar').value = titulo.Titulo;
-        document.getElementById('capa-adicionar').value = titulo.Capa;
-        document.getElementById('data-inicio').value = titulo.Inicio ? new Date(titulo.Inicio).toISOString().slice(0, 16) : '';
-        document.getElementById('data-fim').value = titulo.Fim ? new Date(titulo.Fim).toISOString().slice(0, 16) : '';
-        document.getElementById('tipo-adicionar').value = titulo.Tipo.id;
-        document.getElementById('status-adicionar').value = titulo.Status.id;
-        document.getElementById('plataforma-adicionar').value = titulo.Plataforma.id;
-        document.getElementById('episodios-adicionar').value = titulo.Episodios;
-        document.getElementById('assistidos-adicionar').value = titulo.Assistidos;
-        document.getElementById('temporada-adicionar').value = titulo.Temporadas;
-        document.getElementById('pontuacao-adicionar').value = titulo.Score;
-        document.getElementById('vezes-adicionar').value = titulo.Vezes;
+        document.getElementById('titulo-adicionar').value = titulo.Titulo || '';
+        document.getElementById('capa-adicionar').value = titulo.Capa || '';
+        document.getElementById('data-inicio').value = formatarInputDateTime(titulo.Inicio);
+        document.getElementById('data-fim').value = formatarInputDateTime(titulo.Fim);
+        if (titulo.Tipo?.id) document.getElementById('tipo-adicionar').value = titulo.Tipo.id;
+        if (titulo.Status?.id) document.getElementById('status-adicionar').value = titulo.Status.id;
+        if (titulo.Plataforma?.id) document.getElementById('plataforma-adicionar').value = titulo.Plataforma.id;
+        document.getElementById('episodios-adicionar').value = titulo.Episodios ?? 0;
+        document.getElementById('assistidos-adicionar').value = titulo.Assistidos ?? 0;
+        document.getElementById('temporada-adicionar').value = titulo.Temporadas ?? 0;
+        document.getElementById('pontuacao-adicionar').value = titulo.Score ?? 0;
+        document.getElementById('vezes-adicionar').value = titulo.Vezes ?? 0;
 
         // Preenchimento dos metadados ocultos de controle
         if (document.getElementById('id-tmdb-adicionar')) document.getElementById('id-tmdb-adicionar').value = titulo.IdTMDB || '';
         if (document.getElementById('original-name-adicionar')) document.getElementById('original-name-adicionar').value = titulo.Original_Name || '';
-        if (document.getElementById('first-air-date-adicionar')) document.getElementById('first-air-date-adicionar').textContent = utils.formatarDataBR(titulo.First_Air_Date) || '';
+        if (document.getElementById('first-air-date-adicionar')) document.getElementById('first-air-date-adicionar').textContent = utils.formatarDataBR(titulo.First_Air_Date) || 'N/A';
         if (document.getElementById('tmdb-lbl-vote')) document.getElementById('tmdb-lbl-vote').textContent = titulo.Vote_Average || 'N/A';
         if (document.getElementById('tmdb-lbl-pop')) document.getElementById('tmdb-lbl-pop').textContent = titulo.Popularity ? Number(titulo.Popularity).toFixed(1) : 'N/A';
         if (document.getElementById('tmdb-lbl-year')) document.getElementById('tmdb-lbl-year').textContent = titulo.Year || 'N/A';
@@ -160,21 +171,30 @@ export class CatalogoView {
 
         // Renderiza o pôster no preview gráfico
         const previewImg = document.getElementById('poster-path-adicionar');
-        previewImg.src = utils.renderMiniatura(titulo.Poster_Path);
+        if (previewImg) {
+            previewImg.src = utils.renderMiniatura(titulo.Poster_Path);
+        }
 
-
-        // Renderiza a segunda aba com as temporadas e episódios
+        // Renderiza a segunda aba com as temporadas e episódios já salvos no banco
         if (titulo.listaTemporadas && titulo.listaTemporadas.length > 0) {
             this.temporadaVM.renderizarAbaTemporadas(titulo.listaTemporadas);
         } else {
-            // Se não houver temporadas, limpa a aba de temporadas
-            const containerAlvo = document.getElementById("accordionTemporadas")
-            containerAlvo.innerHTML = '<p class="text-muted text-center my-3">Nenhuma temporada encontrada.</p>';
+            const containerAlvo = document.getElementById("accordionTemporadas");
+            if (containerAlvo) {
+                containerAlvo.innerHTML = '<p class="text-muted text-center my-3">Nenhuma temporada encontrada.</p>';
+            }
         }
+
+        if (abaInicial) {
+            const tabBtn = document.getElementById(abaInicial);
+            if (tabBtn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+            }
+        }
+
         const btnBuscarTMDB = document.getElementById("btn-buscar-tmdb-manual");
         
         if (btnBuscarTMDB) {
-            // Remove qualquer listener antigo para não duplicar cliques
             const novoBtn = btnBuscarTMDB.cloneNode(true);
             btnBuscarTMDB.parentNode.replaceChild(novoBtn, btnBuscarTMDB);
 
@@ -223,23 +243,16 @@ export class CatalogoView {
                 posterInput.value = item.poster || '';
             }
 
+            if (document.getElementById('temporada-adicionar') && item.total_temporadas !== null && item.total_temporadas !== undefined) {
+                document.getElementById('temporada-adicionar').value = item.total_temporadas;
+            }
+            if (document.getElementById('episodios-adicionar') && item.total_episodios !== null && item.total_episodios !== undefined) {
+                document.getElementById('episodios-adicionar').value = item.total_episodios;
+            }
+
             // Renderização na Segunda Aba (Aba de Temporadas e Episódios)
-            if (item.temporadas) {
-
-                const temporadasTratadas = await Promise.all(
-                    item.temporadas.map(async (temp) => {
-                        // Resolve a Promise guardada na propriedade episodios
-                        const resultadoEpisodios = await temp.episodios;
-
-                        return {
-                            ...temp,
-                            // Extrai o Array correto que está dentro de [[PromiseResult]] -> episodios
-                            listaEpisodios: resultadoEpisodios?.episodios || []
-                        };
-                    })
-                );
-
-                // 2. Passa os dados totalmente prontos e síncronos para a View
+            if (item.temporadas && item.temporadas.length > 0) {
+                const temporadasTratadas = await this.vm.normalizarTemporadasTMDB(item.temporadas);
                 this.temporadaVM.renderizarAbaTemporadas(temporadasTratadas);
             }
 
@@ -249,10 +262,11 @@ export class CatalogoView {
         }
     };
 
-    async salvarFormularioCatalogo(form) {
-        // Se o formulário veio da busca dinâmica, recuperamos os dados originais do TMDB salvos no dataset
+    async salvarFormularioCatalogo(form, { listaTemporadasOverride = null, dadosTMDBOverride = null } = {}) {
         let dadosTMDB = {};
-        if (form.dataset.payload) {
+        if (dadosTMDBOverride) {
+            dadosTMDB = dadosTMDBOverride;
+        } else if (form.dataset.payload) {
             try {
                 dadosTMDB = JSON.parse(form.dataset.payload);
             } catch (e) {
@@ -268,79 +282,86 @@ export class CatalogoView {
         const tipoId = form.querySelector('[id^="tipo-buscar"]')?.value || form.querySelector('#tipo-adicionar')?.value || '';
         const statusId = dadosTMDB.statusId || form.querySelector('#status-adicionar')?.value || '';
         const plataformaId = form.querySelector('[id^="plataforma-buscar"]')?.value || form.querySelector('#plataforma-adicionar')?.value || '';  
-        const episodios = dadosTMDB.episodios || form.querySelector('#episodios-adicionar')?.value || 0;
-        const assistidos = form.querySelector('[id^="assistidos-buscar"]')?.value || form.querySelector('#assistidos-adicionar')?.value || 0;
-        const temporada = dadosTMDB.temporada || form.querySelector('#temporada-adicionar')?.value || 0;
-        const pontuacao = form.querySelector('[id^="pontuacao-buscar"]')?.value || form.querySelector('#pontuacao-adicionar')?.value || 0;
+        const episodios = dadosTMDB.episodios ?? form.querySelector('#episodios-adicionar')?.value ?? 0;
+        const assistidos = form.querySelector('[id^="assistidos-buscar"]')?.value ?? form.querySelector('#assistidos-adicionar')?.value ?? 0;
+        const temporada = dadosTMDB.temporada ?? form.querySelector('#temporada-adicionar')?.value ?? 0;
+        const pontuacao = form.querySelector('[id^="pontuacao-buscar"]')?.value ?? form.querySelector('#pontuacao-adicionar')?.value ?? 0;
         const vezes = form.querySelector('#vezes-adicionar')?.value || 1;
         const idtmdb = dadosTMDB.idtmdb || form.querySelector('#id-tmdb-adicionar')?.value || '';
         const originalName = dadosTMDB.originalName || descricao;
-        const overview = dadosTMDB.overview || form.querySelector('#overview-adicionar')?.value || '';
+        const overview = dadosTMDB.overview ?? form.querySelector('#overview-adicionar')?.value ?? '';
         const posterPath = capa;
-        const popularity = dadosTMDB.popularity || form.querySelector('#tmdb-lbl-pop')?.textContent || '0';
-        const firstAirDate = dadosTMDB.firstAirDate || form.querySelector('#first-air-date-adicionar')?.textContent || '';
-        const year = dadosTMDB.year || form.querySelector('#tmdb-lbl-year')?.textContent || '';
-        const voteAverage = dadosTMDB.scoreTMDB || form.querySelector('#tmdb-lbl-vote')?.textContent || '0';
-        const elementosTemporadas = form.querySelectorAll('#accordionTemporadas .item-temporada');
-        const listaTemporadas = [];
+        const popularity = dadosTMDB.popularity ?? form.querySelector('#tmdb-lbl-pop')?.textContent ?? '0';
+        const firstAirDate = dadosTMDB.firstAirDate ?? form.querySelector('#first-air-date-adicionar')?.textContent ?? '';
+        const year = dadosTMDB.year ?? form.querySelector('#tmdb-lbl-year')?.textContent ?? '';
+        const voteAverage = dadosTMDB.scoreTMDB ?? form.querySelector('#tmdb-lbl-vote')?.textContent ?? '0';
 
-        elementosTemporadas.forEach(elTemp => {
-            // Lê as propriedades da temporada a partir dos datasets do elemento no HTML
-            const id = elTemp.dataset.id || null;
-            const tituloId = idInput || null;
-            const idTMDBTemporada = elTemp.dataset.temporadaidtmdb || null;
-            const numeroTemporada = Number(elTemp.dataset.temporada || null);
-            const nomeTemporada = elTemp.querySelector('.titulo-temporada')?.textContent || `Temporada ${numeroTemporada}`;
-            const sinopseTemporada = elTemp.querySelector('.sinopse-temporada')?.textContent || null;
-            const estreiaTemporada = elTemp.querySelector('.estreia-temporada')?.textContent || null;
-            const posterTemporada = elTemp.querySelector('.poster-temporada')?.src || '';
-            const votosTemporada = Number(elTemp.querySelector('.nota-temporada')?.textContent.replace('Nota TMDB: ', '') || null);
+        let listaTemporadas = [];
+        if (Array.isArray(listaTemporadasOverride)) {
+            listaTemporadas = listaTemporadasOverride;
+        } else {
+            const elementosTemporadas = form.querySelectorAll('#accordionTemporadas .item-temporada');
+            elementosTemporadas.forEach(elTemp => {
+                const id = elTemp.dataset.id || null;
+                const tituloId = idInput || null;
+                const idTMDBTemporada = elTemp.dataset.temporadaidtmdb || null;
+                const numeroTemporada = Number(elTemp.dataset.temporada) || 0;
+                const nomeTemporada = elTemp.querySelector('.titulo-temporada')?.textContent || `Temporada ${numeroTemporada}`;
+                const sinopseTemporada = elTemp.querySelector('.sinopse-temporada')?.textContent || '';
+                const estreiaBruta = elTemp.dataset.estreia || (elTemp.querySelector('.estreia-temporada')?.textContent || '').replace(/^Estreia:\s*/i, '').trim();
+                const estreiaTemporada = (estreiaBruta && estreiaBruta !== 'N/A') ? utils.formatarParaISO(estreiaBruta) : null;
+                const posterTemporada = elTemp.querySelector('.poster-temporada')?.getAttribute('src') || '';
+                const votosTempNum = Number(elTemp.dataset.votos ?? elTemp.querySelector('.nota-temporada')?.textContent.replace('Nota TMDB: ', ''));
+                const votosTemporada = Number.isFinite(votosTempNum) ? votosTempNum : 0;
 
-            // Busca os episódios no container da temporada atual
-            const epsElements = elTemp.querySelectorAll('.item-episodio');
-            const listaEpisodios = [];
+                const epsElements = elTemp.querySelectorAll('.item-episodio');
+                const listaEpisodios = [];
 
-            epsElements.forEach(elEp => {
-                const idEp = elEp.dataset.id || null;
-                const temporadaId = id || null;
-                const idTMDBEp = elEp.dataset.epidtmdb || null;
-                const numeroEpisodio = Number(elEp.dataset.epnumero || null);
-                const assistidoInput = elEp.querySelector('input.chk-episodio-assistido');
-                const assistido = assistidoInput ? assistidoInput.checked : false;
-                const tituloEpisodio = elEp.querySelector('.titulo-episodio')?.textContent || `Episódio ${numeroEpisodio}`;
-                const sinopseEp = elEp.querySelector('.sinopse-episodio')?.textContent || '';
-                const duracaoEp = Number(elEp.querySelector('.duracao-episodio')?.textContent || null);
-                const estreiaEp = elEp.querySelector('.exibicao-episodio')?.textContent || null;
-                const votosEp = Number(elEp.querySelector('.votos-episodio')?.textContent.replace('Votos: ', '') || null);
+                epsElements.forEach(elEp => {
+                    const idEp = elEp.dataset.id || null;
+                    const temporadaId = id || null;
+                    const idTMDBEp = elEp.dataset.epidtmdb || null;
+                    const numeroEpisodio = Number(elEp.dataset.epnumero) || 0;
+                    const assistidoInput = elEp.querySelector('input.chk-episodio-assistido');
+                    const assistido = assistidoInput ? assistidoInput.checked : false;
+                    const tituloEpisodio = elEp.querySelector('.titulo-episodio')?.textContent || `Episódio ${numeroEpisodio}`;
+                    const sinopseEp = elEp.querySelector('.sinopse-episodio')?.textContent || '';
+                    const duracaoNum = Number(elEp.dataset.duracao ?? (elEp.querySelector('.duracao-episodio')?.textContent || '').replace(/\D+/g, ''));
+                    const duracaoEp = Number.isFinite(duracaoNum) ? duracaoNum : 0;
+                    const estreiaEpBruta = elEp.dataset.estreia || (elEp.querySelector('.exibicao-episodio')?.textContent || '').trim();
+                    const estreiaEp = (estreiaEpBruta && estreiaEpBruta !== 'N/A') ? utils.formatarParaISO(estreiaEpBruta) : null;
+                    const votosEpNum = Number(elEp.dataset.votos ?? elEp.querySelector('.votos-episodio')?.textContent);
+                    const votosEp = Number.isFinite(votosEpNum) ? votosEpNum : 0;
 
-                listaEpisodios.push({
-                    id: idEp,
-                    temporadaId: temporadaId,
-                    id_tmdb_episodio: idTMDBEp,
-                    numero_episodio: numeroEpisodio,
-                    assistido: assistido,
-                    titulo_episodio: tituloEpisodio,
-                    sinopse: sinopseEp,
-                    duracao: duracaoEp,
-                    estreia: estreiaEp,
-                    votos: votosEp
+                    listaEpisodios.push({
+                        id: idEp,
+                        temporadaId: temporadaId,
+                        id_tmdb_episodio: idTMDBEp,
+                        numero_episodio: numeroEpisodio,
+                        assistido: assistido,
+                        titulo_episodio: tituloEpisodio,
+                        sinopse: sinopseEp,
+                        duracao: duracaoEp,
+                        estreia: estreiaEp,
+                        votos: votosEp
+                    });
+                });
+
+                listaTemporadas.push({
+                    id: id,
+                    tituloId: tituloId,
+                    id_tmdb_temporada: idTMDBTemporada,
+                    numero_temporada: numeroTemporada,
+                    nome_temporada: nomeTemporada,
+                    sinopse: sinopseTemporada,
+                    estreia: estreiaTemporada,
+                    poster: posterTemporada,
+                    votos: votosTemporada,
+                    quantidade_episodios: listaEpisodios.length,
+                    listaEpisodios: listaEpisodios
                 });
             });
-
-            listaTemporadas.push({
-                id: id,
-                tituloId: tituloId,
-                id_tmdb_temporada: idTMDBTemporada,
-                numero_temporada: numeroTemporada,
-                nome_temporada: nomeTemporada,
-                sinopse: sinopseTemporada,
-                estreia: estreiaTemporada,
-                poster: posterTemporada,
-                votos: votosTemporada,
-                quantidade_episodios: listaEpisodios.length,
-                listaEpisodios: listaEpisodios
-            });
-        });
+        }
 
         let adicaoOriginal = new Date();
         if (idInput) {
@@ -357,25 +378,25 @@ export class CatalogoView {
             tipoId,
             statusId,
             plataformaId,
-            utils.formatarParaISO(dataInicio),
+            dataInicio ? utils.formatarParaISO(dataInicio) : null,
             dataFim ? utils.formatarParaISO(dataFim) : null,
-            Number(episodios),
-            Number(assistidos),
-            Number(temporada),
-            Number(pontuacao),
-            Number(vezes),
+            Number(episodios) || 0,
+            Number(assistidos) || 0,
+            Number(temporada) || 0,
+            Number(pontuacao) || 0,
+            Number(vezes) || 1,
             adicaoOriginal,
             idtmdb,
             originalName,
             overview,
             posterPath,
             popularity,
-            utils.formatarParaISO(firstAirDate),
+            (firstAirDate && firstAirDate !== 'N/A') ? utils.formatarParaISO(firstAirDate) : null,
             year,
             voteAverage,
             listaTemporadas
         );
-        await this.vm.salvarTitulo(titulo);
+        return await this.vm.salvarTitulo(titulo);
     };
 
     // Método para listar a coleção de títulos e renderizar em cards
@@ -624,15 +645,6 @@ export class CatalogoView {
             const notaTMDB = item.Vote_Average ? item.Vote_Average : 'N/A';
             const progresso = item.Progresso ? item.Progresso : 0;
                        
-            //let fonteImagem
-            
-            // if (dadosConfig.salvarImagemCatalogo) {
-            //     // Tratamento de imagem unificado (URL ou Base64)
-            //     fonteImagem = utils.renderMiniatura(item.Poster_Path);
-            // } else {
-            //     fonteImagem = `http://localhost:3000/${item.Poster_Path};`
-            // }
-
             // Tratamento de imagem unificado (URL ou Base64)
             let fonteImagem = utils.renderMiniatura(item.Poster_Path);
 
@@ -663,7 +675,7 @@ export class CatalogoView {
                 '</div>';
 
             const coluna = document.createElement('div');
-            coluna.className = 'col-md-3 col-sm-6 mb-4';
+            coluna.className = 'col-md-2 col-sm-6 mb-4';
 
             coluna.appendChild(card);
             divRow.appendChild(coluna);
@@ -1253,6 +1265,7 @@ export class CatalogoView {
     async listarStatus(elementoId) {
         const statusVM = new StatusViewModel();
         const status = await statusVM.obterStatus('Catalogo')
+        if (!document.getElementById(elementoId)) return;
 
         utils.popularSelect(status, elementoId)
     };
@@ -1269,6 +1282,7 @@ export class CatalogoView {
         const tipos = await tiposVM.obterTipos('Catalogo');
 
         const idOuElemento = typeof elementoAlvo === 'string' ? elementoAlvo : elementoAlvo.id;
+        if (!document.getElementById(idOuElemento)) return;
         utils.popularSelect(tipos, idOuElemento);
     };
 
@@ -1284,6 +1298,7 @@ export class CatalogoView {
         const plataforma = await plataformaVM.obterPlataforma('Catalogo');
 
         const idOuElemento = typeof elementoAlvo === 'string' ? elementoAlvo : elementoAlvo.id;
+        if (!document.getElementById(idOuElemento)) return;
         utils.popularSelect(plataforma, idOuElemento);
     };
 
@@ -1295,95 +1310,250 @@ export class CatalogoView {
             return;
         }
 
-        elementoDestino.innerHTML = '<p class="text-center text-muted my-3">Buscando no catálogo do TMDB...</p>';
+        elementoDestino.innerHTML = '<p class="text-center text-body-secondary my-3"><span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Buscando no catálogo do TMDB...</p>';
 
         try {
             const items = await this.vm.obterDadosTMDB(termobusca, elementoId);
-            elementoDestino.innerHTML = '';
 
             if (!items || items.length === 0) {
-                elementoDestino.innerHTML = '<p class="text-center text-muted my-3">Nenhuma mídia encontrada no TMDB.</p>';
+                this.resultadosBuscaTMDB = [];
+                this.termoBuscaTMDB = termobusca;
+                this.paginaAtualBusca = 1;
+                elementoDestino.innerHTML = '<p class="text-center text-body-secondary my-3">Nenhuma mídia encontrada no TMDB.</p>';
                 return;
             }
 
-            const divLinha = document.createElement('div');
-            divLinha.className = 'row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4';
-
-            items.forEach(item => {
-                const divColuna = document.createElement('div');
-                divColuna.className = 'col';
-
-                const elementoCard = document.createElement('div');
-                elementoCard.className = 'card h-100 shadow-sm';
-
-                const capa = item.image ? item.image : "https://via.placeholder.com/300x450?text=Sem+Capa";
-                const tituloLimpo = (item.title || '').replace(/"/g, '&quot;').replace(/'/g, "\\'");
-
-                elementoCard.innerHTML = `
-                <img class="card-img-top" src="${capa}" alt="${tituloLimpo}" style="height: 320px; object-fit: cover;">
-                <div class="card-body d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="d-flex justify-content-between align-items-end mb-2">
-                            <span class="badge bg-secondary text-capitalize">${item.type || 'Mídia'}</span>
-                            <strong class="text-warning">⭐ ${item.score || 'N/A'}</strong>
-                        </div>
-                        <h5 class="card-title text-truncate" id="titulo-buscar-${item.id_tmdb}">${item.title}</h5>
-                        <p class="card-text small text-muted text-truncate-3">${item.synopsis || 'Sem sinopse disponível.'}</p>
-                    </div>
-                    
-                    <!-- Container único para interações deste card -->
-                    <div class="action-container mt-3"></div>
-                </div>
-            `;
-
-                const containerAcao = elementoCard.querySelector('.action-container');
-
-                // Select de Status
-                const selectStatus = document.createElement('select');
-                selectStatus.id = `status-buscar-${item.id_tmdb}`;
-                selectStatus.className = 'form-select form-select-sm mb-2';
-                selectStatus.required = true;
-
-                // Popular select de status
-                this.listarStatus(selectStatus.id);
-
-                // Escutador de alteração do status
-                selectStatus.addEventListener('change', (e) => {
-                    const statusSelecionado = e.target.value;
-
-                    const payload = {
-                        item,
-                        statusId: statusSelecionado,
-                        idtmdb: item.id_tmdb,
-                        titulo: item.title,
-                        originalName: item.originalName || item.title,
-                        overview: item.synopsis || item.overview || '',
-                        posterPath: item.image || item.posterPath || '',
-                        popularity: item.popularity,
-                        firstAirDate: item.firstAirDate || item.releaseDate || '',
-                        year: item.year,
-                        scoreTMDB: item.score || 'N/A',
-                        episodios: item.episodes || 1,
-                        temporada: item.season || 0
-                    };
-
-                    this.alternarFormulario(statusSelecionado, containerAcao, payload, item.id_tmdb);
-                });
-
-                containerAcao.appendChild(selectStatus);
-                divColuna.appendChild(elementoCard);
-                divLinha.appendChild(divColuna);
-            });
-
-            elementoDestino.appendChild(divLinha);
-
+            this.resultadosBuscaTMDB = items;
+            this.termoBuscaTMDB = termobusca;
+            this.paginaAtualBusca = 1;
+            this.renderizarPaginaBusca(elementoId);
         } catch (error) {
             elementoDestino.innerHTML = '<p class="text-center text-danger my-3">Erro na conexão com o servidor.</p>';
             console.error(error);
         }
     }
 
-    //adicionar rápido
+    renderizarPaginaBusca(elementoId) {
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
+
+        const items = this.resultadosBuscaTMDB || [];
+        elementoDestino.innerHTML = '';
+
+        if (items.length === 0) return;
+
+        const totalPaginas = Math.max(1, Math.ceil(items.length / this.itensPorPaginaBusca));
+        this.paginaAtualBusca = Math.min(Math.max(1, this.paginaAtualBusca), totalPaginas);
+
+        const inicio = (this.paginaAtualBusca - 1) * this.itensPorPaginaBusca;
+        const paginaItems = items.slice(inicio, inicio + this.itensPorPaginaBusca);
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'catalogo-busca-wrapper';
+
+        // Cabeçalho compacto com contagem, setas do carrossel e botão fechar
+        const header = document.createElement('div');
+        header.className = 'catalogo-busca-header';
+
+        const infoResultados = document.createElement('div');
+        infoResultados.className = 'small text-body-secondary';
+        infoResultados.textContent = `${items.length} resultado${items.length === 1 ? '' : 's'} para "${this.termoBuscaTMDB}"`;
+
+        const controles = document.createElement('div');
+        controles.className = 'd-flex align-items-center gap-2';
+
+        if (totalPaginas > 1) {
+            const btnAnterior = document.createElement('button');
+            btnAnterior.type = 'button';
+            btnAnterior.className = 'btn btn-sm btn-outline-secondary px-2 py-1';
+            btnAnterior.disabled = this.paginaAtualBusca === 1;
+            btnAnterior.setAttribute('aria-label', 'Resultados anteriores');
+            btnAnterior.innerHTML = '<i class="bi bi-chevron-left"></i>';
+            btnAnterior.addEventListener('click', () => {
+                if (this.paginaAtualBusca > 1) {
+                    this.paginaAtualBusca--;
+                    this.renderizarPaginaBusca(elementoId);
+                }
+            });
+
+            const indicadorPagina = document.createElement('span');
+            indicadorPagina.className = 'small text-body-secondary tabular-nums px-1';
+            indicadorPagina.textContent = `${this.paginaAtualBusca} / ${totalPaginas}`;
+
+            const btnProximo = document.createElement('button');
+            btnProximo.type = 'button';
+            btnProximo.className = 'btn btn-sm btn-outline-secondary px-2 py-1';
+            btnProximo.disabled = this.paginaAtualBusca === totalPaginas;
+            btnProximo.setAttribute('aria-label', 'Próximos resultados');
+            btnProximo.innerHTML = '<i class="bi bi-chevron-right"></i>';
+            btnProximo.addEventListener('click', () => {
+                if (this.paginaAtualBusca < totalPaginas) {
+                    this.paginaAtualBusca++;
+                    this.renderizarPaginaBusca(elementoId);
+                }
+            });
+
+            controles.appendChild(btnAnterior);
+            controles.appendChild(indicadorPagina);
+            controles.appendChild(btnProximo);
+        }
+
+        const btnFechar = document.createElement('button');
+        btnFechar.type = 'button';
+        btnFechar.className = 'btn btn-sm btn-outline-secondary px-2 py-1';
+        btnFechar.title = 'Fechar resultados da busca';
+        btnFechar.setAttribute('aria-label', 'Fechar resultados da busca');
+        btnFechar.innerHTML = '<i class="bi bi-x-lg"></i>';
+        btnFechar.addEventListener('click', () => {
+            this.resultadosBuscaTMDB = [];
+            this.termoBuscaTMDB = '';
+            this.paginaAtualBusca = 1;
+            elementoDestino.innerHTML = '';
+        });
+        controles.appendChild(btnFechar);
+
+        header.appendChild(infoResultados);
+        header.appendChild(controles);
+        wrapper.appendChild(header);
+
+        // Grade compacta de 4 cards (carrossel)
+        const grid = document.createElement('div');
+        grid.className = 'catalogo-busca-grid';
+
+        paginaItems.forEach(item => {
+            const mediaType = item.media_type === 'movie' ? 'movie' : 'tv';
+            const tipoLabel = item.type || (mediaType === 'movie' ? 'Filme' : 'Série');
+
+            const card = document.createElement('div');
+            card.className = 'catalogo-busca-card';
+
+            const posterWrap = document.createElement('div');
+            posterWrap.className = 'catalogo-busca-poster-wrap';
+
+            if (item.image) {
+                const img = document.createElement('img');
+                img.className = 'catalogo-busca-poster';
+                img.src = item.image;
+                img.alt = item.title || 'Capa';
+                img.loading = 'lazy';
+                posterWrap.appendChild(img);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'd-flex flex-column align-items-center justify-content-center h-100 text-body-secondary small gap-1';
+                placeholder.innerHTML = '<i class="bi bi-film fs-2"></i><span>Sem capa</span>';
+                posterWrap.appendChild(placeholder);
+            }
+
+            const badgeTipo = document.createElement('span');
+            badgeTipo.className = 'position-absolute top-0 start-0 badge bg-dark m-2';
+            badgeTipo.textContent = tipoLabel;
+
+            const badgeNota = document.createElement('span');
+            badgeNota.className = 'position-absolute bottom-0 end-0 badge bg-warning text-dark m-2 tabular-nums';
+            badgeNota.textContent = item.score && item.score !== 'N/A' ? `★ ${item.score}` : '★ N/A';
+
+            posterWrap.appendChild(badgeTipo);
+            posterWrap.appendChild(badgeNota);
+
+            const body = document.createElement('div');
+            body.className = 'p-2 d-flex flex-column gap-2';
+
+            const topoTexto = document.createElement('div');
+            const tituloEl = document.createElement('h6');
+            tituloEl.className = 'mb-0 text-truncate';
+            tituloEl.id = `titulo-buscar-${item.id_tmdb}`;
+            tituloEl.title = item.title || '';
+            tituloEl.textContent = item.title || 'Sem título';
+
+            const anoEl = document.createElement('div');
+            anoEl.className = 'small text-body-secondary tabular-nums';
+            anoEl.textContent = item.year && item.year !== 'N/A' ? `${item.year}` : 'Ano N/A';
+
+            const sinopseEl = document.createElement('p');
+            sinopseEl.className = 'small text-body-secondary mb-0 mt-1 catalogo-busca-sinopse';
+            sinopseEl.textContent = item.synopsis || 'Sem sinopse disponível.';
+
+            topoTexto.appendChild(tituloEl);
+            topoTexto.appendChild(anoEl);
+            topoTexto.appendChild(sinopseEl);
+
+            const containerAcao = document.createElement('div');
+            containerAcao.className = 'action-container';
+
+            const selectStatus = document.createElement('select');
+            selectStatus.id = `status-buscar-${item.id_tmdb}`;
+            selectStatus.className = 'form-select form-select-sm';
+            selectStatus.required = true;
+            containerAcao.appendChild(selectStatus);
+
+            body.appendChild(topoTexto);
+            body.appendChild(containerAcao);
+            card.appendChild(posterWrap);
+            card.appendChild(body);
+            grid.appendChild(card);
+
+            // Popular select de status com opção vazia inicial para permitir escolher qualquer status
+            this.listarStatus(selectStatus.id).then(() => {
+                if (!selectStatus.isConnected) return;
+                const optPlaceholder = new Option('Adicionar como...', '');
+                optPlaceholder.selected = true;
+                selectStatus.add(optPlaceholder, 0);
+            });
+
+            selectStatus.addEventListener('change', (e) => {
+                const statusSelecionado = e.target.value;
+
+                const payload = {
+                    item,
+                    mediaType,
+                    statusId: statusSelecionado,
+                    idtmdb: item.id_tmdb,
+                    titulo: item.title,
+                    originalName: item.originalTitle || item.title,
+                    overview: item.synopsis || '',
+                    posterPath: item.image || '',
+                    popularity: item.popularity,
+                    firstAirDate: item.releaseDate || '',
+                    year: item.year,
+                    scoreTMDB: item.score || 'N/A',
+                    episodios: mediaType === 'movie' ? 1 : 0,
+                    temporada: 0
+                };
+
+                this.alternarFormulario(statusSelecionado, containerAcao, payload, item.id_tmdb);
+            });
+        });
+
+        wrapper.appendChild(grid);
+
+        // Indicadores de página (bolinhas) na base do carrossel
+        if (totalPaginas > 1) {
+            const rodape = document.createElement('div');
+            rodape.className = 'd-flex justify-content-center mt-3';
+
+            const dots = document.createElement('div');
+            dots.className = 'catalogo-busca-dots';
+
+            for (let i = 1; i <= totalPaginas; i++) {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = i === this.paginaAtualBusca ? 'catalogo-busca-dot ativo' : 'catalogo-busca-dot';
+                dot.setAttribute('aria-label', `Ir para página ${i}`);
+                dot.addEventListener('click', () => {
+                    this.paginaAtualBusca = i;
+                    this.renderizarPaginaBusca(elementoId);
+                });
+                dots.appendChild(dot);
+            }
+
+            rodape.appendChild(dots);
+            wrapper.appendChild(rodape);
+        }
+
+        elementoDestino.appendChild(wrapper);
+    }
+
+    // Formulário rápido de adição com busca automática de temporadas/episódios e redirecionamento para edição
     alternarFormulario(val, containerAlvo, payload, mediaId) {
         const formAntigo = containerAlvo.querySelector('.form-tracker-dinamico');
         if (formAntigo) formAntigo.remove();
@@ -1391,8 +1561,6 @@ export class CatalogoView {
 
         const formDinamico = document.createElement('form');
         formDinamico.className = 'form-tracker-dinamico mt-2 border-top pt-2';
-
-        // Armazena o payload completo diretamente no dataset do formulário para resgatarmos depois com 100% de precisão
         formDinamico.dataset.payload = JSON.stringify(payload);
 
         formDinamico.innerHTML = `
@@ -1409,26 +1577,27 @@ export class CatalogoView {
                 <div class="col-6">
                     <label for="pontuacao-buscar-${mediaId}" class="form-label small fw-bold mb-1">Minha Nota</label>
                     <select id="pontuacao-buscar-${mediaId}" class="form-select form-select-sm">
-                        <option value="10">⭐ (10) Obra-Prima</option>
-                        <option value="9">⭐ (9) Excelente</option>
-                        <option value="8">⭐ (8) Muito Bom</option>
-                        <option value="7">⭐ (7) Bom</option>
-                        <option value="6">⭐ (6) OK</option>
-                        <option value="5">⭐ (5) Mediano</option>
-                        <option value="4">⭐ (4) Ruim</option>
-                        <option value="3">⭐ (3) Muito Ruim</option>
-                        <option value="2">⭐ (2) Horrível</option>
-                        <option value="1">⭐ (1) Tragédia</option>
+                        <option value="0">Sem nota</option>
+                        <option value="10">★ (10) Obra-Prima</option>
+                        <option value="9">★ (9) Excelente</option>
+                        <option value="8">★ (8) Muito Bom</option>
+                        <option value="7">★ (7) Bom</option>
+                        <option value="6">★ (6) OK</option>
+                        <option value="5">★ (5) Mediano</option>
+                        <option value="4">★ (4) Ruim</option>
+                        <option value="3">★ (3) Muito Ruim</option>
+                        <option value="2">★ (2) Horrível</option>
+                        <option value="1">★ (1) Tragédia</option>
                     </select>
                 </div>
             </div>
 
-            <div class="mb-2">                
+            <div class="mb-2">
                 <label for="assistidos-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Episódios Assistidos</label>
                 <input type="number" id="assistidos-buscar-${mediaId}" class="form-control form-control-sm" value="0" min="0" required>
             </div>
 
-            <div class="row g-2 mb-3">
+            <div class="row g-2 mb-2">
                 <div class="col-6">
                     <label for="data-inicio-buscar-${mediaId}" class="form-label small mb-1 fw-bold">Início</label>
                     <input type="date" id="data-inicio-buscar-${mediaId}" class="form-control form-control-sm">
@@ -1439,6 +1608,7 @@ export class CatalogoView {
                 </div>
             </div>
 
+            <div class="erro-salvar-dinamico text-danger small mb-2 d-none"></div>
             <button type="submit" class="btn btn-success btn-sm w-100 btn-salvar-dinamico">Salvar</button>
         `;
 
@@ -1447,20 +1617,106 @@ export class CatalogoView {
         const selectTipo = formDinamico.querySelector(`#tipo-buscar-${mediaId}`);
         const selectPlataforma = formDinamico.querySelector(`#plataforma-buscar-${mediaId}`);
 
-        if (selectTipo) this.listarTipos(selectTipo);
+        if (selectTipo) {
+            this.listarTipos(selectTipo).then(() => {
+                if (!selectTipo.isConnected) return;
+                const opcaoAlvo = Array.from(selectTipo.options).find((opt) => {
+                    const txt = opt.textContent.trim().toLowerCase();
+                    if (payload.mediaType === 'movie') return txt === 'filme';
+                    return txt === 'série' || txt === 'serie';
+                });
+                if (opcaoAlvo) selectTipo.value = opcaoAlvo.value;
+            });
+        }
         if (selectPlataforma) this.listarPlataforma(selectPlataforma);
 
         formDinamico.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await this.salvarFormularioCatalogo(formDinamico);
-            formDinamico.remove();
+            const btnSalvar = formDinamico.querySelector('.btn-salvar-dinamico');
+            const erroEl = formDinamico.querySelector('.erro-salvar-dinamico');
+            const mediaTypeAlvo = payload.mediaType === 'movie' ? 'movie' : 'tv';
+            const isSerie = mediaTypeAlvo === 'tv';
 
-            const possuiGridCards = document.getElementById("saved-grid");
-            if (possuiGridCards) await this.listarColecao();
+            if (erroEl) {
+                erroEl.classList.add('d-none');
+                erroEl.textContent = '';
+            }
+            if (btnSalvar) {
+                btnSalvar.disabled = true;
+                btnSalvar.innerHTML = isSerie
+                    ? '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Buscando temporadas...'
+                    : '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Salvando...';
+            }
 
-            formDinamico.innerHTML = ''
+            try {
+                // Busca detalhes completos no TMDB; para séries já traz temporadas e episódios
+                const detalhes = await this.vm.obterDadosTMDBPorId(
+                    payload.idtmdb,
+                    mediaTypeAlvo,
+                    isSerie
+                );
+
+                let listaTemporadas = [];
+                if (isSerie && Array.isArray(detalhes?.temporadas) && detalhes.temporadas.length > 0) {
+                    listaTemporadas = await this.vm.normalizarTemporadasTMDB(detalhes.temporadas);
+                }
+
+                const totalEpisodiosTemporadas = listaTemporadas.reduce(
+                    (acc, temp) => acc + (temp.listaEpisodios?.length || 0),
+                    0
+                );
+
+                const dadosCompletos = {
+                    ...payload,
+                    titulo: detalhes?.titulo || payload.titulo,
+                    originalName: detalhes?.nome_original || payload.originalName,
+                    overview: detalhes?.sinopse || payload.overview,
+                    posterPath: detalhes?.poster || payload.posterPath,
+                    popularity: detalhes?.popularidade ?? payload.popularity,
+                    firstAirDate: (detalhes?.exibicao && detalhes.exibicao !== 'N/A')
+                        ? detalhes.exibicao
+                        : payload.firstAirDate,
+                    year: (detalhes?.ano && detalhes.ano !== 'N/A') ? detalhes.ano : payload.year,
+                    scoreTMDB: detalhes?.media_votos ?? payload.scoreTMDB,
+                    temporada: isSerie
+                        ? (detalhes?.total_temporadas || listaTemporadas.length || 0)
+                        : 0,
+                    episodios: isSerie
+                        ? (detalhes?.total_episodios || totalEpisodiosTemporadas || 0)
+                        : (detalhes?.total_episodios || 1)
+                };
+
+                const registroSalvo = await this.salvarFormularioCatalogo(formDinamico, {
+                    listaTemporadasOverride: listaTemporadas,
+                    dadosTMDBOverride: dadosCompletos
+                });
+
+                const selectStatus = containerAlvo.querySelector(`#status-buscar-${mediaId}`);
+                if (selectStatus) selectStatus.value = '';
+                formDinamico.remove();
+
+                const possuiGridCards = document.getElementById("saved-grid");
+                if (possuiGridCards) await this.listarColecao();
+
+                // Redireciona para o modal de edição (direto na aba Episódios para séries)
+                const novoId = registroSalvo?.id ?? registroSalvo?.registro?.id ?? registroSalvo?.dados?.id;
+                if (novoId !== null && novoId !== undefined && novoId !== '') {
+                    await this.abrirModalEditarCatalogo(novoId, {
+                        abaInicial: isSerie ? 'tmdb-tab' : 'dados-tab'
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao adicionar título do TMDB:', error);
+                if (erroEl) {
+                    erroEl.textContent = `Não foi possível salvar: ${error?.message || 'erro inesperado'}`;
+                    erroEl.classList.remove('d-none');
+                }
+                if (btnSalvar) {
+                    btnSalvar.disabled = false;
+                    btnSalvar.textContent = 'Salvar';
+                }
+            }
         });
-
     };
 
     //Captura o clique em qualquer lugar do card e abre a modal de edição

@@ -1,87 +1,105 @@
-<form class="row gy-2 gx-3 align-items-center" id="formTransacao" title="Adicionar transacao">    
-    <div class="row d-flex justify-content-around mb-2">
-        <div class="col-2 align-content-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="" id="receita-adicionar">
-                <label class="form-check-label" for="receita-adicionar">
-                    Receita
-                </label>
-            </div>
-        </div>    
-        <div class="col-2 align-content-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="" id="despesa-adicionar">
-                <label class="form-check-label" for="despesa-adicionar">
-                    Despesa
-                </label>
-            </div>
-        </div>    
-        <div class="col-2 align-content-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="" id="transaferencia-adicionar">
-                <label class="form-check-label" for="transaferencia-adicionar">
-                    Transaferência
-                </label>
-            </div>
-        </div>         
+<form class="row g-3" id="formTransacao" title="Salvar transação">
+  <input type="hidden" id="id-adicionar" />
+
+  <div class="col-12">
+    <div id="form-transacao-erro" class="alert alert-danger py-2 small d-none mb-0" role="alert"></div>
+  </div>
+
+  <!-- Tipo da transação (mutuamente exclusivo) -->
+  <div class="col-12">
+    <label class="form-label small text-body-secondary mb-1">Tipo</label>
+    <div class="btn-group w-100" role="group" aria-label="Tipo de transação">
+      <input type="radio" class="btn-check" name="tipo-transacao" id="receita-adicionar" value="R" autocomplete="off">
+      <label class="btn btn-outline-success" for="receita-adicionar">
+        <i class="bi bi-arrow-down-left me-1"></i> Receita
+      </label>
+
+      <input type="radio" class="btn-check" name="tipo-transacao" id="despesa-adicionar" value="D" autocomplete="off" checked>
+      <label class="btn btn-outline-danger" for="despesa-adicionar">
+        <i class="bi bi-arrow-up-right me-1"></i> Despesa
+      </label>
+
+      <input type="radio" class="btn-check" name="tipo-transacao" id="transferencia-adicionar" value="T" autocomplete="off">
+      <label class="btn btn-outline-info" for="transferencia-adicionar">
+        <i class="bi bi-arrow-left-right me-1"></i> Transferência
+      </label>
     </div>
-    <div class="row d-flex justify-content-around mb-2 border-top border-bottom py-2">
-        <div class="col-3 align-content-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="" id="recorrente-adicionar">
-                <label class="form-check-label" for="recorrente-adicionar">
-                    Recorrência
-                </label>
-            </div>
-        </div>
-        <div class="col-3 align-content-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" value="" id="parcelamento-adicionar">
-                <label class="form-check-label" for="parcelamento-adicionar">
-                    Parcelamento
-                </label>
-            </div>
-        </div>
+  </div>
+
+  <!-- Dados principais -->
+  <div class="col-md-4">
+    <label for="data-adicionar" class="form-label">Data</label>
+    <input type="date" class="form-control tabular-nums" id="data-adicionar" required>
+  </div>
+
+  <div class="col-md-8">
+    <label for="descricao-adicionar" class="form-label">Descrição</label>
+    <input type="text" class="form-control" id="descricao-adicionar" placeholder="Ex: Supermercado, Salário..." required>
+  </div>
+
+  <div class="col-md-4">
+    <label for="valor-adicionar" class="form-label">Valor (R$)</label>
+    <div class="input-group">
+      <span class="input-group-text">R$</span>
+      <input type="text" inputmode="decimal" class="form-control tabular-nums" id="valor-adicionar" placeholder="0,00" required>
     </div>
-    <div class="row">
-        <div class="col-3">
-            <input type="hidden" id="id-adicionar" />
-            <label for="data-adicionar" class="col-form-label">Data:</label>
-            <input type="date" class="form-control" id="data-adicionar" title="Data" required>
+  </div>
+
+  <div class="col-md-4" id="categoria-div">
+    <label for="categoria-adicionar" class="form-label">Categoria</label>
+    <select class="form-select" id="categoria-adicionar" required></select>
+  </div>
+
+  <div class="col-md-4">
+    <label for="conta-origem-adicionar" class="form-label" id="label-conta-origem">Conta</label>
+    <select class="form-select" id="conta-origem-adicionar" required></select>
+  </div>
+
+  <div class="col-md-4 d-none" id="conta-destino-div">
+    <label for="conta-destino-adicionar" class="form-label">Conta de Destino</label>
+    <select class="form-select" id="conta-destino-adicionar"></select>
+  </div>
+
+  <!-- Modo (Única / Parcelada / Recorrente) -->
+  <div class="col-12 border-top pt-3" id="secao-modo-transacao">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-7">
+        <label class="form-label small text-body-secondary mb-1">Frequência</label>
+        <div class="btn-group btn-group-sm w-100" role="group" aria-label="Frequência da transação">
+          <input type="radio" class="btn-check" name="modo-transacao" id="modo-unica" value="unica" autocomplete="off" checked>
+          <label class="btn btn-outline-secondary" for="modo-unica">Única</label>
+
+          <input type="radio" class="btn-check" name="modo-transacao" id="modo-parcelada" value="parcelada" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="modo-parcelada">Parcelada</label>
+
+          <input type="radio" class="btn-check" name="modo-transacao" id="modo-recorrente" value="recorrente" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="modo-recorrente">Recorrente</label>
         </div>
-        <div class="col-6">
-            <label for="descricao-adicionar" class="col-form-label">Descrição:</label>
-            <input type="text" class="form-control" id="descricao-adicionar" title="Descrição" placeholder="Informe a transação" required>
-        </div>
-        <div class="col-3">
-            <label for="categoria-adicionar" class="col-form-label">Categoria:</label>
-            <select type="text" class="form-select" id="categoria-adicionar" title="Categoria" required></select>
-        </div>
-    </div>                        
-    <div class="row">
-        <div class="col-3">
-            <label for="conta-origem-adicionar" class="col-form-label">Conta Origem:</label>
-            <select type="text" class="form-select" id="conta-origem-adicionar" title="Conta Origem" required></select>
-        </div>
-        <div class="col-3 d-none" id="conta-destino-div">
-            <label for="conta-destino-adicionar" class="col-form-label">Conta Destino:</label>
-            <select type="text" class="form-select" id="conta-destino-adicionar" title="Conta Destino" required></select>
-        </div>
-        <div class="col-3">
-            <label for="valor-adicionar" class="col-form-label">Valor:</label>
-            <input type="text" class="form-control" id="valor-adicionar" title="valor" placeholder="0" required>
-        </div> 
-        <div class="col-3 d-none" id="parcelamento">
-            <label for="parcela-adicionar" class="col-form-label">Parcelas:</label>
-            <input type="text" class="form-control" id="parcela-adicionar" title="Parcelas">
-        </div>  
-        <div class="col-3 d-none" id="recorrencia">
-            <label for="periodicidade-adicionar" class="col-form-label">Periodicidade:</label>
-            <select type="text" class="form-select" id="periodicidade-adicionar" title="Periodicidade">
-                <option value="Mensal">Mensal</option>
-                <option value="Semanal">Semanal</option>
-                <option value="Anual">Anual</option>
-            </select>
-        </div>               
+      </div>
+
+      <div class="col-md-5 d-none" id="parcelamento">
+        <label for="parcela-adicionar" class="form-label">Número de parcelas</label>
+        <input type="number" min="2" max="120" step="1" class="form-control form-control-sm tabular-nums" id="parcela-adicionar" placeholder="Ex: 6">
+      </div>
+
+      <div class="col-md-5 d-none" id="recorrencia">
+        <label for="periodicidade-adicionar" class="form-label">Periodicidade</label>
+        <select class="form-select form-select-sm" id="periodicidade-adicionar">
+          <option value="Mensal">Mensal</option>
+          <option value="Semanal">Semanal</option>
+          <option value="Anual">Anual</option>
+        </select>
+      </div>
+
+      <div class="col-12 d-none small text-body-secondary tabular-nums" id="preview-parcelamento"></div>
     </div>
-</form>  
+  </div>
+
+  <!-- Status efetivado / pendente -->
+  <div class="col-12 border-top pt-3">
+    <div class="form-check form-switch mb-0">
+      <input class="form-check-input" type="checkbox" role="switch" id="pago-adicionar" checked>
+      <label class="form-check-label" for="pago-adicionar" id="label-pago">Pago / Efetivado</label>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,128 @@
+<section class="tarefas-page py-3 px-2 px-md-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h1 class="h3 mb-1 fw-semibold">Tarefas</h1>
+            <p class="text-body-secondary small mb-0 tabular-nums" id="tarefas-resumo-total">0 tarefas cadastradas</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btn-novo-grupo-tarefa">
+                <i class="bi bi-folder-plus me-1"></i>Novo grupo
+            </button>
+            <button type="button" class="btn btn-primary btn-sm text-nowrap" id="btn-nova-tarefa-modal">
+                <i class="bi bi-plus-lg me-1"></i>Nova tarefa
+            </button>
+        </div>
+    </div>
+
+    <div id="tarefas-feedback" class="mb-3 d-none" role="status" aria-live="polite"></div>
+
+    <div class="tarefas-layout">
+        <!-- Coluna 1: ~30% - Lista de grupos de tarefas -->
+        <aside class="tarefas-coluna-lista bg-body-tertiary border rounded-3" aria-label="Grupos de tarefas">
+            <div class="p-3 border-bottom">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <h2 class="h6 fw-semibold mb-0">Grupos</h2>
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm py-0 px-2 text-nowrap"
+                        id="btn-novo-grupo-atalho"
+                        title="Criar novo grupo"
+                        aria-label="Criar novo grupo"
+                    >
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                </div>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-end-0">
+                        <i class="bi bi-search text-body-secondary"></i>
+                    </span>
+                    <input
+                        type="search"
+                        class="form-control border-start-0"
+                        id="tarefas-busca-grupo"
+                        placeholder="Filtrar grupos..."
+                        aria-label="Filtrar grupos"
+                    >
+                </div>
+            </div>
+
+            <div class="tarefas-lista-scroll" id="tarefas-lista-grupos" role="listbox" aria-label="Lista de grupos"></div>
+        </aside>
+
+        <!-- Coluna 2: ~70% - Lista de tarefas do grupo selecionado -->
+        <section class="tarefas-coluna-detalhe bg-body-tertiary border rounded-3" aria-label="Tarefas do grupo">
+            <div class="p-3 p-md-4 border-bottom">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="tarefa-grupo-ponto d-none" id="tarefas-grupo-atual-cor" aria-hidden="true"></span>
+                            <h2 class="h4 fw-semibold mb-0 text-truncate" id="tarefas-grupo-atual-titulo">Todas as tarefas</h2>
+                        </div>
+                        <p class="text-body-secondary small mb-0 mt-1 tabular-nums" id="tarefas-grupo-atual-resumo">0 pendentes · 0 concluídas</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 d-none" id="tarefas-grupo-atual-acoes">
+                        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btn-editar-grupo-atual">
+                            <i class="bi bi-pencil me-1"></i>Editar grupo
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" id="btn-excluir-grupo-atual">
+                            <i class="bi bi-trash3 me-1"></i>Excluir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Adição rápida dentro do grupo selecionado -->
+                <form class="d-flex gap-2 mb-3" id="form-tarefa-rapida-pagina" novalidate>
+                    <input
+                        type="text"
+                        class="form-control form-control-sm"
+                        id="input-tarefa-rapida-pagina"
+                        placeholder="Adicionar nova tarefa neste grupo..."
+                        aria-label="Adicionar nova tarefa neste grupo"
+                    >
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">
+                        <i class="bi bi-plus-lg me-1"></i>Adicionar
+                    </button>
+                </form>
+
+                <!-- Filtros da segunda coluna -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por status">
+                        <button type="button" class="btn btn-outline-secondary active" data-filtro-status="todas">Todas</button>
+                        <button type="button" class="btn btn-outline-secondary" data-filtro-status="pendentes">Pendentes</button>
+                        <button type="button" class="btn btn-outline-secondary" data-filtro-status="concluidas">Concluídas</button>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 justify-content-sm-end">
+                        <div class="input-group input-group-sm" style="max-width: 220px;">
+                            <span class="input-group-text bg-transparent border-end-0">
+                                <i class="bi bi-search text-body-secondary"></i>
+                            </span>
+                            <input
+                                type="search"
+                                class="form-control border-start-0"
+                                id="tarefas-busca"
+                                placeholder="Buscar tarefa..."
+                                aria-label="Buscar tarefas"
+                            >
+                        </div>
+                        <select class="form-select form-select-sm w-auto" id="tarefas-filtro-prioridade" aria-label="Filtrar por prioridade">
+                            <option value="todas">Todas prioridades</option>
+                            <option value="urgente">Urgente</option>
+                            <option value="alta">Alta</option>
+                            <option value="media">Média</option>
+                            <option value="baixa">Baixa</option>
+                        </select>
+                        <select class="form-select form-select-sm w-auto" id="tarefas-ordenacao" aria-label="Ordenar tarefas">
+                            <option value="prioridade">Ordenar: Prioridade</option>
+                            <option value="dataLimite">Ordenar: Data limite</option>
+                            <option value="progresso">Ordenar: Progresso</option>
+                            <option value="nome">Ordenar: Nome</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tarefas-lista-scroll" id="tarefas-lista-itens" aria-label="Lista de tarefas"></div>
+        </section>
+    </div>
+</section>

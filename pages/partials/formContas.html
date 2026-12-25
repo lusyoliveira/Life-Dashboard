@@ -1,31 +1,38 @@
-<form class="row gy-2 gx-3 align-items-center" id="formConta" title="Adicionar Agendamento">
-    <div class="row">
-        <div class="col-3">
-            <input type="hidden" id="id-adicionar" />
-            <label for="agencia-adicionar" class="col-form-label">Agência:</label>
-            <input type="text" class="form-control" id="agencia-adicionar" title="Agência" placeholder="Informe a agência" required>
-        </div>
-        <div class="col-3">
-            <label for="conta-adicionar" class="col-form-label">Conta:</label>
-            <input type="text" class="form-control" id="conta-adicionar" title="Conta" placeholder="Informe a conta" required>
-        </div>
-        <div class="col-3">
-            <label for="banco-adicionar" class="col-form-label">Banco:</label>
-            <input type="text" class="form-control" id="banco-adicionar" title="Banco" required></input>
-        </div>
+<form class="row g-3" id="formConta" title="Adicionar Conta">
+    <input type="hidden" id="id-adicionar" />
+    <div class="col-md-6">
+        <label for="descricao-adicionar" class="form-label">Nome / Descrição</label>
+        <input type="text" class="form-control" id="descricao-adicionar" placeholder="Ex: Conta Principal" required>
     </div>
-    <div class="row">
-        <div class="col-3">
-            <label for="descricao-adicionar" class="col-form-label">Descrição:</label>
-            <input type="text" class="form-control" id="descricao-adicionar" title="Descrição" placeholder="Informe a descrição da conta" required>
-        </div>
-        <div class="col-3">
-            <label for="tipo-adicionar" class="col-form-label">Tipo:</label>
-            <input type="text" class="form-control" id="tipo-adicionar" title="Tipo" required></input>            
-        </div>
-        <div class="col-3">
-            <label for="saldo-adicionar" class="col-form-label">Saldo:</label>
-            <input type="text" class="form-control" id="saldo-adicionar" title="Saldo" placeholder="Informe o saldo da conta" required>
-        </div>
+    <div class="col-md-6">
+        <label for="banco-adicionar" class="form-label">Banco / Instituição</label>
+        <input type="text" class="form-control" id="banco-adicionar" placeholder="Ex: Nubank, Itaú, Carteira" required>
     </div>
-</form>  
+    <div class="col-md-4">
+        <label for="tipo-adicionar" class="form-label">Tipo de Conta</label>
+        <select class="form-select" id="tipo-adicionar" required>
+            <option value="Conta Corrente">Conta Corrente</option>
+            <option value="Poupança">Poupança</option>
+            <option value="Carteira">Carteira</option>
+            <option value="Investimento">Investimento</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Outro">Outro</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label for="agencia-adicionar" class="form-label">Agência</label>
+        <input type="text" class="form-control tabular-nums" id="agencia-adicionar" placeholder="0001">
+    </div>
+    <div class="col-md-4">
+        <label for="conta-adicionar" class="form-label">Número da Conta</label>
+        <input type="text" class="form-control tabular-nums" id="conta-adicionar" placeholder="12345-6">
+    </div>
+    <div class="col-md-6">
+        <label for="saldo-adicionar" class="form-label">Saldo Inicial (R$)</label>
+        <div class="input-group">
+            <span class="input-group-text">R$</span>
+            <input type="text" inputmode="decimal" class="form-control tabular-nums" id="saldo-adicionar" placeholder="0,00" required>
+        </div>
+        <div class="form-text">O saldo atual será calculado com base nas transações efetivadas.</div>
+    </div>
+</form>

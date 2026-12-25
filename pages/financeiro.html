@@ -1,56 +1,203 @@
-        <div class="row row-cols-auto">                    
-            <div class="col-4 mb-4">
-                <h4>Entradas e Saida</h4>
-                <hr>
-                <h4>Saldo</h4>
-                <ul class="list-group" id="lista-contas"></ul>
-                <div class="d-flex justify-content-between align-items-center my-3 border-bottom">
-                    <h4>Próximas Transações</h4>
-                    <a href="/pages/transacoes.html" class="btn btn-primary mb-3" alt="Ver Transações" data-link><i class="bi bi-eye-fill"></i></a>
-                    <button class="btn btn-primary mb-3" id="adicionarTransacao" alt="Nova Transação"><i class="bi bi-plus-lg"></i></button>
-                </div>
-                <div class="list-group text-start" id="proximos-transacoes" data-filtro="transacoes" data-status="recentes"></div>   
-            </div>
-            <div class="col-8 mb-4 justify-content-center">
-                <div class="col">
-                    <canvas id="graficoCategoria"></canvas>
-                </div>                    
-            </div>
+<div class="container-fluid py-3 px-md-4">
+  <!-- Cabeçalho e seletor de período -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+    <div>
+      <h1 class="h3 mb-1 fw-semibold">Financeiro</h1>
+      <div class="small text-body-secondary">Acompanhamento de saldos, fluxo de caixa e categorias</div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group" role="group" aria-label="Navegação do mês">
+        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="finMesAnterior" title="Mês anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-medium text-nowrap fin-mes-btn" id="mesAno" title="Voltar para o mês atual">—</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="finMesProximo" title="Próximo mês">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      <a href="/pages/transacoes.html" class="btn btn-outline-secondary btn-sm text-nowrap" data-link>
+        <i class="bi bi-list-ul me-1"></i> Transações
+      </a>
+
+      <button type="button" class="btn btn-primary btn-sm text-nowrap px-3" id="adicionarTransacao">
+        <i class="bi bi-plus-lg me-1"></i> Nova transação
+      </button>
+    </div>
+  </div>
+
+  <!-- Faixa de KPIs (4 colunas) -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-body-secondary">Saldo consolidado</span>
+          <i class="bi bi-wallet2 text-body-secondary"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-saldo-total">R$ 0,00</div>
+        <div class="small text-body-secondary mt-1" id="kpi-saldo-meta">—</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-body-secondary">Receitas do mês</span>
+          <i class="bi bi-arrow-down-left text-success"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums text-success" id="kpi-receitas-mes">R$ 0,00</div>
+        <div class="small text-body-secondary mt-1" id="kpi-receitas-meta">—</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-body-secondary">Despesas do mês</span>
+          <i class="bi bi-arrow-up-right text-danger"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums text-danger" id="kpi-despesas-mes">R$ 0,00</div>
+        <div class="small text-body-secondary mt-1" id="kpi-despesas-meta">—</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-body-secondary">Resultado do mês</span>
+          <i class="bi bi-graph-up text-primary"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums" id="kpi-resultado-mes">R$ 0,00</div>
+        <div class="small text-body-secondary mt-1" id="kpi-resultado-meta">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficos linha 1: Fluxo de caixa 6 meses + Rosca por categoria -->
+  <div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-12 col-xl-8">
+      <section class="fin-panel h-100 d-flex flex-column">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h2 class="h6 mb-0 fw-semibold">Fluxo de caixa dos últimos 6 meses</h2>
+            <div class="small text-body-secondary">Receitas, despesas e resultado líquido mensal</div>
+          </div>
+        </div>
+        <div class="fin-chart-box flex-grow-1">
+          <canvas id="graficoFluxoMensal"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <section class="fin-panel h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h6 mb-0 fw-semibold">Por categoria</h2>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de categoria no gráfico">
+            <button type="button" class="btn btn-outline-secondary active fin-toggle-cat" data-tipo="D">Despesas</button>
+            <button type="button" class="btn btn-outline-secondary fin-toggle-cat" data-tipo="R">Receitas</button>
+          </div>
         </div>
 
-        <div class="row row-cols-auto">
-            <div class="col-4 mb-4">
-                <div class="row mt-3">  
-                    <div class="col">
-                        <div class="card" data-filtro="categoria" data-tipo="categoria">
-                            <div class="card-header">
-                                <i class="bi bi-list-task"></i> Categoria
-                            </div>
-                            <div class="card-body">
-                                <div class="input-group mb-3">
-                                <input type="hidden" class="form-control" id="input-id-categoria">
-                                <input type="text" class="form-control" id="descricao-categoria" placeholder="Nova categoria..." aria-label="Nova categoria...">
-                                <button class="btn btn-outline-secondary" type="button" title="Adicionar Categoria" id="adiciona-categoria"><i class="bi bi-plus-lg"></i></button>
-                            </div>
-                            <ul class="list-group list-group-flush gap-1" id="lista-categoria"> </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <div id="wrap-grafico-categoria" class="d-flex flex-column flex-grow-1">
+          <div class="fin-doughnut-wrap mx-auto mb-3">
+            <canvas id="graficoCategoria"></canvas>
+            <div class="fin-doughnut-center">
+              <span class="small text-body-secondary">Total</span>
+              <span class="fw-semibold tabular-nums" id="total-categoria-rosca">R$ 0,00</span>
             </div>
-            <div class="col-8 mb-4">
-                <div class="table-responsive mb-2">
-                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom">
-                        <h2 class="pb-1">Contas</h2>
-                        <button class="btn btn-primary mb-3" id="adicionarConta">
-                            <i class="bi bi-plus-lg"></i> Adicionar Conta
-                        </button>
-                    </div>
-                    <table id="tabelaContas" class="table-responsive table-hover datatable"></table>    
-                </div>                     
-            </div>
+          </div>
+          <div class="d-flex flex-column gap-2 mt-auto" id="legenda-categoria-ranking"></div>
         </div>
-        <div class="col-8 mb-4">
-            <h4>Investimentos</h4>
-            
-        </div>  
+
+        <div id="empty-grafico-categoria" class="d-none text-body-secondary small text-center my-auto py-5">
+          Nenhum lançamento nesta categoria no mês selecionado.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Gráficos linha 2: Evolução diária no mês + Top categorias (barras horizontais) -->
+  <div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-12 col-lg-7">
+      <section class="fin-panel h-100 d-flex flex-column">
+        <div class="mb-3">
+          <h2 class="h6 mb-0 fw-semibold">Evolução acumulada no mês</h2>
+          <div class="small text-body-secondary">Saldo líquido acumulado dia a dia (exclui transferências)</div>
+        </div>
+        <div class="fin-chart-box-sm flex-grow-1">
+          <canvas id="graficoSaldoDiario"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <section class="fin-panel h-100 d-flex flex-column">
+        <div class="mb-3">
+          <h2 class="h6 mb-0 fw-semibold">Maiores despesas do mês</h2>
+          <div class="small text-body-secondary">Concentração de gastos por categoria</div>
+        </div>
+        <div id="wrap-grafico-top" class="fin-chart-box-sm flex-grow-1">
+          <canvas id="graficoTopCategorias"></canvas>
+        </div>
+        <div id="empty-grafico-top" class="d-none text-body-secondary small text-center my-auto py-5">
+          Nenhuma despesa registrada neste mês.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Operacional: Contas (8) + Próximos vencimentos & Categorias (4) -->
+  <div class="row g-3 align-items-start">
+    <div class="col-12 col-xl-8">
+      <section class="fin-panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+          <div>
+            <h2 class="h6 mb-0 fw-semibold">Contas</h2>
+            <div class="small text-body-secondary">Saldo inicial e saldo atual considerando transações efetivadas</div>
+          </div>
+          <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="adicionarConta">
+            <i class="bi bi-plus-lg me-1"></i> Adicionar conta
+          </button>
+        </div>
+        <div class="table-responsive">
+          <table id="tabelaContas" class="table table-hover align-middle w-100"></table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+      <section class="fin-panel">
+        <div class="d-flex justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+          <div>
+            <h2 class="h6 mb-0 fw-semibold">Próximos vencimentos</h2>
+            <div class="small text-body-secondary">Despesas pendentes</div>
+          </div>
+          <a href="/pages/transacoes.html" class="small text-decoration-none text-nowrap" data-link>
+            Ver tudo <i class="bi bi-arrow-right-short"></i>
+          </a>
+        </div>
+        <div class="list-group list-group-flush" id="proximos-transacoes" data-filtro="transacoes" data-status="recentes"></div>
+      </section>
+
+      <section class="fin-panel" data-filtro="categoria" data-tipo="categoria">
+        <div class="pb-2 mb-3 border-bottom">
+          <h2 class="h6 mb-0 fw-semibold">Categorias financeiras</h2>
+        </div>
+        <div class="input-group input-group-sm mb-2">
+          <input type="hidden" id="input-id-categoria">
+          <input type="text" class="form-control" id="descricao-categoria" placeholder="Nova categoria..." aria-label="Nova categoria">
+          <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-categoria" title="Cancelar edição">
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <button class="btn btn-primary" type="button" title="Adicionar Categoria" id="adiciona-categoria">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+        <div id="categoria-erro" class="small text-danger mb-2 d-none"></div>
+        <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-categoria"></ul>
+      </section>
+    </div>
+  </div>
+</div>

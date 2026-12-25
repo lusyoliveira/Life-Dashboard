@@ -15,23 +15,43 @@ export default class Transacao {
     RecorrenciaFim
     UltimaGeracao
     RecorrenciaId
+    Pago
 
-    constructor(id,descricao,data,categoria,contaDestino,contaOrigem,valor,parcelaInicio,parcelamento = false,tipo,recorrente, periodicidade, recorrenciaInicio, recorrenciaFim, ultimaGeracao, recorrenciaId) {
-        this.id = id
-        this.Descricao = descricao
-        this.Data = data
-        this.Categoria = categoria
-        this.ContaDestino = contaDestino ? contaDestino : null
-        this.ContaOrigem = contaOrigem
-        this.Valor = valor
-        this.ParcelaInicio = parcelaInicio ? parcelaInicio : null
-        this.Parcelamento = parcelamento ? parcelamento : false
-        this.Tipo = tipo
-        this.Recorrente = recorrente ? recorrente : false
-        this.Periodicidade = periodicidade ? periodicidade : null
-        this.RecorrenciaInicio = recorrenciaInicio ? recorrenciaInicio : null
-        this.RecorrenciaFim = recorrenciaFim ? recorrenciaFim : null
-        this.UltimaGeracao = ultimaGeracao ? ultimaGeracao : null
-        this.RecorrenciaId = recorrenciaId
+    constructor(
+        id,
+        descricao,
+        data,
+        categoria,
+        contaDestino,
+        contaOrigem,
+        valor,
+        parcelaInicio,
+        parcelamento = false,
+        tipo,
+        recorrente = false,
+        periodicidade = null,
+        recorrenciaInicio = null,
+        recorrenciaFim = null,
+        ultimaGeracao = null,
+        recorrenciaId = null,
+        pago = true
+    ) {
+        this.id = id;
+        this.Descricao = descricao;
+        this.Data = data;
+        this.Categoria = categoria || null;
+        this.ContaDestino = contaDestino || null;
+        this.ContaOrigem = contaOrigem || null;
+        this.Valor = Number(valor) || 0;
+        this.ParcelaInicio = parcelaInicio ? Number(parcelaInicio) : null;
+        this.Parcelamento = Boolean(parcelamento);
+        this.Tipo = tipo;
+        this.Recorrente = Boolean(recorrente);
+        this.Periodicidade = periodicidade || null;
+        this.RecorrenciaInicio = recorrenciaInicio || null;
+        this.RecorrenciaFim = recorrenciaFim || null;
+        this.UltimaGeracao = ultimaGeracao || null;
+        this.RecorrenciaId = recorrenciaId ?? null;
+        this.Pago = pago !== false;
     }
 }

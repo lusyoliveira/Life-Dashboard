@@ -25,8 +25,24 @@
     import { NesteDiaViewModel } from "./modulos/nesteDia/NesteDiaViewModel.js";
     import { NesteDiaView } from "./modulos/nesteDia/NesteDiaView.js";
     import { ContatosViewModel } from "./modulos/contatos/ContatosViewModel.js";
+    import { normalizarIntervaloClima } from "./modulos/clima/climaCodigos.js";
+    import { PomodoroViewModel } from "./modulos/pomodoro/PomodoroViewModel.js";
+    import { PomodoroView } from "./modulos/pomodoro/PomodoroView.js";
+    import { DiarioViewModel } from "./modulos/diario/DiarioViewModel.js";
+    import { DiarioView } from "./modulos/diario/DiarioView.js";
+
+    let climaIntervalId = null;
+    let pomodoroViewAtivo = null;
 
    export async function inicializarHome() {
+    if (climaIntervalId) {
+        clearInterval(climaIntervalId);
+        climaIntervalId = null;
+    }
+    if (pomodoroViewAtivo) {
+        pomodoroViewAtivo.destruir();
+        pomodoroViewAtivo = null;
+    }
     const botaoTarefa = document.getElementById('adiciona-tarefa'); 
     const botaoCatalogo = document.getElementById("adicionarCatalogo");   
     const botaoCurso = document.getElementById("adicionarCurso");
@@ -50,20 +66,17 @@
     const cfvm = new ConfiguracaoViewModel('configuracoes');
     const configuracaoView = new ConfiguracaoView(cfvm);
     const cf = new FinanceiroViewModel();
-    const financeiroView = new FinanceiroView(cf);
     const contasVM = new ContasViewModel();
-    const contasView = new ContasView(contasVM);  
+    const contasView = new ContasView(contasVM);
+    const financeiroView = new FinanceiroView(cf, {
+        onDadosAlterados: async () => {
+            const lista = await cf.obterTransacoes();
+            await financeiroView.renderTransacoesAVencer('proximos-transacoes', 7, lista);
+            await contasView.renderContas('lista-contas', lista);
+        }
+    });
 
-        const configuracoes = (await cfvm.obterConfiguracoes())[0] 
-        //Se a configuração de clima estiver ativa, inicia o setInterval para atualizar o clima
-        // if (configuracoes.ativaClima) {
-        //     setInterval(async () => {
-        //         if (configuracoes.atualizaClima) {
-        //             await clvm.atualizarClima(configuracoes)
-        //             climaView.exibirClima('clima')
-        //         }
-        //     }, configuracoes.atualizaClima ? configuracoes.atualizaClima * 60000 : 0); // Converte minutos para milissegundos
-        // }
+        const configuracoes = (await cfvm.obterConfiguracoes())[0];
         const contatosVM = new ContatosViewModel("contatos");
         await evm.obterCursos(); 
         await tvm.obterTarefas();   
@@ -71,16 +84,58 @@
         await avm.obterAgenda();
         await contasVM.obterContas();
         await contatosVM.obterContatos();
+        const diarioVM = new DiarioViewModel("diario");
+        const diarioView = new DiarioView(diarioVM);
+        await diarioVM.obterEntradas();
         await avm.gerarRecorrenciasAgenda();     
         
         estudoView.renderCursando("lista-cursando");
         tarefaView.listarTarefas('lista-tarefa')
+        diarioView.renderPreviaHome('lista-diario-home');
         catalogoView.renderAssistindo(['Assistindo','Re-Assistindo'],'lista-assistindo')
         financeiroView.renderTransacoesAVencer('proximos-transacoes', 7)
         agendaView.renderCalendario('calendario')
-        climaView.exibirClima('clima')
+
+        if (configuracoes?.ativaClima) {
+            await climaView.exibirClima('clima', {
+                ativaClima: true,
+                cidadeConfig: configuracoes.cidade
+            });
+
+            const sincronizarClima = async () => {
+                if (!document.getElementById('clima')) {
+                    if (climaIntervalId) {
+                        clearInterval(climaIntervalId);
+                        climaIntervalId = null;
+                    }
+                    return;
+                }
+                try {
+                    const resultado = await clvm.atualizarClima(configuracoes);
+                    if (resultado.atualizado) {
+                        await climaView.exibirClima('clima', {
+                            ativaClima: true,
+                            cidadeConfig: configuracoes.cidade
+                        });
+                    }
+                } catch (erro) {
+                    console.error('Erro ao atualizar previsão do tempo:', erro);
+                }
+            };
+
+            await sincronizarClima();
+
+            const intervaloMinutos = normalizarIntervaloClima(configuracoes.atualizaClima);
+            climaIntervalId = setInterval(sincronizarClima, intervaloMinutos * 60000);
+        } else {
+            climaView.ocultarClima('clima');
+        }
+
         contagemView.exibirContagem('contagemRegressiva')
         contadorView.exibirContador('contador')
+        const pomodoroVM = new PomodoroViewModel();
+        pomodoroViewAtivo = new PomodoroView(pomodoroVM);
+        pomodoroViewAtivo.exibirPomodoro('pomodoro');
         relogioView.exibirRelogio('relogio')
         contasView.renderContas('lista-contas')
         const nesteDiaVM = new NesteDiaViewModel({
@@ -121,25 +176,55 @@
         botaoCurso.addEventListener("click", async () => {
             await estudoView.abrirModalCriarCursos();
         });
-        //Adiciona tarefa
-        botaoTarefa.addEventListener("click", async (evento) => { 
-            evento.preventDefault();   
+        // Adiciona ou atualiza tarefa rápida na Home
+        const inputDescricaoTarefa = document.getElementById('descricao-tarefa');
+        const inputIdTarefaEl = document.getElementById('id-tarefa');
 
-            const descricaoTarefa = document.getElementById('descricao-tarefa').value
-            const inputIdTarefa = document.getElementById('id-tarefa').value;
+        const salvarTarefaRapida = async () => {
+            const descricaoTarefa = inputDescricaoTarefa?.value.trim() || '';
+            const inputIdTarefa = inputIdTarefaEl?.value || '';
 
-            if (descricaoTarefa === '') {
-                alert('É necessário inserir uma tarefa!');
-                return
+            if (!descricaoTarefa) {
+                inputDescricaoTarefa?.focus();
+                return;
             }
-            const tarefa = {
-                id: inputIdTarefa,
-                Tarefa: descricaoTarefa,
-                Adicionado:  new Date(),
-                Feito: false
-            }           
-            await tvm.salvarTarefa(tarefa);
-            tarefaView.listarTarefas('lista-tarefa')
+
+            if (inputIdTarefa) {
+                const existente = await tvm.obterTarefaPorID(inputIdTarefa);
+                await tvm.salvarTarefa({
+                    ...(existente || {}),
+                    id: inputIdTarefa,
+                    tarefa: descricaoTarefa
+                });
+            } else {
+                await tvm.salvarTarefa({
+                    tarefa: descricaoTarefa,
+                    adicionado: new Date().toISOString(),
+                    feito: false,
+                    prioridade: 'media',
+                    progresso: 0
+                });
+            }
+
+            if (inputDescricaoTarefa) inputDescricaoTarefa.value = '';
+            if (inputIdTarefaEl) inputIdTarefaEl.value = '';
+            const iconeBotao = botaoTarefa?.querySelector('i');
+            if (iconeBotao) iconeBotao.className = 'bi bi-plus-lg';
+            botaoTarefa?.setAttribute('title', 'Adicionar Tarefa');
+
+            await tarefaView.listarTarefas('lista-tarefa');
+        };
+
+        botaoTarefa?.addEventListener("click", async (evento) => {
+            evento.preventDefault();
+            await salvarTarefaRapida();
+        });
+
+        inputDescricaoTarefa?.addEventListener("keydown", async (evento) => {
+            if (evento.key === "Enter") {
+                evento.preventDefault();
+                await salvarTarefaRapida();
+            }
         });
 
     } 

@@ -37,6 +37,14 @@ const pageModules = {
     '/pages/login.html': {
         importar: () => import('/js/login.js'),
         init: 'inicializarLogin'
+    },
+    '/pages/tarefas.html': {
+        importar: () => import('/js/tarefas.js'),
+        init: 'inicializarTarefas'
+    },
+    '/pages/diario.html': {
+        importar: () => import('/js/diario.js'),
+        init: 'inicializarDiario'
     }
 };
 

@@ -172,7 +172,7 @@ export class CatalogoViewModel {
       tituloSalvo = await api.salvarDados(payload, this.endpoint);
     }
 
-    return tituloSalvo;
+    return tituloSalvo?.registro || tituloSalvo?.dados || tituloSalvo;
   };
 
   async excluirTitulo(id) {
@@ -207,18 +207,65 @@ export class CatalogoViewModel {
     }
   };
 
-  async obterDadosTMDBPorId(idTMDB, tipo) {
+  async obterDadosTMDBPorId(idTMDB, tipo, incluirTemporadas = true) {
     try {
-      const tituloTMDB = await apiTMDB.obterProgramaPorID(idTMDB, tipo);
-      return tituloTMDB
-
+      const tituloTMDB = await apiTMDB.obterProgramaPorID(idTMDB, tipo, incluirTemporadas);
+      return tituloTMDB;
     } catch (error) {
-      alert('Erro ao buscar título por ID na API!')
-      throw error
+      console.error('Erro ao buscar título por ID na API:', error);
+      throw error;
     }
   }
 
- limparTituloParaBuscaTMDB(titulo) {
+  async normalizarTemporadasTMDB(temporadasTMDB = []) {
+    if (!Array.isArray(temporadasTMDB) || temporadasTMDB.length === 0) {
+      return [];
+    }
+
+    return await Promise.all(
+      temporadasTMDB.map(async (temp) => {
+        const resultadoEpisodios = await temp.episodios;
+        const episodiosBrutos = Array.isArray(resultadoEpisodios)
+          ? resultadoEpisodios
+          : (Array.isArray(resultadoEpisodios?.episodios)
+            ? resultadoEpisodios.episodios
+            : (Array.isArray(temp.listaEpisodios) ? temp.listaEpisodios : []));
+
+        const listaEpisodios = episodiosBrutos.map((ep) => ({
+          id: ep.id ?? null,
+          temporadaId: ep.temporadaId ?? null,
+          id_tmdb_episodio: ep.id_tmdb_episodio ?? null,
+          numero_episodio: Number(ep.numero_episodio) || 0,
+          assistido: Boolean(ep.assistido),
+          titulo_episodio: ep.titulo_episodio || `Episódio ${ep.numero_episodio ?? 0}`,
+          sinopse: ep.sinopse_episodio ?? ep.sinopse ?? '',
+          duracao: Number(ep.duracao_episodio ?? ep.duracao) || 0,
+          estreia: (ep.exibicao_episodios && ep.exibicao_episodios !== 'N/A')
+            ? utils.formatarParaISO(ep.exibicao_episodios)
+            : (ep.estreia ? utils.formatarParaISO(ep.estreia) : null),
+          votos: Number(ep.media_votos_episodio ?? ep.votos) || 0
+        }));
+
+        const estreiaTemp = temp.exibicao_temporada ?? temp.estreia ?? null;
+
+        return {
+          id: temp.id ?? null,
+          tituloId: temp.tituloId ?? null,
+          id_tmdb_temporada: temp.id_tmdb_temporada ?? null,
+          numero_temporada: Number(temp.numero_temporada) || 0,
+          nome_temporada: temp.titulo_temporada || temp.nome_temporada || `Temporada ${temp.numero_temporada ?? 0}`,
+          sinopse: temp.sinopse_temporada ?? temp.sinopse ?? '',
+          estreia: (estreiaTemp && estreiaTemp !== 'N/A') ? utils.formatarParaISO(estreiaTemp) : null,
+          poster: temp.poster_temporada ?? temp.poster ?? '',
+          votos: Number(temp.media_votos_temporada ?? temp.votos) || 0,
+          quantidade_episodios: listaEpisodios.length,
+          listaEpisodios
+        };
+      })
+    );
+  }
+
+  limparTituloParaBuscaTMDB(titulo) {
     if (!titulo) return "";
 
     const tituloLimpo = String(titulo)
@@ -235,7 +282,7 @@ export class CatalogoViewModel {
     return tituloLimpo || String(titulo).trim();
   }
 
-   // Método dedicado para preencher metadados de itens pendentes via TMDB
+  // Método dedicado para preencher metadados de itens pendentes via TMDB
   async atualizarCatalogoEmLote(progressoCallback = null, { atualizarTodos = false } = {}) {
     try {
       // 1. Busca TODOS os itens cadastrados no banco de dados
@@ -534,5 +581,4 @@ export class CatalogoViewModel {
 
 
 }
-
 

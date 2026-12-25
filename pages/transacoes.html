@@ -1,36 +1,112 @@
-<h1>Transações</h1>
-<div class="container-fliud">
-    <div class="d-flex justify-content-end align-items-center mb-3 pb-1">
-        <button class="btn btn-primary" id="adicionarTransacao" alt="Nova Transação" type="button">
-            <i class="bi bi-plus-lg"></i>
-        </button>
+<div class="container-fluid py-3 px-md-4">
+  <!-- Cabeçalho -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <a href="/pages/financeiro.html" class="small text-body-secondary text-decoration-none" data-link>
+          <i class="bi bi-arrow-left me-1"></i>Financeiro
+        </a>
+        <span class="text-body-secondary small">/</span>
+        <span class="small text-body-secondary">Transações</span>
+      </div>
+      <h1 class="h3 mb-0 fw-semibold">Transações</h1>
     </div>
-    <div class="d-flex justify-content-between">
-        <button class="btn btn-primary" id="mesAnterior">
-            <i class="bi bi-caret-left"></i>
-        </button>
-        <span class="fs-4" id="mesAno"></span>
-        <button class="btn btn-primary" id="mesProximo">
-            <i class="bi bi-caret-right"></i>
-        </button>
-    </div>
-    <div class="row">
-        <div class="table-responsive">
-            <table class="table" id="tbtransacoes">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Data</th>
-                        <th>Descrição</th>
-                        <th>Categoria</th>
-                        <th>Conta</th>
-                        <th>Valor</th>
-                        <th></th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody class="table-group-divider" id="linha"></tbody>
 
-            </table>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group" role="group" aria-label="Navegação do mês">
+        <button class="btn btn-outline-secondary btn-sm px-2" id="mesAnterior" type="button" title="Mês anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <button class="btn btn-outline-secondary btn-sm px-3 fw-medium text-nowrap fin-mes-btn" id="mesAno" type="button" title="Voltar para o mês atual">—</button>
+        <button class="btn btn-outline-secondary btn-sm px-2" id="mesProximo" type="button" title="Próximo mês">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      <button class="btn btn-outline-secondary btn-sm text-nowrap" id="exportarTransacoesCSV" type="button" title="Exportar lista filtrada para CSV">
+        <i class="bi bi-download me-1"></i> Exportar CSV
+      </button>
+
+      <button class="btn btn-primary btn-sm text-nowrap px-3" id="adicionarTransacao" type="button">
+        <i class="bi bi-plus-lg me-1"></i> Nova transação
+      </button>
     </div>
+  </div>
+
+  <!-- Resumo do período filtrado -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="fin-kpi-card h-100">
+        <div class="small text-body-secondary mb-1">Receitas</div>
+        <div class="h5 mb-0 fw-bold tabular-nums text-success" id="resumo-trans-receitas">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fin-kpi-card h-100">
+        <div class="small text-body-secondary mb-1">Despesas</div>
+        <div class="h5 mb-0 fw-bold tabular-nums text-danger" id="resumo-trans-despesas">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fin-kpi-card h-100">
+        <div class="small text-body-secondary mb-1">Resultado</div>
+        <div class="h5 mb-0 fw-bold tabular-nums" id="resumo-trans-resultado">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="fin-kpi-card h-100">
+        <div class="small text-body-secondary mb-1">Movimentações</div>
+        <div class="h5 mb-0 fw-bold tabular-nums text-body-emphasis" id="resumo-trans-quantidade">0 lançamentos</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros + Tabela -->
+  <section class="fin-panel">
+    <div class="row g-2 align-items-center mb-3">
+      <div class="col-12 col-lg-4">
+        <div class="btn-group btn-group-sm w-100" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="btn btn-outline-secondary active trans-filtro-tipo" data-tipo="todos">Todos</button>
+          <button type="button" class="btn btn-outline-secondary trans-filtro-tipo" data-tipo="R">Receitas</button>
+          <button type="button" class="btn btn-outline-secondary trans-filtro-tipo" data-tipo="D">Despesas</button>
+          <button type="button" class="btn btn-outline-secondary trans-filtro-tipo" data-tipo="T">Transferências</button>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" class="form-control" id="filtro-busca-transacao" placeholder="Buscar descrição...">
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <select class="form-select form-select-sm" id="filtro-categoria-transacao" aria-label="Filtrar por categoria">
+          <option value="">Todas categorias</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <select class="form-select form-select-sm" id="filtro-conta-transacao" aria-label="Filtrar por conta">
+          <option value="">Todas as contas</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 transacoes-tabela" id="tbtransacoes">
+        <thead>
+          <tr>
+            <th style="width: 48px;" class="text-center" title="Status">St.</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Conta</th>
+            <th class="text-end">Valor</th>
+            <th style="width: 84px;" class="text-end">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="linha"></tbody>
+      </table>
+    </div>
+  </section>
 </div>

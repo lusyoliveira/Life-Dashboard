@@ -28,31 +28,90 @@ const utils = {
 
         let data;
 
-        // Se a string veio no formato brasileiro (DD/MM/YYYY ou DD/MM/YYYY HH:mm)
-        if (typeof dataLocalString === 'string' && dataLocalString.includes('/')) {
+        // Se veio apenas YYYY-MM-DD (ex: input[type="date"]), evita deslocamento de fuso UTC
+        if (typeof dataLocalString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dataLocalString.trim())) {
+            const [ano, mes, dia] = dataLocalString.trim().split('-').map(Number);
+            data = new Date(ano, mes - 1, dia, 12, 0, 0);
+        } else if (typeof dataLocalString === 'string' && dataLocalString.includes('/')) {
             const partes = dataLocalString.split(' ');
             const [dia, mes, ano] = partes[0].split('/');
             const horaMinuto = partes[1] || '00:00';
-            
-            // Remonta para um formato amigável para o construtor Date (YYYY-MM-DDTHH:mm)
             data = new Date(`${ano}-${mes}-${dia}T${horaMinuto}:00`);
         } else {
-            // Caso contrário, tenta criar a data normalmente pelo construtor padrão
             data = new Date(dataLocalString);
         }
 
-        // Valida se a data gerada é inválida
         if (isNaN(data.getTime())) return null;
-    
-        // Usa as partes da data local para construir a string final ISO
+
         const ano = data.getFullYear();
         const mes = (data.getMonth() + 1).toString().padStart(2, '0');
         const dia = data.getDate().toString().padStart(2, '0');
         const horas = data.getHours().toString().padStart(2, '0');
         const minutos = data.getMinutes().toString().padStart(2, '0');
-    
-        // Adiciona segundos e o 'Z' no final para simular o formato UTC
+
         return `${ano}-${mes}-${dia}T${horas}:${minutos}:00.000Z`;
+    },
+
+    parseDataLocal(valor) {
+        if (!valor) return null;
+        if (valor instanceof Date) {
+            return isNaN(valor.getTime()) ? null : new Date(valor.getFullYear(), valor.getMonth(), valor.getDate());
+        }
+        const texto = String(valor).trim();
+        const matchISO = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (matchISO) {
+            return new Date(Number(matchISO[1]), Number(matchISO[2]) - 1, Number(matchISO[3]));
+        }
+        const matchBR = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (matchBR) {
+            return new Date(Number(matchBR[3]), Number(matchBR[2]) - 1, Number(matchBR[1]));
+        }
+        const fallback = new Date(texto);
+        return isNaN(fallback.getTime()) ? null : new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+    },
+
+    formatarMoeda(valor) {
+        const num = Number(valor);
+        const seguro = Number.isFinite(num) ? num : 0;
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        }).format(seguro);
+    },
+
+    formatarMoedaCompacta(valor) {
+        const num = Number(valor);
+        const seguro = Number.isFinite(num) ? num : 0;
+        if (Math.abs(seguro) >= 1000) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL',
+                notation: 'compact',
+                maximumFractionDigits: 1
+            }).format(seguro);
+        }
+        return this.formatarMoeda(seguro);
+    },
+
+    parseValorMonetario(valor) {
+        if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
+        if (typeof valor !== 'string') return 0;
+        const limpo = valor.replace(/[^\d.,-]/g, '').trim();
+        if (!limpo) return 0;
+        const normalizado = limpo.includes(',')
+            ? limpo.replace(/\./g, '').replace(',', '.')
+            : limpo;
+        const num = Number(normalizado);
+        return Number.isFinite(num) ? num : 0;
+    },
+
+    escaparHTML(texto) {
+        return String(texto ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
     },
 
     formatarHorasParaHMS(totalHoras) {
@@ -101,26 +160,14 @@ const utils = {
         if (!dataTexto) return "";
     
         if (dataTexto instanceof Date) {
-        dataAlvo = dataTexto;
+            dataAlvo = new Date(dataTexto.getFullYear(), dataTexto.getMonth(), dataTexto.getDate());
         } else if (typeof dataTexto === "string") {
-        // Detecta se é formato ISO (YYYY-MM-DDTHH:mm:ssZ)
-        if (dataTexto.includes("T")) {
-            dataAlvo = new Date(dataTexto);
-        } 
-        // Detecta formato brasileiro (dd/MM/yyyy)
-        else if (dataTexto.includes("/")) {
-            const [dia, mes, ano] = dataTexto.split("/");
-            dataAlvo = new Date(ano, mes - 1, dia);
-        } 
-        else {
-            // Caso venha um formato inesperado
+            dataAlvo = this.parseDataLocal(dataTexto);
+        } else {
             return "";
         }
-        } else {
-        return "";
-        }
-    
-        if (isNaN(dataAlvo.getTime())) return "";
+
+        if (!dataAlvo || isNaN(dataAlvo.getTime())) return "";
     
         const agora = new Date();
         // Zera as horas para comparar apenas as datas
@@ -190,18 +237,26 @@ const utils = {
         });
     },
 
-    popularSelect(dados, elemento) {
+    popularSelect(dados, elemento, { placeholder = "", valorPadrao = "" } = {}) {
         const selectElement = document.getElementById(elemento);
+        if (!selectElement) return;
 
-        selectElement.options.length = 0; // Limpa o select
+        selectElement.options.length = 0;
 
-        
-        dados.forEach(dado => {
-            let novaOpcao = new Option(
-                dado.Descricao, 
-                dado.id         ); 
+        if (placeholder) {
+            const optPlaceholder = new Option(placeholder, "");
+            selectElement.add(optPlaceholder);
+        }
+
+        (dados || []).forEach(dado => {
+            const label = dado.Descricao ?? dado.descricao ?? "";
+            const novaOpcao = new Option(label, dado.id);
             selectElement.add(novaOpcao);
         });
+
+        if (valorPadrao !== undefined && valorPadrao !== null && valorPadrao !== "") {
+            selectElement.value = String(valorPadrao);
+        }
     },
 
     carregarPagina(pagina) {
