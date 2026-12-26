@@ -131,17 +131,17 @@ export class EstudoViewModel {
 
   ehConcluido(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("conclu") || s.includes("complet") || s.includes("finaliz");
+    return s.includes("conclu") || s.includes("complet") || s.includes("feito");
   }
 
   ehEmAndamento(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("cursando") || s.includes("andamento") || s.includes("progress");
+    return s.includes("cursando") || s.includes("fazendo");
   }
 
   ehCancelado(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("cancel") || s.includes("drop");
+    return s.includes("cancel") || s.includes("abandonado");
   }
 
   extrairPartesData(valor) {
