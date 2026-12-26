@@ -7,49 +7,49 @@ export class PlataformaViewModel {
     this.plataformas = [];
   }
 
-  async obterPlataforma(tipo) {  
+  async obterPlataforma(tipo) {
     const plataformaData = await api.buscarDados(this.endpoint);
-    
+    if (!Array.isArray(plataformaData)) {
+      this.plataformas = [];
+      return this.plataformas;
+    }
+
     this.plataformas = plataformaData
-        .filter((plataforma) => plataforma.tipo === tipo)        
-        .map((plataforma) => {
-        const plataformas = new Plataforma(
-          plataforma.id,
-          plataforma.descricao,
-          plataforma.tipo
-        );               
-      return plataformas;
-    })     
-    return this.plataformas;
-  };
-
-  async obterPlataformaPorID(plataformaID) {
-    const plataforma = await api.buscarDadosPorId(plataformaID,this.endpoint);
-    if (!plataforma) return null;
-
-    const plataformaModel = new Plataforma(
+      .filter((plataforma) => !tipo || plataforma.tipo === tipo)
+      .map((plataforma) => new Plataforma(
         plataforma.id,
         plataforma.descricao,
         plataforma.tipo
-      );       
-      return plataformaModel
-  };
+      ));
 
-  async salvarPlataforma(plataforma) {
-    const payload = {
-      ...plataforma
-    };
-    
-    if (plataforma.id) {      
-      await api.atualizarDados(payload, this.endpoint);
-    } else {
-      await api.salvarDados(payload, this.endpoint);
-    }
-    return this.obterPlataforma();
+    return this.plataformas;
   }
 
-  async excluirPlataforma(id) {
+  async obterPlataformaPorID(plataformaID) {
+    const plataforma = await api.buscarDadosPorId(plataformaID, this.endpoint);
+    if (!plataforma || !plataforma.id) return null;
+    return new Plataforma(plataforma.id, plataforma.descricao, plataforma.tipo);
+  }
+
+  async salvarPlataforma(plataforma) {
+    const tipo = plataforma.Tipo ?? plataforma.tipo ?? "Cursos";
+    const payload = {
+      id: plataforma.id || undefined,
+      descricao: String(plataforma.descricao ?? plataforma.Descricao ?? "").trim(),
+      tipo
+    };
+
+    if (plataforma.id) {
+      await api.atualizarDados(payload, this.endpoint);
+    } else {
+      delete payload.id;
+      await api.salvarDados(payload, this.endpoint);
+    }
+    return this.obterPlataforma(tipo);
+  }
+
+  async excluirPlataforma(id, tipo) {
     await api.excluirDados(id, this.endpoint);
-    return this.obterPlataforma();
+    return this.obterPlataforma(tipo);
   }
 }

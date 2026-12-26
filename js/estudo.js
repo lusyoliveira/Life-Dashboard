@@ -1,7 +1,7 @@
 import "./Utils/bootstrap.js";
 import utils from "./Utils/utils.js";
 import { EstudoViewModel } from "./modulos/estudo/EstudoViewModel.js";
-import { EstudoView } from "./modulos/estudo/EstudoView.js"
+import { EstudoView } from "./modulos/estudo/EstudoView.js";
 import { PlataformaViewModel } from "./modulos/plataformas/PlataformasViewModel.js";
 import { PlataformasView } from "./modulos/plataformas/PlataformasView.js";
 import { AreaViewModel } from "./modulos/areas/AreasViewModel.js";
@@ -9,98 +9,218 @@ import { AreasView } from "./modulos/areas/AreasView.js";
 import { StatusViewModel } from "./modulos/status/StatusViewModel.js";
 import { StatusView } from "./modulos/status/StatusView.js";
 
+function exibirErroInline(elId, mensagem) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (mensagem) {
+    el.textContent = mensagem;
+    el.classList.remove("d-none");
+  } else {
+    el.textContent = "";
+    el.classList.add("d-none");
+  }
+}
+
 export async function inicializarEstudo() {
   const vm = new EstudoViewModel();
   const estudoView = new EstudoView(vm);
+
+  const aoAlterarCatalogo = async () => {
+    await estudoView.atualizarVisualizacoes();
+  };
+
   const areasVM = new AreaViewModel();
-  const areasView = new AreasView(areasVM);
+  const areasView = new AreasView(areasVM, { onAlterado: aoAlterarCatalogo });
+
   const plataformaVM = new PlataformaViewModel();
-  const plataformaView = new PlataformasView(plataformaVM);
+  const plataformaView = new PlataformasView(plataformaVM, { onAlterado: aoAlterarCatalogo });
+
   const statusVM = new StatusViewModel();
-  const statusView = new StatusView(statusVM);
-  const botaoAdicionar = document.getElementById("adicionarCurso");
-  const botaoArea = document.getElementById('adiciona-areas');  
-  const botaoPlataforma = document.getElementById('adiciona-plataforma'); 
-  const botaoStatus = document.getElementById('adiciona-status');   
-  const formCursoHTML = await utils.carregarFormulario("/pages/partials/formCurso.html");
-  estudoView.formHTML = formCursoHTML
+  const statusView = new StatusView(statusVM, { onAlterado: aoAlterarCatalogo });
 
-  await areasView.renderCardAreas('lista-areas'); 
-  await plataformaView.renderCardPlataformas('lista-plataforma', 'Cursos');
-  await statusView.renderCardStatus('lista-status', 'Geral');
-  await estudoView.listarCursos();
-   
-    //Adicionar curso
-    botaoAdicionar.addEventListener("click", async () => {
-        await estudoView.abrirModalCriarCursos();
+  estudoView.formHTML = await utils.carregarFormulario("/pages/partials/formCurso.html");
+
+  await Promise.all([
+    areasView.renderCardAreas("lista-areas"),
+    plataformaView.renderCardPlataformas("lista-plataforma", "Cursos"),
+    statusView.renderCardStatus("lista-status", "Geral")
+  ]);
+
+  await estudoView.atualizarVisualizacoes();
+
+  // Novo curso
+  document.getElementById("adicionarCurso")?.addEventListener("click", async () => {
+    await estudoView.abrirModalCriarCursos();
+  });
+
+  // Exportar CSV
+  document.getElementById("estudoExportarCsv")?.addEventListener("click", () => {
+    estudoView.exportarCSV();
+  });
+
+  // Alternância entre Visão geral e Cronograma/Plano
+  document.querySelectorAll("[data-estudo-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const modo = btn.dataset.estudoView;
+      document.querySelectorAll("[data-estudo-view]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const ehPlano = modo === "plano";
+      document.getElementById("estudo-secao-geral")?.classList.toggle("d-none", ehPlano);
+      document.getElementById("estudo-secao-plano")?.classList.toggle("d-none", !ehPlano);
+
+      if (ehPlano) {
+        const stats = vm.calcularEstatisticas(estudoView.areasCache);
+        estudoView.renderCronogramaSemanal(stats);
+        estudoView.renderPlanoPorArea(stats.resumoAreas);
+      }
+    });
+  });
+
+  // Alternância da rosca de distribuição
+  document.querySelectorAll(".estudo-toggle-dist").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".estudo-toggle-dist").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      estudoView.dimensaoDistribuicao = btn.dataset.dim;
+      estudoView.renderGraficoDistribuicao();
+    });
+  });
+
+  // Alternância do gráfico de investimento
+  document.querySelectorAll(".estudo-toggle-inv").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".estudo-toggle-inv").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      estudoView.dimensaoInvestimento = btn.dataset.inv;
+      estudoView.renderGraficoInvestimento();
+    });
+  });
+
+  // Filtros da tabela de cursos
+  const aplicarFiltros = () => {
+    estudoView.filtros.busca = document.getElementById("estudo-filtro-busca")?.value || "";
+    estudoView.filtros.areaId = document.getElementById("estudo-filtro-area")?.value || "";
+    estudoView.filtros.plataformaId = document.getElementById("estudo-filtro-plataforma")?.value || "";
+    estudoView.filtros.statusId = document.getElementById("estudo-filtro-status")?.value || "";
+    estudoView.filtros.apenasCertificados = Boolean(document.getElementById("estudo-filtro-certificado")?.checked);
+    estudoView.filtros.apenasGratuitos = Boolean(document.getElementById("estudo-filtro-gratuito")?.checked);
+
+    const stats = vm.calcularEstatisticas(estudoView.areasCache);
+    estudoView.renderCardsAreas(stats.resumoAreas);
+    estudoView.renderTabelaCursos();
+  };
+
+  document.getElementById("estudo-filtro-busca")?.addEventListener("input", aplicarFiltros);
+  document.getElementById("estudo-filtro-area")?.addEventListener("change", aplicarFiltros);
+  document.getElementById("estudo-filtro-plataforma")?.addEventListener("change", aplicarFiltros);
+  document.getElementById("estudo-filtro-status")?.addEventListener("change", aplicarFiltros);
+  document.getElementById("estudo-filtro-certificado")?.addEventListener("change", aplicarFiltros);
+  document.getElementById("estudo-filtro-gratuito")?.addEventListener("change", aplicarFiltros);
+
+  document.getElementById("estudoLimparFiltros")?.addEventListener("click", () => {
+    const idsSelect = ["estudo-filtro-busca", "estudo-filtro-area", "estudo-filtro-plataforma", "estudo-filtro-status"];
+    idsSelect.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    const cert = document.getElementById("estudo-filtro-certificado");
+    const grat = document.getElementById("estudo-filtro-gratuito");
+    if (cert) cert.checked = false;
+    if (grat) grat.checked = false;
+    aplicarFiltros();
+  });
+
+  // Gerenciador inline reutilizável para Plataformas, Status e Áreas
+  const vincularCatalogo = ({
+    inputDescId,
+    inputIdId,
+    btnSalvarId,
+    btnCancelarId,
+    erroId,
+    mensagemVazio,
+    salvarFn,
+    renderFn,
+    resetFn
+  }) => {
+    const inputDesc = document.getElementById(inputDescId);
+    const inputId = document.getElementById(inputIdId);
+    const btnSalvar = document.getElementById(btnSalvarId);
+    const btnCancelar = document.getElementById(btnCancelarId);
+
+    const salvar = async () => {
+      const descricao = inputDesc?.value.trim() || "";
+      const id = inputId?.value || null;
+
+      if (!descricao) {
+        exibirErroInline(erroId, mensagemVazio);
+        inputDesc?.focus();
+        return;
+      }
+
+      exibirErroInline(erroId, "");
+      await salvarFn({ id, descricao });
+      await renderFn();
+      resetFn();
+      await estudoView.atualizarVisualizacoes();
+    };
+
+    btnSalvar?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      await salvar();
     });
 
-   //Adiciona area
-    botaoArea.addEventListener("click", async (evento) => { 
-        evento.preventDefault();   
-
-        const descricaoarea = document.getElementById('descricao-areas').value
-        const inputIdarea = document.getElementById('input-id-areas').value;
-
-        if (descricaoarea === '') {
-            alert('É necessário inserir uma área!');
-            return
-        }
-        const area = {
-            id: inputIdarea ? inputIdarea : null,
-            descricao: descricaoarea
-        }          
-        await areasVM.salvarArea(area);
-        await areasView.renderCardAreas('lista-areas');
-
-        document.getElementById('descricao-areas').value = ''
-        document.getElementById('input-id-areas').value = ''
+    inputDesc?.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        await salvar();
+      } else if (e.key === "Escape") {
+        exibirErroInline(erroId, "");
+        resetFn();
+      }
     });
 
-    //Adiciona plataforma
-    botaoPlataforma.addEventListener("click", async (evento) => { 
-        evento.preventDefault();   
+    inputDesc?.addEventListener("input", () => exibirErroInline(erroId, ""));
 
-        const descricaoplataforma = document.getElementById('descricao-plataforma').value
-        const inputIdplataforma = document.getElementById('input-id-plataforma').value;
-
-        if (descricaoplataforma === '') {
-            alert('É necessário inserir uma plataforma!');
-            return
-        }
-        const plataforma = {
-            id: inputIdplataforma ? inputIdplataforma : null,
-            descricao: descricaoplataforma,
-            Tipo: 'Cursos'
-        }          
-        await plataformaView.salvarPlataforma(plataforma);
-        await plataformaView.renderCardPlataformas('lista-plataforma', 'Cursos');
-
-        document.getElementById('descricao-plataforma').value = ''
-        document.getElementById('input-id-plataforma').value = ''
+    btnCancelar?.addEventListener("click", () => {
+      exibirErroInline(erroId, "");
+      resetFn();
     });
+  };
 
-    //Adiciona status
-    botaoStatus.addEventListener("click", async (evento) => { 
-        evento.preventDefault();   
+  vincularCatalogo({
+    inputDescId: "descricao-plataformas",
+    inputIdId: "input-id-plataformas",
+    btnSalvarId: "adiciona-plataforma",
+    btnCancelarId: "cancelar-plataforma",
+    erroId: "plataforma-erro",
+    mensagemVazio: "Informe o nome da plataforma.",
+    salvarFn: ({ id, descricao }) => plataformaView.salvarPlataforma({ id, descricao, Tipo: "Cursos" }),
+    renderFn: () => plataformaView.renderCardPlataformas("lista-plataforma", "Cursos"),
+    resetFn: () => plataformaView.resetarFormulario()
+  });
 
-        const descricaostatus = document.getElementById('descricao-status').value
-        const inputIdstatus = document.getElementById('input-id-status').value;
+  vincularCatalogo({
+    inputDescId: "descricao-status",
+    inputIdId: "input-id-status",
+    btnSalvarId: "adiciona-status",
+    btnCancelarId: "cancelar-status",
+    erroId: "status-erro",
+    mensagemVazio: "Informe o nome do status.",
+    salvarFn: ({ id, descricao }) => statusView.salvarStatus({ id, descricao, Tipo: "Geral" }),
+    renderFn: () => statusView.renderCardStatus("lista-status", "Geral"),
+    resetFn: () => statusView.resetarFormulario()
+  });
 
-        if (descricaostatus === '') {
-            alert('É necessário inserir uma status!');
-            return
-        }
-        const status = {
-            id: inputIdstatus ? inputIdstatus : null,
-            descricao: descricaostatus,
-            Tipo: 'Geral'
-        }          
-        await statusView.salvarStatus(status);
-        await statusView.renderCardStatus('lista-status', 'Geral');
-
-        document.getElementById('descricao-status').value = ''
-        document.getElementById('input-id-status').value = ''
-    });
-
-};
+  vincularCatalogo({
+    inputDescId: "descricao-areas",
+    inputIdId: "input-id-areas",
+    btnSalvarId: "adiciona-areas",
+    btnCancelarId: "cancelar-areas",
+    erroId: "areas-erro",
+    mensagemVazio: "Informe o nome da área.",
+    salvarFn: ({ id, descricao }) => areasView.salvarArea({ id, descricao }),
+    renderFn: () => areasView.renderCardAreas("lista-areas"),
+    resetFn: () => areasView.resetarFormulario()
+  });
+}

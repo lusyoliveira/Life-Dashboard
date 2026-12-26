@@ -95,9 +95,9 @@ export class NesteDiaViewModel {
       });
     });
 
-    // Catálogo (referência: campo Adicao)
+    // Exibe itens do catálogo assistido na data
     this.catalogo.forEach((item) => {
-      const dataItem = this.extrairDataLocal(item.Adicao);
+      const dataItem = this.extrairDataLocal(item.Inicio);
       if (!this.ehDiaEquivalente(dataItem, hoje)) return;
 
       const imagem =

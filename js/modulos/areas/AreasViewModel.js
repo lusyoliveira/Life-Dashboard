@@ -7,39 +7,33 @@ export class AreaViewModel {
     this.areas = [];
   }
 
-  async obterArea() {  
+  async obterArea() {
     const areaData = await api.buscarDados(this.endpoint);
-    
-    this.areas = areaData      
-        .map((area) => {
-        const areas = new Area(
-          area.id,
-          area.descricao
-        );               
-      return areas;
-    })     
+    if (!Array.isArray(areaData)) {
+      this.areas = [];
+      return this.areas;
+    }
+
+    this.areas = areaData.map((area) => new Area(area.id, area.descricao));
     return this.areas;
-  };
+  }
 
   async obterAreaPorID(areaID) {
-        const area = await api.buscarDadosPorId(areaID,this.endpoint);
-      if (!area) return null;
-
-      const areaModel = new Area(
-          area.id,
-          area.descricao
-        );       
-        return areaModel
-    };
+    const area = await api.buscarDadosPorId(areaID, this.endpoint);
+    if (!area || !area.id) return null;
+    return new Area(area.id, area.descricao);
+  }
 
   async salvarArea(area) {
     const payload = {
-      ...area
+      id: area.id || undefined,
+      descricao: String(area.descricao ?? area.Descricao ?? "").trim()
     };
-    
-    if (area.id) {      
+
+    if (area.id) {
       await api.atualizarDados(payload, this.endpoint);
     } else {
+      delete payload.id;
       await api.salvarDados(payload, this.endpoint);
     }
     return this.obterArea();
