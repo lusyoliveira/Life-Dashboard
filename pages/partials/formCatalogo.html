@@ -1,111 +1,144 @@
 <form id="formCatalogo" class="needs-validation" novalidate>
-    <!-- Navegação por Abas do Bootstrap -->
+    <div id="catalogo-form-feedback" class="alert py-2 px-3 small d-none mb-3" role="alert"></div>
+
     <ul class="nav nav-tabs mb-3" id="cadastroTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="dados-tab" data-bs-toggle="tab" data-bs-target="#dados-pane" type="button" role="tab" aria-controls="dados-pane" aria-selected="true">
-                <i class="bi bi-card-text"></i> Dados Gerais
+                <i class="bi bi-card-text me-1"></i> Dados Gerais
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="tmdb-tab" data-bs-toggle="tab" data-bs-target="#tmdb-pane" type="button" role="tab" aria-controls="tmdb-pane" aria-selected="false">
-                <i class="bi bi-film"></i> Episódios
+                <i class="bi bi-collection-play me-1"></i> Temporadas e Episódios
             </button>
         </li>
     </ul>
 
-    <!-- Conteúdo das Abas -->
     <div class="tab-content" id="cadastroTabsContent">
-        <!-- Aba 1: Dados Gerais -->
         <div class="tab-pane fade show active" id="dados-pane" role="tabpanel" aria-labelledby="dados-tab" tabindex="0">
-            <!-- Restante da Aba 2 (Preview e Sinopse) -->
             <div class="row g-3">
-                <div class="col-md-4 text-center">
-                    <div class="border d-flex align-items-center justify-content-center" style="height: 340px; width: 100%;">
-                        <img id="poster-path-adicionar" src="https://placeholder.com" alt="Preview" class="img-fluid rounded" style="max-height: 100%;">
-                    </div>
-                    <!-- Novo Bloco de Busca Manual por ID -->
-                    <div class="col my-2">
-                        <button type="button" id="btn-buscar-tmdb-manual" class="btn btn-primary btn-sm">
-                            <i class="bi bi-arrow-clockwise"></i> Buscar e Vincular
-                        </button>
-                </div>
-                </div>
-                <div class="col-md-8">
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-primary">Indicadores de Relevância</label>
-                        <div class="p-2 border rounded bg-dark d-flex justify-content-around align-items-center">
-                            <span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> TMDB: <span id="tmdb-lbl-vote">N/A</span></span>
-                            <span class="badge bg-info text-dark"><i class="bi bi-graph-up"></i> Pop.: <span id="tmdb-lbl-pop">N/A</span></span>
-                            <span class="badge bg-secondary"><i class="bi bi-calendar-event"></i> Ano: <span id="tmdb-lbl-year">N/A</span></span>
-                            <span class="badge bg-secondary"><i class="bi bi-calendar2-check"></i> Estréia: <span id="first-air-date-adicionar">N/A</span></span>
+                <div class="col-md-4">
+                    <div class="cat-form-poster-box mb-2" id="poster-preview-wrap">
+                        <img id="poster-path-adicionar" src="" alt="Prévia da capa" class="cat-form-poster d-none" referrerpolicy="no-referrer">
+                        <div id="poster-fallback-preview" class="text-center text-body-secondary p-3">
+                            <i class="bi bi-film fs-1 d-block mb-1 opacity-50"></i>
+                            <span class="small">Sem capa</span>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="overview-adicionar" class="form-label small fw-bold">Sinopse</label>
-                        <textarea class="form-control" id="overview-adicionar" rows="6" disabled placeholder="Nenhuma sinopse importada do TMDB para este título."></textarea>
+
+                    <div class="d-grid gap-2">
+                        <button type="button" id="btn-buscar-tmdb-manual" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-cloud-download me-1"></i> Buscar no TMDB
+                        </button>
                     </div>
-                    <input type="hidden" id="original-name-adicionar" disabled>
-                    <input type="hidden" id="id-adicionar" disabled>
-                    <input type="hidden" id="id-tmdb-adicionar" disabled>
+
+                    <div class="mt-3 p-2 border rounded bg-body-tertiary small">
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-body-secondary">Nota TMDB</span>
+                            <span class="fw-semibold tabular-nums" id="tmdb-lbl-vote">—</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-body-secondary">Popularidade</span>
+                            <span class="fw-semibold tabular-nums" id="tmdb-lbl-pop">—</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-body-secondary">Ano</span>
+                            <span class="fw-semibold tabular-nums" id="tmdb-lbl-year">—</span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1">
+                            <span class="text-body-secondary">Estreia</span>
+                            <span class="fw-semibold tabular-nums" id="first-air-date-adicionar">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <input type="hidden" id="id-adicionar">
+                    <input type="hidden" id="original-name-adicionar">
+                    <input type="hidden" id="id-tmdb-adicionar">
+
                     <div class="row g-3">
                         <div class="col-md-8">
-                            <label for="titulo-adicionar" class="form-label small fw-bold">Título</label>
-                            <input type="text" class="form-control" id="titulo-adicionar" required>
+                            <label for="titulo-adicionar" class="form-label small fw-semibold mb-1">Título <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="titulo-adicionar" placeholder="Ex: Ruptura, Duna: Parte Dois..." required>
                         </div>
                         <div class="col-md-4">
-                            <label for="tipo-adicionar" class="form-label small fw-bold">Tipo</label>
-                            <select class="form-select" id="tipo-adicionar" required></select>
+                            <label for="tipo-adicionar" class="form-label small fw-semibold mb-1">Tipo <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="tipo-adicionar" required></select>
                         </div>
+
+                        <div class="col-md-4">
+                            <label for="status-adicionar" class="form-label small fw-semibold mb-1">Status <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="status-adicionar" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="plataforma-adicionar" class="form-label small fw-semibold mb-1">Plataforma <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm" id="plataforma-adicionar" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="pontuacao-adicionar" class="form-label small fw-semibold mb-1">Minha nota (0–10)</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="pontuacao-adicionar" min="0" max="10" step="0.5" value="0">
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label for="temporada-adicionar" class="form-label small fw-semibold mb-1">Temporadas</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="temporada-adicionar" min="0" value="0">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="episodios-adicionar" class="form-label small fw-semibold mb-1">Episódios</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="episodios-adicionar" min="0" value="1">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="assistidos-adicionar" class="form-label small fw-semibold mb-1">Assistidos</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="assistidos-adicionar" min="0" value="0">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="vezes-adicionar" class="form-label small fw-semibold mb-1">Vezes visto</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="vezes-adicionar" min="0" value="1">
+                        </div>
+
                         <div class="col-12">
-                            <label for="capa-adicionar" class="form-label small fw-bold">URL da Capa Manual</label>
-                            <input type="text" class="form-control" id="capa-adicionar" disabled>
+                            <div class="d-flex justify-content-between small text-body-secondary mb-1">
+                                <span>Progresso calculado</span>
+                                <span class="tabular-nums fw-semibold" id="catalogo-progresso-preview">0% (0/1)</span>
+                            </div>
+                            <div class="progress fin-cat-bar">
+                                <div class="progress-bar bg-primary" id="catalogo-progresso-barra" role="progressbar" style="width: 0%;"></div>
+                            </div>
                         </div>
-                        
+
                         <div class="col-md-4">
-                            <label for="status-adicionar" class="form-label small fw-bold">Status</label>
-                            <select class="form-select" id="status-adicionar" required></select>
+                            <label for="ano-adicionar" class="form-label small fw-semibold mb-1">Ano</label>
+                            <input type="number" class="form-control form-control-sm tabular-nums" id="ano-adicionar" min="1880" max="2100" placeholder="Ex: 2024">
                         </div>
                         <div class="col-md-4">
-                            <label for="plataforma-adicionar" class="form-label small fw-bold">Plataforma</label>
-                            <select class="form-select" id="plataforma-adicionar" required></select>
+                            <label for="data-inicio" class="form-label small fw-semibold mb-1">Início</label>
+                            <input type="date" class="form-control form-control-sm" id="data-inicio">
                         </div>
                         <div class="col-md-4">
-                            <label for="pontuacao-adicionar" class="form-label small fw-bold">Minha Nota</label>
-                            <input type="number" class="form-control" id="pontuacao-adicionar" min="0" max="10" step="0.5" value="0">
+                            <label for="data-fim" class="form-label small fw-semibold mb-1">Término</label>
+                            <input type="date" class="form-control form-control-sm" id="data-fim">
                         </div>
-                        <div class="col-md-3">
-                            <label for="temporada-adicionar" class="form-label small fw-bold">Temporadas</label>
-                            <input type="number" class="form-control" id="temporada-adicionar" min="0" value="0">
+
+                        <div class="col-12">
+                            <label for="capa-adicionar" class="form-label small fw-semibold mb-1">URL da capa (opcional)</label>
+                            <input type="url" class="form-control form-control-sm" id="capa-adicionar" placeholder="https://...">
                         </div>
-                        <div class="col-md-3">
-                            <label for="episodios-adicionar" class="form-label small fw-bold">Episódios</label>
-                            <input type="number" class="form-control" id="episodios-adicionar" min="0" value="0">
-                        </div>
-                        <div class="col-md-3">
-                            <label for="assistidos-adicionar" class="form-label small fw-bold">Assistidos</label>
-                            <input type="number" class="form-control" id="assistidos-adicionar" min="0" value="0">
-                        </div>
-                        <div class="col-md-3">
-                            <label for="vezes-adicionar" class="form-label small fw-bold">Vezes Assistidos</label>
-                            <input type="number" class="form-control" id="vezes-adicionar" min="0" value="0">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="data-inicio" class="form-label small fw-bold">Data de Início</label>
-                            <input type="datetime-local" class="form-control" id="data-inicio">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="data-fim" class="form-label small fw-bold">Data de Término</label>
-                            <input type="datetime-local" class="form-control" id="data-fim">
+
+                        <div class="col-12">
+                            <label for="overview-adicionar" class="form-label small fw-semibold mb-1">Sinopse (opcional)</label>
+                            <textarea class="form-control form-control-sm" id="overview-adicionar" rows="3" placeholder="Breve descrição ou anotações sobre o título..."></textarea>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-  <!-- Aba 2: Metadados TMDB -->
         <div class="tab-pane fade" id="tmdb-pane" role="tabpanel" aria-labelledby="tmdb-tab" tabindex="0">
             <div class="row" id="container-temporadas-aba2">
-                <div class="accordion" id="accordionTemporadas"></div>
+                <div class="accordion" id="accordionTemporadas">
+                    <p class="text-body-secondary small text-center my-4">Nenhuma temporada importada. Use "Buscar no TMDB" na aba Dados Gerais para importar temporadas e episódios.</p>
+                </div>
             </div>
         </div>
     </div>

@@ -1416,6 +1416,10 @@
    ESTUDO — LAYOUT FLAT, ÁREAS, TABELA E CRONOGRAMA
    ================================================== */
 
+.estudo-page {
+    max-width: 1600px;
+}
+
 .estudo-area-card {
     display: flex;
     flex-direction: column;
@@ -1510,3 +1514,129 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ==================================================
+   CATÁLOGO — COLEÇÃO, RANKINGS E FORMULÁRIO
+   ================================================== */
+
+.cat-tmdb-search-group {
+    max-width: 420px;
+    width: 100%;
+}
+
+.cat-media-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.cat-media-card:hover {
+    border-color: var(--bs-primary);
+    transform: translateY(-2px);
+}
+
+.cat-media-poster-wrap {
+    aspect-ratio: 2 / 3;
+    max-height: 290px;
+    width: 100%;
+    background-color: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+    overflow: hidden;
+}
+
+.cat-media-poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.cat-media-poster-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--bs-secondary-color);
+    background: linear-gradient(160deg, var(--bs-tertiary-bg) 0%, var(--bs-secondary-bg) 100%);
+}
+
+.cat-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.cat-dot-xs {
+    font-size: 0.45rem;
+    vertical-align: middle;
+}
+
+.cat-rank-thumb,
+.cat-rank-thumb-fallback {
+    width: 38px;
+    height: 52px;
+    min-width: 38px;
+    border-radius: 0.375rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.cat-rank-thumb {
+    object-fit: cover;
+}
+
+.cat-rank-thumb-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.cat-home-thumb,
+.cat-home-thumb-fallback {
+    width: 44px;
+    height: 58px;
+    min-width: 44px;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+}
+
+.cat-home-thumb {
+    object-fit: cover;
+}
+
+.cat-home-thumb-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.cat-form-poster-box {
+    aspect-ratio: 2 / 3;
+    max-height: 280px;
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.cat-form-poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+

@@ -1,400 +1,373 @@
-<div class="container-fluid">
-    <div class="row my-3">
-        <div class="col-12 mb-4">
-            <div class="row d-flex justify-content-center">
-                <div class="row row-cols-auto">
-                    <div class="col w-100">
-                        <div class="card" data-filtro="contagem-geral" data-status="Progresso">
-                            <div class="card-body" id="geral-progresso">
-                                <h5 class="card-title">Progresso</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row row-cols-auto d-flex justify-content-start g-4">
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Total">
-                            <div class="card-body" id="geral-total">
-                                <h5 class="card-title">Total</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Pontuacao">
-                            <div class="card-body" id="geral-pontuacao">
-                                <h5 class="card-title">Pontuacao</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Assistidos">
-                            <div class="card-body" id="geral-assistidos">
-                                <h5 class="card-title">Assistidos</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Episodios">
-                            <div class="card-body" id="geral-episodios">
-                                <h5 class="card-title">Episodios</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Dias">
-                            <div class="card-body" id="geral-dias">
-                                <h5 class="card-title">Dias</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-geral" data-status="Horas">
-                            <div class="card-body" id="geral-horas">
-                                <h5 class="card-title">Horas</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-status" data-status="Completado">
-                            <div class="card-body" id="contagem-completado">
-                                <h5 class="card-title">Completado</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-status" data-status="Assistindo">
-                            <div class="card-body" id="contagem-assistindo">
-                                <h5 class="card-title">Assistindo</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-status" data-status="Dropped">
-                            <div class="card-body" id="contagem-dropped">
-                                <h5 class="card-title">Dropped</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-status" data-status="Em-Espera">
-                            <div class="card-body" id="contagem-emespera">
-                                <h5 class="card-title">Em Espera</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-status" data-status="Planejado">
-                            <div class="card-body" id="contagem-planejado">
-                                <h5 class="card-title">Planejado</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-anime">
-                                <h5 class="card-title">Animes</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-desenho">
-                                <h5 class="card-title">Desenho</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-documentario">
-                                <h5 class="card-title">Documentário</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-filme">
-                                <h5 class="card-title">Filme</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-serie">
-                                <h5 class="card-title">Serie</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-show">
-                                <h5 class="card-title">Show</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-reality">
-                                <h5 class="card-title">Reality</h5>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-2">
-                        <div class="card" data-filtro="contagem-tipo" data-status="contagem">
-                            <div class="card-body" id="contagem-manga">
-                                <h5 class="card-title">Manga</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center mb-3 border-bottom gap-3">
-            <h2 class="pb-1">🔍 Pesquise para adicionar um titulo</h2>
-            <div class="col input-group mb-3">
-                <input class="form-control" type="text" id="search-input"
-                    placeholder="Digite um título para adicionar no seu catalogo...">
-                <button class="btn btn-outline-secondary" id="search-button">Buscar</button>
-            </div>
-        </div>
-
-        <div id="results-grid" class="mb-3"></div>
-
-        <div class="d-flex justify-content-between align-items-center border-bottom gap-3">
-            <h2 class="pb-1">📋 Minha Coleção</h2>
-            <div class="col input-group mb-3">
-                <input class="form-control" type="text" id="buscar-catalogo-input"
-                    placeholder="Pesquisar filmes, séries ou animes no seu catálogo...">
-                <button class="btn btn-outline-secondary" id="buscar-catalogo-button">Buscar</button>
-            </div>
-
-        </div>
-        <!-- Grid onde as mídias salvas vão aparecer -->
-        <div id="saved-grid" class="card-group my-2"></div>
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="tipo">
-                <div class="card-header">
-                    <i class="bi bi-list-columns-reverse"></i> Tipo
-                </div>
-                <div class="card-body">
-                    <div class="input-group mb-3">
-                        <input type="hidden" class="form-control" id="input-id-tipos">
-                        <input type="text" class="form-control" id="descricao-tipos" placeholder="Novo tipo..."
-                            aria-label="Nova tipo...">
-                        <button class="btn btn-outline-secondary" type="button" title="Adicionar Tipo"
-                            id="adiciona-tipo"><i class="bi bi-plus-lg"></i></button>
-                    </div>
-                    <ul class="list-group list-group-flush gap-1" id="lista-tipo"> </ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="status" data-tipo="status">
-                <div class="card-header">
-                    <i class="bi bi-arrow-repeat"></i> Status
-                </div>
-                <div class="card-body">
-                    <div class="input-group mb-3">
-                        <input type="hidden" class="form-control" id="input-id-status">
-                        <input type="text" class="form-control" id="descricao-status" placeholder="Nova status..."
-                            aria-label="Nova status...">
-                        <button class="btn btn-outline-secondary" type="button" title="Adicionar Status"
-                            id="adiciona-status"><i class="bi bi-plus-lg"></i></button>
-                    </div>
-                    <ul class="list-group list-group-flush gap-1" id="lista-status"></ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="plataforma" data-tipo="plataforma">
-                <div class="card-header">
-                    <i class="bi bi-tv"></i> Plataforma
-                </div>
-                <div class="card-body">
-                    <div class="input-group mb-3">
-                        <input type="hidden" class="form-control" id="input-id-plataformas">
-                        <input type="text" class="form-control" id="descricao-plataformas"
-                            placeholder="Nova plataforma..." aria-label="Nova plataforma...">
-                        <button class="btn btn-outline-secondary" type="button" title="Adicionar plataforma"
-                            id="adiciona-plataforma"><i class="bi bi-plus-lg"></i></button>
-                    </div>
-                    <ul class="list-group list-group-flush gap-1" id="lista-plataforma"></ul>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="container-fluid">
-    <h2 class="pb-1 border-bottom">Estatísticas</h2>
-    <div class="row gy-2 gx-3 align-items-center">
-        <div class="col">
-            <canvas id="graficoTipo"></canvas>
-        </div>
-        <div class="col">
-            <canvas id="graficoStatus"></canvas>
-        </div>
-        <div class="col">
-            <canvas id="graficoPlataforma"></canvas>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4 mb-4" id="linha-estatistica">
-    <div class="col" id="estatistica-serie" data-filtro="estatisticas" data-tipo="Serie"></div>
-    <div class="col" id="estatistica-filme" data-filtro="estatisticas" data-tipo="Filme"></div>
-    <div class="col" id="estatistica-desenho" data-filtro="estatisticas" data-tipo="Desenho"></div>
-</div>
-
-<div class="container-fliud">
-    <h2 class="pb-1 border-bottom">Por status</h2>
-    <div class="row mt-4">
-        <div class="col">
-            <div class="card" data-filtro="status" data-status="Assistindo">
-                <div class="card-header">
-                    Assistindo
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-assistindo"></ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="status" data-status="Planejado">
-                <div class="card-header">
-                    Planejado
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-planejado"></ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="status" data-status="Em-Espera">
-                <div class="card-header">
-                    Em-Espera
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-espera"></ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="status" data-status="Dropped">
-                <div class="card-header">
-                    Dropped
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-dropped"></ul>
-                </div>
-            </div>
-        </div>
+<div class="container-fluid py-3 px-md-4">
+  <!-- Cabeçalho -->
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="h4 fw-semibold mb-1">Catálogo</h1>
+      <p class="small text-body-secondary mb-0">
+        Acompanhe filmes, séries, animes e documentários, notas pessoais e hábitos de consumo.
+      </p>
     </div>
 
-    <br />
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Alternar visualização do catálogo">
+        <button type="button" class="btn btn-outline-secondary active text-nowrap" data-cat-view="colecao">
+          <i class="bi bi-grid-3x3-gap me-1"></i>Coleção
+        </button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap" data-cat-view="tabela">
+          <i class="bi bi-table me-1"></i>Tabela
+        </button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap" data-cat-view="estatisticas">
+          <i class="bi bi-bar-chart-line me-1"></i>Estatísticas
+        </button>
+      </div>
 
-    <div class="row mt-4">
-        <h2 class="pb-1 border-bottom">Top 4</h2>
-        <div class="col">
-            <div class="card" data-filtro="Geral" data-tipo="Geral">
-                <div class="card-header">
-                    Geral
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-geral"></ul>
-                </div>
-            </div>
-        </div>
+      <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btn-exportar-catalogo">
+        <i class="bi bi-download me-1"></i>Exportar CSV
+      </button>
 
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Animes">
-                <div class="card-header">
-                    Animes
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-animes"></ul>
-                </div>
-            </div>
-        </div>
+      <button type="button" class="btn btn-primary btn-sm text-nowrap" id="btn-novo-titulo">
+        <i class="bi bi-plus-lg me-1"></i>Novo título
+      </button>
+    </div>
+  </div>
 
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Filme">
-                <div class="card-header">
-                    Filme
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-filmes"></ul>
-                </div>
-            </div>
+  <!-- 4 KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="fin-kpi-label">Títulos na coleção</span>
+          <i class="bi bi-collection text-body-secondary"></i>
         </div>
-
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Serie">
-                <div class="card-header">
-                    Serie
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="lista-series"></ul>
-                </div>
-            </div>
-        </div>
+        <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-cat-total">0</div>
+        <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-cat-total-meta">—</div>
+      </div>
     </div>
 
-    <div class="row mt-4">
-        <h2 class="pb-1 border-bottom">Frequente Assistidos</h2>
-        <div class="col">
-            <div class="card" data-filtro="Geral" data-tipo="Desenho">
-                <div class="card-header">
-                    Desenho
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="frequentes-desenho"></ul>
-                </div>
-            </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="fin-kpi-label">Episódios assistidos</span>
+          <i class="bi bi-play-circle text-primary"></i>
         </div>
-
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Animes">
-                <div class="card-header">
-                    Animes
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="frequentes-animes"></ul>
-                </div>
-            </div>
+        <div class="fin-kpi-value tabular-nums text-primary" id="kpi-cat-episodios">0%</div>
+        <div class="progress fin-cat-bar my-2">
+          <div class="progress-bar bg-primary" id="kpi-cat-episodios-barra" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
         </div>
-
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Filme">
-                <div class="card-header">
-                    Filme
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="frequentes-filmes"></ul>
-                </div>
-            </div>
-        </div>
-
-        <div class="col">
-            <div class="card" data-filtro="tipo" data-tipo="Serie">
-                <div class="card-header">
-                    Serie
-                </div>
-                <div class="card-body">
-                    <ul class="list-group list-group-flush gap-1" id="frequentes-series"></ul>
-                </div>
-            </div>
-        </div>
+        <div class="small text-body-secondary tabular-nums" id="kpi-cat-episodios-meta">—</div>
+      </div>
     </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="fin-kpi-label">Nota média pessoal</span>
+          <i class="bi bi-star text-warning"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums text-body-emphasis" id="kpi-cat-nota">—</div>
+        <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-cat-nota-meta">—</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="fin-kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="fin-kpi-label">Taxa de conclusão</span>
+          <i class="bi bi-check2-circle text-success"></i>
+        </div>
+        <div class="fin-kpi-value tabular-nums text-success" id="kpi-cat-conclusao">0%</div>
+        <div class="small text-body-secondary mt-1 tabular-nums" id="kpi-cat-conclusao-meta">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Faixa de Insights -->
+  <div class="agenda-insights-strip mb-4" id="cat-insights"></div>
+
+  <!-- Busca TMDB -->
+  <div class="fin-panel p-3 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-cloud-arrow-down text-primary"></i>
+        <div>
+          <span class="fw-semibold small">Adicionar pelo TMDB</span>
+          <span class="small text-body-secondary d-none d-md-inline"> · Importe capas, sinopses, notas e temporadas automaticamente</span>
+        </div>
+      </div>
+      <div class="input-group input-group-sm cat-tmdb-search-group">
+        <input type="search" class="form-control" id="search-input" placeholder="Buscar filme ou série no TMDB...">
+        <button class="btn btn-outline-primary" type="button" id="search-button">
+          <i class="bi bi-search me-1"></i>Buscar
+        </button>
+      </div>
+    </div>
+    <div id="cat-tmdb-feedback" class="alert py-2 px-3 small d-none mt-2 mb-0" role="alert"></div>
+    <div id="results-grid" class="mt-2"></div>
+  </div>
+
+  <!-- Filtros compartilhados (Coleção e Tabela) -->
+  <div class="fin-panel p-3 mb-4" id="cat-barra-filtros">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-4 col-xl-3">
+        <input type="search" class="form-control form-control-sm" id="cat-filtro-busca" placeholder="Buscar título, original ou ano...">
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select form-select-sm" id="cat-filtro-tipo" aria-label="Filtrar por tipo">
+          <option value="">Todos os tipos</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select form-select-sm" id="cat-filtro-status" aria-label="Filtrar por status">
+          <option value="">Todos os status</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select form-select-sm" id="cat-filtro-plataforma" aria-label="Filtrar por plataforma">
+          <option value="">Todas as plataformas</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select form-select-sm" id="cat-filtro-ordenacao" aria-label="Ordenar coleção">
+          <option value="recentes">Mais recentes</option>
+          <option value="nota">Maior nota</option>
+          <option value="tmdb">Maior nota TMDB</option>
+          <option value="progresso">Maior progresso</option>
+          <option value="vezes">Mais reassistidos</option>
+          <option value="ano">Mais novos (ano)</option>
+          <option value="titulo">Título (A–Z)</option>
+        </select>
+      </div>
+      <div class="col-12 col-xl-auto ms-xl-auto d-flex flex-wrap align-items-center gap-3 mt-2 mt-xl-0">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="cat-filtro-com-nota">
+          <label class="form-check-label small text-body-secondary" for="cat-filtro-com-nota">Avaliados</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="cat-filtro-reassistidos">
+          <label class="form-check-label small text-body-secondary" for="cat-filtro-reassistidos">Reassistidos</label>
+        </div>
+        <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 text-decoration-none" id="cat-btn-limpar-filtros">
+          Limpar
+        </button>
+      </div>
+    </div>
+    <div class="small text-body-secondary tabular-nums mt-2 pt-2 border-top" id="cat-lista-resumo">—</div>
+  </div>
+
+  <!-- ABA 1: COLEÇÃO EM CARDS -->
+  <div id="cat-secao-colecao">
+    <div id="saved-grid"></div>
+  </div>
+
+  <!-- ABA 2: TABELA -->
+  <div id="cat-secao-tabela" class="d-none">
+    <div class="fin-panel p-3">
+      <div class="table-responsive">
+        <table id="tabelaCatalogo" class="table table-hover align-middle w-100 mb-0"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 3: ESTATÍSTICAS E GESTÃO -->
+  <div id="cat-secao-estatisticas" class="d-none">
+    <!-- Linha 1 de gráficos -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-xl-7">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 fw-semibold mb-0">Atividade nos últimos 6 meses</h2>
+            <p class="small text-body-secondary mb-0">Títulos adicionados vs. concluídos por mês</p>
+          </div>
+          <div class="fin-chart-box flex-grow-1">
+            <canvas id="graficoCatEvolucao"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-5">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h6 fw-semibold mb-0">Distribuição do catálogo</h2>
+              <p class="small text-body-secondary mb-0">Quantidade por categoria selecionada</p>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Dimensão da distribuição">
+              <button type="button" class="btn btn-outline-secondary active cat-toggle-dist" data-dim="tipo">Tipo</button>
+              <button type="button" class="btn btn-outline-secondary cat-toggle-dist" data-dim="status">Status</button>
+              <button type="button" class="btn btn-outline-secondary cat-toggle-dist" data-dim="plataforma">Plataforma</button>
+            </div>
+          </div>
+          <div id="wrap-cat-rosca" class="d-flex flex-column flex-grow-1">
+            <div class="fin-doughnut-wrap mx-auto my-2">
+              <canvas id="graficoCatDistribuicao"></canvas>
+              <div class="fin-doughnut-center">
+                <span class="small text-body-secondary">Total</span>
+                <span class="fw-semibold tabular-nums" id="total-cat-rosca">0</span>
+              </div>
+            </div>
+            <div class="d-flex flex-column gap-2 mt-auto" id="legenda-cat-ranking"></div>
+          </div>
+          <div id="empty-cat-rosca" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum título para exibir distribuição.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Linha 2 de gráficos -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 fw-semibold mb-0">Minha nota vs. TMDB</h2>
+            <p class="small text-body-secondary mb-0">Comparativo das médias por tipo de mídia</p>
+          </div>
+          <div id="wrap-cat-comparativo" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoCatComparativoNotas"></canvas>
+          </div>
+          <div id="empty-cat-comparativo" class="d-none text-body-secondary small text-center my-auto py-5">
+            Avalie títulos ou importe notas do TMDB para comparar.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 fw-semibold mb-0">Distribuição de notas</h2>
+            <p class="small text-body-secondary mb-0">Histograma das suas avaliações (1 a 10)</p>
+          </div>
+          <div id="wrap-cat-notas" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoCatNotasDistribuicao"></canvas>
+          </div>
+          <div id="empty-cat-notas" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhuma avaliação registrada ainda.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Linha 3 de gráficos (Anuais) -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-6">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 fw-semibold mb-0">Títulos assistidos por ano</h2>
+            <p class="small text-body-secondary mb-0">Por ano de conclusão (ou início / adição quando em andamento)</p>
+          </div>
+          <div id="wrap-cat-assistidos-ano" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoCatAssistidosAno"></canvas>
+          </div>
+          <div id="empty-cat-assistidos-ano" class="d-none text-body-secondary small text-center my-auto py-5">
+            Nenhum título assistido registrado ainda.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="fin-panel h-100 p-3 d-flex flex-column">
+          <div class="mb-3">
+            <h2 class="h6 fw-semibold mb-0">Por ano de lançamento / exibição</h2>
+            <p class="small text-body-secondary mb-0">Quantidade de títulos agrupados pelo ano original de estreia</p>
+          </div>
+          <div id="wrap-cat-ano-lancamento" class="fin-chart-box-sm flex-grow-1">
+            <canvas id="graficoCatAnoLancamento"></canvas>
+          </div>
+          <div id="empty-cat-ano-lancamento" class="d-none text-body-secondary small text-center my-auto py-5">
+            Informe o ano de lançamento dos títulos para visualizar.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resumo por Tipo -->
+    <div class="mb-4">
+      <h2 class="h6 fw-semibold mb-2">Resumo por tipo</h2>
+      <div class="row g-3" id="cat-resumo-tipos"></div>
+    </div>
+
+    <!-- Por Status (últimas adições de cada status) -->
+    <div class="mb-4">
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-semibold mb-0">Por status</h2>
+        <span class="small text-body-secondary">Últimas adições em cada status</span>
+      </div>
+      <div class="row g-3" id="cat-secao-por-status"></div>
+    </div>
+
+    <!-- Top (Geral + por tipo) -->
+    <div class="mb-4">
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-semibold mb-0"><i class="bi bi-trophy me-1 text-warning"></i>Top avaliados</h2>
+        <span class="small text-body-secondary">Geral e por cada tipo de mídia</span>
+      </div>
+      <div class="row g-3" id="cat-secao-top"></div>
+    </div>
+
+    <!-- Frequente Assistidos (Geral + por tipo) -->
+    <div class="mb-4">
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-semibold mb-0"><i class="bi bi-arrow-repeat me-1 text-success"></i>Frequente assistidos</h2>
+        <span class="small text-body-secondary">Títulos reassistidos (vezes visto &gt; 1), geral e por tipo</span>
+      </div>
+      <div class="row g-3" id="cat-secao-frequentes"></div>
+    </div>
+
+    <!-- Gestão de Tipos, Status e Plataformas -->
+    <div class="row g-3">
+      <div class="col-12 col-lg-4">
+        <div class="fin-panel h-100 p-3">
+          <h2 class="h6 fw-semibold mb-3"><i class="bi bi-list-columns-reverse me-1 text-body-secondary"></i>Tipos de mídia</h2>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-tipos">
+            <input type="text" class="form-control" id="descricao-tipos" placeholder="Novo tipo..." aria-label="Novo tipo">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-tipo" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-outline-primary" type="button" id="adiciona-tipo" title="Salvar tipo">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="erro-tipo" class="text-danger small d-none mb-2"></div>
+          <ul class="list-group list-group-flush" id="lista-tipo"></ul>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="fin-panel h-100 p-3">
+          <h2 class="h6 fw-semibold mb-3"><i class="bi bi-arrow-repeat me-1 text-body-secondary"></i>Status</h2>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-status">
+            <input type="text" class="form-control" id="descricao-status" placeholder="Novo status..." aria-label="Novo status">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-status" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-outline-primary" type="button" id="adiciona-status" title="Salvar status">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="erro-status" class="text-danger small d-none mb-2"></div>
+          <ul class="list-group list-group-flush" id="lista-status"></ul>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="fin-panel h-100 p-3">
+          <h2 class="h6 fw-semibold mb-3"><i class="bi bi-tv me-1 text-body-secondary"></i>Plataformas</h2>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-plataformas">
+            <input type="text" class="form-control" id="descricao-plataformas" placeholder="Nova plataforma..." aria-label="Nova plataforma">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-plataforma" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-outline-primary" type="button" id="adiciona-plataforma" title="Salvar plataforma">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="erro-plataforma" class="text-danger small d-none mb-2"></div>
+          <ul class="list-group list-group-flush" id="lista-plataforma"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

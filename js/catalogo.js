@@ -9,189 +9,251 @@ import { StatusView } from "./modulos/status/StatusView.js";
 import { TipoViewModel } from "./modulos/tipos/TipoViewModel.js";
 import { TiposView } from "./modulos/tipos/TiposView.js";
 
+function vincularCatalogo({
+  inputId,
+  inputDescricao,
+  btnAdicionar,
+  btnCancelar,
+  erroId,
+  mensagemVazio,
+  salvarFn,
+  renderFn,
+  resetFn,
+  aoAlterar
+}) {
+  const campoId = document.getElementById(inputId);
+  const campoDesc = document.getElementById(inputDescricao);
+  const botao = document.getElementById(btnAdicionar);
+  const cancelar = document.getElementById(btnCancelar);
+  const erroEl = document.getElementById(erroId);
+
+  const limparErro = () => {
+    if (!erroEl) return;
+    erroEl.classList.add("d-none");
+    erroEl.textContent = "";
+  };
+
+  const mostrarErro = (msg) => {
+    if (!erroEl) return;
+    erroEl.textContent = msg;
+    erroEl.classList.remove("d-none");
+  };
+
+  const limparCampos = () => {
+    resetFn?.();
+    if (campoId) campoId.value = "";
+    if (campoDesc) campoDesc.value = "";
+    cancelar?.classList.add("d-none");
+    limparErro();
+  };
+
+  const executarSalvar = async () => {
+    const descricao = campoDesc?.value?.trim() || "";
+    if (!descricao) {
+      mostrarErro(mensagemVazio);
+      campoDesc?.focus();
+      return;
+    }
+
+    limparErro();
+    const id = campoId?.value || null;
+    await salvarFn({ id, descricao });
+    await renderFn();
+    limparCampos();
+    await aoAlterar?.();
+  };
+
+  botao?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    await executarSalvar();
+  });
+
+  campoDesc?.addEventListener("keydown", async (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      await executarSalvar();
+    }
+  });
+
+  cancelar?.addEventListener("click", (e) => {
+    e.preventDefault();
+    limparCampos();
+  });
+}
+
 export async function inicializarCatalogo() {
-    const vm = new CatalogoViewModel();
-    const catalogoView = new CatalogoView(vm);  
-    const plataformaVM = new PlataformaViewModel();
-    const plataformaView = new PlataformasView(plataformaVM);
-    const statusVM = new StatusViewModel();
-    const statusView = new StatusView(statusVM);
-    const tipoVM = new TipoViewModel();
-    const tipoView = new TiposView(tipoVM);
-    //const botaoAdicionar = document.getElementById("adicionarCatalogo");
-    const botaoPlataforma = document.getElementById('adiciona-plataforma'); 
-    const botaoStatus = document.getElementById('adiciona-status'); 
-    const botaoTipo = document.getElementById('adiciona-tipo'); 
-    const formCatalogoHTML = await utils.carregarFormulario("/pages/partials/formCatalogo.html");
-    const searchInput = document.getElementById('search-input');
-    const searchButton = document.getElementById('search-button');
-    const btnBuscarCatalogo = document.getElementById("buscar-catalogo-button");
-    const searchInputCatalogo = document.getElementById("buscar-catalogo-input");
+  const vm = new CatalogoViewModel();
+  const catalogoView = new CatalogoView(vm);
+  const plataformaVM = new PlataformaViewModel();
+  const statusVM = new StatusViewModel();
+  const tipoVM = new TipoViewModel();
 
-    await plataformaView.renderCardPlataformas('lista-plataforma', 'Catalogo');
-    await statusView.renderCardStatus('lista-status', 'Catalogo');
-    await tipoView.renderCardTipos('lista-tipo', 'Catalogo');
-    await catalogoView.listarColecao();
-    
-    //Contagem
-    const resumo = vm.resumoGeral();
-    catalogoView.formHTML = formCatalogoHTML
-    catalogoView.renderContagemGeral("geral-progresso", "Progresso", resumo);
-    catalogoView.renderContagemGeral("geral-total", "Total", resumo);
-    catalogoView.renderContagemGeral("geral-pontuacao", "Pontuacao", resumo);
-    catalogoView.renderContagemGeral("geral-assistidos", "Assistidos", resumo);
-    catalogoView.renderContagemGeral("geral-episodios", "Episodios", resumo);
-    catalogoView.renderContagemGeral("geral-dias", "Dias", resumo);
-    catalogoView.renderContagemGeral("geral-horas", "Horas", resumo);
-    catalogoView.renderContagemGeral("contagem-completado", "Completado", resumo);
-    catalogoView.renderContagemGeral("contagem-assistindo", "Assistindo", resumo);
-    catalogoView.renderContagemGeral("contagem-dropped", "Dropped", resumo);
-    catalogoView.renderContagemGeral("contagem-emespera", "Em Espera", resumo);
-    catalogoView.renderContagemGeral("contagem-planejado", "Planejado", resumo);
-    //catalogoView.renderContagemGeral('contagem-anime','Anime', resumo)
-    catalogoView.renderContagemGeral("contagem-desenho", "Desenho", resumo);
-    catalogoView.renderContagemGeral("contagem-documentario", "Documentário", resumo);
-    catalogoView.renderContagemGeral("contagem-filme", "Filme", resumo);
-    catalogoView.renderContagemGeral("contagem-serie", "Serie", resumo);
-    catalogoView.renderContagemGeral("contagem-show", "Show", resumo);
-    catalogoView.renderContagemGeral("contagem-reality", "Reality", resumo);
-    //catalogoView.renderContagemGeral('contagem-manga','Manga', resumo)
+  const aoAlterarAuxiliar = async () => {
+    await catalogoView.popularFiltros();
+    await catalogoView.atualizarVisualizacoes();
+  };
 
-    //Estatísticas
-    catalogoView.renderEstatistica("Serie", "estatistica-serie");
-    catalogoView.renderEstatistica("Filme", "estatistica-filme");
-    catalogoView.renderEstatistica("Desenho", "estatistica-desenho");
+  const plataformaView = new PlataformasView(plataformaVM, { onAlterado: aoAlterarAuxiliar });
+  const statusView = new StatusView(statusVM, { onAlterado: aoAlterarAuxiliar });
+  const tipoView = new TiposView(tipoVM, { onAlterado: aoAlterarAuxiliar });
 
-    //Gráficos
-    catalogoView.renderGraficos();
+  catalogoView.formHTML = await utils.carregarFormulario("/pages/partials/formCatalogo.html");
 
-    //Adicionados Recentemente
-    //catalogoView.renderRecentes("recentes");
+  await Promise.all([
+    plataformaView.renderCardPlataformas("lista-plataforma", "Catalogo"),
+    statusView.renderCardStatus("lista-status", "Catalogo"),
+    tipoView.renderCardTipos("lista-tipo", "Catalogo"),
+    catalogoView.popularFiltros()
+  ]);
 
-    //Card por Status
-    catalogoView.renderCardStatus("Assistindo", "lista-assistindo");
-    catalogoView.renderCardStatus("Planejado", "lista-planejado");
-    catalogoView.renderCardStatus("Em Espera", "lista-espera");
-    catalogoView.renderCardStatus("Dropped", "lista-dropped");
+  await catalogoView.atualizarVisualizacoes();
 
-    //Card Top por Tipo
-    catalogoView.renderCardGeral("lista-geral");
-    catalogoView.renderCardTipo("Filme", "lista-filmes");
-    catalogoView.renderCardTipo("Serie", "lista-series");
+  // Botões principais do cabeçalho
+  document.getElementById("btn-novo-titulo")?.addEventListener("click", async () => {
+    await catalogoView.abrirModalCriarCatalogo();
+  });
 
-    //Card Frequentes
-    catalogoView.renderCardFrequentes("Serie", "frequentes-series");
-    catalogoView.renderCardFrequentes("Filme", "frequentes-filmes");
-    catalogoView.renderCardFrequentes("Desenho", "frequentes-desenho");
+  document.getElementById("btn-exportar-catalogo")?.addEventListener("click", () => {
+    catalogoView.exportarCSV();
+  });
 
-    //Adicionar Catalogo
-    // botaoAdicionar.addEventListener("click", async () => {
-    //     await catalogoView.abrirModalCriarCatalogo();
-    // });
+  // Alternância de abas (Coleção | Tabela | Estatísticas)
+  document.querySelectorAll("[data-cat-view]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const view = btn.dataset.catView;
+      catalogoView.abaAtiva = view;
 
-    //Adiciona plataforma
-    botaoPlataforma.addEventListener("click", async (evento) => { 
-        evento.preventDefault();   
+      document.querySelectorAll("[data-cat-view]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
 
-        const descricaoplataforma = document.getElementById('descricao-plataforma').value
-        const inputIdplataforma = document.getElementById('input-id-plataforma').value;
+      const ehColecao = view === "colecao";
+      const ehTabela = view === "tabela";
+      const ehStats = view === "estatisticas";
 
-        if (descricaoplataforma === '') {
-            alert('É necessário inserir uma plataforma!');
-            return
-        }
-        const plataforma = {
-            id: inputIdplataforma ? inputIdplataforma : null,
-            descricao: descricaoplataforma,
-            Tipo: 'Catalogo'
-        }          
-        await plataformaView.salvarPlataforma(plataforma);
-        await plataformaView.renderCardPlataformas('lista-plataforma', 'Catalogo');
+      document.getElementById("cat-secao-colecao")?.classList.toggle("d-none", !ehColecao);
+      document.getElementById("cat-secao-tabela")?.classList.toggle("d-none", !ehTabela);
+      document.getElementById("cat-secao-estatisticas")?.classList.toggle("d-none", !ehStats);
+      document.getElementById("cat-barra-filtros")?.classList.toggle("d-none", ehStats);
 
-        document.getElementById('descricao-plataforma').value = ''
-        document.getElementById('input-id-plataforma').value = ''
-    });
-
-  //Adiciona status
-    botaoStatus.addEventListener("click", async (evento) => { 
-        evento.preventDefault();   
-
-        const descricaostatus = document.getElementById('descricao-status').value
-        const inputIdstatus = document.getElementById('input-id-status').value;
-
-        if (descricaostatus === '') {
-            alert('É necessário inserir uma status!');
-            return
-        }
-        const status = {
-            id: inputIdstatus ? inputIdstatus : null,
-            descricao: descricaostatus,
-            Tipo: 'Catalogo'
-        }          
-        await statusView.salvarStatus(status);
-        await statusView.renderCardStatus('lista-status', 'Catalogo');
-
-        document.getElementById('descricao-status').value = ''
-        document.getElementById('input-id-status').value = ''
-    });
-
-  //Adiciona tipo   
-    botaoTipo.addEventListener("click", async (evento) => { 
-      evento.preventDefault();   
-
-      const descricaotipo = document.getElementById('descricao-tipo').value
-      const inputIdtipo = document.getElementById('input-id-tipo').value;
-
-      if (descricaotipo === '') {
-          alert('É necessário inserir uma tipo!');
-          return
+      if (ehStats) {
+        catalogoView.renderGraficos();
+      } else if (ehTabela) {
+        catalogoView.renderTabelaCatalogo();
       }
-      const tipo = {
-          id: inputIdtipo ? inputIdtipo : null,
-          descricao: descricaotipo,
-          Tipo: 'Catalogo'
-      }          
-      await tipoView.salvarTipo(tipo);
-      await tipoView.renderCardTipos('lista-tipo', 'Catalogo');
-      
-      document.getElementById('descricao-tipo').value = ''
-      document.getElementById('input-id-tipo').value = ''
     });
+  });
 
-    //Pesquisa no TMDB
-    searchButton.addEventListener('click', () => {
-        const query = searchInput.value.trim();
-        if (query) catalogoView.renderizarCardsBusca(query,'results-grid');
+  // Toggle da dimensão do gráfico de rosca
+  document.querySelectorAll(".cat-toggle-dist").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".cat-toggle-dist").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      catalogoView.dimensaoDistribuicao = btn.dataset.dim || "tipo";
+      catalogoView.renderGraficoDistribuicao();
     });
+  });
 
-    searchInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            const query = searchInput.value.trim();
-            if (query) catalogoView.renderizarCardsBusca(query,'results-grid');
-        }
+  // Filtros compartilhados
+  const aplicarFiltros = () => {
+    catalogoView.filtros.busca = document.getElementById("cat-filtro-busca")?.value || "";
+    catalogoView.filtros.tipoId = document.getElementById("cat-filtro-tipo")?.value || "";
+    catalogoView.filtros.statusId = document.getElementById("cat-filtro-status")?.value || "";
+    catalogoView.filtros.plataformaId = document.getElementById("cat-filtro-plataforma")?.value || "";
+    catalogoView.filtros.ordenacao = document.getElementById("cat-filtro-ordenacao")?.value || "recentes";
+    catalogoView.filtros.apenasComNota = Boolean(document.getElementById("cat-filtro-com-nota")?.checked);
+    catalogoView.filtros.apenasReassistidos = Boolean(document.getElementById("cat-filtro-reassistidos")?.checked);
+    catalogoView.paginaAtualColecao = 1;
+    catalogoView.aplicarFiltrosERenderizar();
+  };
+
+  ["cat-filtro-busca"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", aplicarFiltros);
+  });
+  [
+    "cat-filtro-tipo",
+    "cat-filtro-status",
+    "cat-filtro-plataforma",
+    "cat-filtro-ordenacao",
+    "cat-filtro-com-nota",
+    "cat-filtro-reassistidos"
+  ].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", aplicarFiltros);
+  });
+
+  document.getElementById("cat-btn-limpar-filtros")?.addEventListener("click", () => {
+    ["cat-filtro-busca", "cat-filtro-tipo", "cat-filtro-status", "cat-filtro-plataforma"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
     });
+    const ord = document.getElementById("cat-filtro-ordenacao");
+    if (ord) ord.value = "recentes";
+    const nota = document.getElementById("cat-filtro-com-nota");
+    if (nota) nota.checked = false;
+    const reas = document.getElementById("cat-filtro-reassistidos");
+    if (reas) reas.checked = false;
+    aplicarFiltros();
+  });
 
-    // Clique no botão de buscar na coleção local
-    btnBuscarCatalogo.addEventListener('click', () => {
-        const query = searchInputCatalogo.value.trim();
-        if (query) {
-            catalogoView.listarColecaoPorDescricao(query);
-        } else {
-            // Se o usuário limpar o campo e clicar em buscar, recarrega a coleção completa
-            catalogoView.listarColecao();
-        }
-    });
+  // Pesquisa no TMDB
+  const searchInput = document.getElementById("search-input");
+  const searchButton = document.getElementById("search-button");
 
-    // Apertar "Enter" no input de busca local
-    searchInputCatalogo.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            const query = searchInputCatalogo.value.trim();
-            if (query) {
-                catalogoView.listarColecaoPorDescricao(query);
-            } else {
-                catalogoView.listarColecao();
-            }
-        }
-    });
-};
+  const dispararBuscaTMDB = () => {
+    const query = searchInput?.value?.trim() || "";
+    if (!query) {
+      catalogoView.mostrarFeedbackTMDB("Digite o nome de um filme ou série para pesquisar.", "warning");
+      searchInput?.focus();
+      return;
+    }
+    catalogoView.renderizarCardsBusca(query, "results-grid");
+  };
 
+  searchButton?.addEventListener("click", dispararBuscaTMDB);
+  searchInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      dispararBuscaTMDB();
+    }
+  });
+
+  // Gestão de Tipos, Status e Plataformas (sem alert e com IDs padronizados)
+  vincularCatalogo({
+    inputId: "input-id-tipos",
+    inputDescricao: "descricao-tipos",
+    btnAdicionar: "adiciona-tipo",
+    btnCancelar: "cancelar-tipo",
+    erroId: "erro-tipo",
+    mensagemVazio: "Informe o nome do tipo de mídia.",
+    salvarFn: ({ id, descricao }) => tipoView.salvarTipo({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    renderFn: () => tipoView.renderCardTipos("lista-tipo", "Catalogo"),
+    resetFn: () => tipoView.resetarFormulario(),
+    aoAlterar: aoAlterarAuxiliar
+  });
+
+  vincularCatalogo({
+    inputId: "input-id-status",
+    inputDescricao: "descricao-status",
+    btnAdicionar: "adiciona-status",
+    btnCancelar: "cancelar-status",
+    erroId: "erro-status",
+    mensagemVazio: "Informe o nome do status.",
+    salvarFn: ({ id, descricao }) => statusView.salvarStatus({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    renderFn: () => statusView.renderCardStatus("lista-status", "Catalogo"),
+    resetFn: () => statusView.resetarFormulario(),
+    aoAlterar: aoAlterarAuxiliar
+  });
+
+  vincularCatalogo({
+    inputId: "input-id-plataformas",
+    inputDescricao: "descricao-plataformas",
+    btnAdicionar: "adiciona-plataforma",
+    btnCancelar: "cancelar-plataforma",
+    erroId: "erro-plataforma",
+    mensagemVazio: "Informe o nome da plataforma.",
+    salvarFn: ({ id, descricao }) =>
+      plataformaView.salvarPlataforma({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    renderFn: () => plataformaView.renderCardPlataformas("lista-plataforma", "Catalogo"),
+    resetFn: () => plataformaView.resetarFormulario(),
+    aoAlterar: aoAlterarAuxiliar
+  });
+}

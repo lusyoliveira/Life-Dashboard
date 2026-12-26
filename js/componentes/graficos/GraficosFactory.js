@@ -718,3 +718,348 @@ export function graficoEstudoProgressoAtivos(canvasId, cursos = []) {
   });
 }
 
+// ==================================================
+// CATÁLOGO: EVOLUÇÃO, DISTRIBUIÇÃO E NOTAS
+// ==================================================
+
+export function graficoCatalogoEvolucao(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels: dados?.labels || [],
+    datasets: [
+      {
+        label: "Adicionados",
+        data: dados?.adicionados || [],
+        backgroundColor: "rgba(37, 99, 235, 0.78)",
+        borderRadius: 5,
+        maxBarThickness: 28
+      },
+      {
+        label: "Concluídos",
+        data: dados?.concluidos || [],
+        backgroundColor: "rgba(22, 163, 74, 0.82)",
+        borderRadius: 5,
+        maxBarThickness: 28
+      }
+    ],
+    options: {
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: "top",
+          align: "end",
+          labels: { color: tema.corSecundaria, usePointStyle: true, boxWidth: 8, padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: tema.corBorda },
+          ticks: { color: tema.corSecundaria, precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+export function graficoCatalogoDistribuicao(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const valores = dados?.data || [];
+  const total = valores.reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "doughnut",
+    labels,
+    datasets: [
+      {
+        label: "Títulos",
+        data: valores,
+        backgroundColor: labels.map((_, i) => CORES_GRAFICOS[i % CORES_GRAFICOS.length]),
+        borderWidth: 2,
+        borderColor: tema.corFundoTooltip,
+        hoverOffset: 6
+      }
+    ],
+    options: {
+      cutout: "68%",
+      plugins: {
+        title: { display: false },
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: (ctx) => {
+              const val = Number(ctx.raw) || 0;
+              const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+              return `${ctx.label}: ${val} ${val === 1 ? "título" : "títulos"} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+export function graficoCatalogoComparativoNotas(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels: dados?.labels || [],
+    datasets: [
+      {
+        label: "Minha média",
+        data: dados?.pessoal || [],
+        backgroundColor: "rgba(37, 99, 235, 0.85)",
+        borderRadius: 5,
+        maxBarThickness: 28
+      },
+      {
+        label: "Média TMDB",
+        data: dados?.tmdb || [],
+        backgroundColor: "rgba(217, 119, 6, 0.78)",
+        borderRadius: 5,
+        maxBarThickness: 28
+      }
+    ],
+    options: {
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: "top",
+          align: "end",
+          labels: { color: tema.corSecundaria, usePointStyle: true, boxWidth: 8, padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toFixed(1)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          beginAtZero: true,
+          max: 10,
+          grid: { color: tema.corBorda },
+          ticks: { color: tema.corSecundaria, stepSize: 2 }
+        }
+      }
+    }
+  });
+}
+
+export function graficoCatalogoNotasDistribuicao(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const valores = dados?.data || [];
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels,
+    datasets: [
+      {
+        label: "Títulos",
+        data: valores,
+        backgroundColor: labels.map((n) => {
+          const nota = Number(n);
+          if (nota >= 9) return "#16a34a";
+          if (nota >= 7) return "#2563eb";
+          if (nota >= 5) return "#d97706";
+          return "#dc2626";
+        }),
+        borderRadius: 5,
+        maxBarThickness: 26
+      }
+    ],
+    options: {
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            title: (items) => `Nota ${items[0]?.label}`,
+            label: (ctx) => {
+              const v = Number(ctx.parsed.y) || 0;
+              return `${v} ${v === 1 ? "título" : "títulos"}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: tema.corBorda },
+          ticks: { color: tema.corSecundaria, precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+export function graficoCatalogoAssistidosPorAno(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const concluidos = dados?.concluidos || [];
+  const outros = dados?.outros || [];
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels,
+    datasets: [
+      {
+        label: "Concluídos",
+        data: concluidos,
+        backgroundColor: "rgba(22, 163, 74, 0.85)",
+        borderRadius: 4,
+        maxBarThickness: 38
+      },
+      {
+        label: "Iniciados / em andamento",
+        data: outros,
+        backgroundColor: "rgba(37, 99, 235, 0.65)",
+        borderRadius: 4,
+        maxBarThickness: 38
+      }
+    ],
+    options: {
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: "top",
+          align: "end",
+          labels: { color: tema.corSecundaria, usePointStyle: true, boxWidth: 8, padding: 12 }
+        },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            title: (items) => `Ano ${items[0]?.label}`,
+            footer: (items) => {
+              const total = items.reduce((acc, it) => acc + (Number(it.parsed?.y) || 0), 0);
+              return `Total: ${total} ${total === 1 ? "título" : "títulos"}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          grid: { color: tema.corBorda },
+          ticks: { color: tema.corSecundaria, precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+export function graficoCatalogoPorAnoLancamento(canvasId, dados) {
+  const tema = obterTemaGrafico();
+  const labels = dados?.labels || [];
+  const valores = dados?.data || [];
+  const total = valores.reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+  return criarGraficoCustom({
+    canvasId,
+    tipo: "bar",
+    labels,
+    datasets: [
+      {
+        label: "Títulos",
+        data: valores,
+        backgroundColor: "rgba(99, 102, 241, 0.8)",
+        borderRadius: 5,
+        maxBarThickness: 32
+      }
+    ],
+    options: {
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: tema.corFundoTooltip,
+          titleColor: tema.corTexto,
+          bodyColor: tema.corTexto,
+          borderColor: tema.corBorda,
+          borderWidth: 1,
+          padding: 10,
+          callbacks: {
+            title: (items) => `Lançamento: ${items[0]?.label}`,
+            label: (ctx) => {
+              const v = Number(ctx.parsed.y) || 0;
+              const pct = total > 0 ? ((v / total) * 100).toFixed(1) : "0.0";
+              return `${v} ${v === 1 ? "título" : "títulos"} (${pct}%)`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tema.corTexto }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: tema.corBorda },
+          ticks: { color: tema.corSecundaria, precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+
+

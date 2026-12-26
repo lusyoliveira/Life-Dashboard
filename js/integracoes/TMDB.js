@@ -51,7 +51,7 @@ const apiTMDB = {
                     };
                 });
         } catch (error) {
-            alert('Erro ao buscar programas na API!');
+            console.error('Erro ao buscar programas na API do TMDB:', error);
             throw error;
         }
     },
