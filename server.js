@@ -871,7 +871,308 @@ const db = {
 
     return lista;
   })(),
-  catalogo: [],
+  catalogo: (() => {
+    const hoje = new Date();
+    const diasAtras = (dias) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - dias);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const isoDiasAtras = (dias) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - dias, 20, 0, 0);
+      return d.toISOString();
+    };
+
+    return [
+      {
+        id: 1,
+        titulo: 'Ruptura',
+        original_name: 'Severance',
+        capa: '',
+        poster_path: '',
+        tipoId: 4, // Série
+        statusId: 6, // Assistindo
+        plataformaId: 2, // Prime Video
+        inicio: diasAtras(18),
+        fim: null,
+        episodios: 19,
+        assistidos: 12,
+        temporadas: 2,
+        score: 9.5,
+        vezes: 1,
+        adicao: isoDiasAtras(22),
+        id_tmdb: '',
+        overview: 'Funcionários de uma empresa de biotecnologia passam por um procedimento que separa cirurgicamente suas memórias pessoais e profissionais.',
+        popularity: 92.4,
+        first_air_date: '2022-02-18',
+        year: 2022,
+        vote_average: 8.4
+      },
+      {
+        id: 2,
+        titulo: 'Frieren e a Jornada para o Além',
+        original_name: 'Sousou no Frieren',
+        capa: '',
+        poster_path: '',
+        tipoId: 5, // Anime
+        statusId: 9, // Completo
+        plataformaId: 3, // Crunchyroll
+        inicio: diasAtras(75),
+        fim: diasAtras(42),
+        episodios: 28,
+        assistidos: 28,
+        temporadas: 1,
+        score: 10,
+        vezes: 2,
+        adicao: isoDiasAtras(80),
+        id_tmdb: '',
+        overview: 'Após derrotar o Rei Demônio, a maga elfa Frieren inicia uma jornada introspectiva para compreender melhor o tempo e as relações humanas.',
+        popularity: 88.1,
+        first_air_date: '2023-09-29',
+        year: 2023,
+        vote_average: 8.9
+      },
+      {
+        id: 3,
+        titulo: 'Duna: Parte Dois',
+        original_name: 'Dune: Part Two',
+        capa: '',
+        poster_path: '',
+        tipoId: 6, // Filme
+        statusId: 9, // Completo
+        plataformaId: 2, // Prime Video
+        inicio: diasAtras(35),
+        fim: diasAtras(35),
+        episodios: 1,
+        assistidos: 1,
+        temporadas: 0,
+        score: 9,
+        vezes: 2,
+        adicao: isoDiasAtras(38),
+        id_tmdb: '',
+        overview: 'Paul Atreides se une a Chani e aos Fremen em uma jornada de vingança contra os conspiradores que destruíram sua família.',
+        popularity: 96.5,
+        first_air_date: '2024-02-27',
+        year: 2024,
+        vote_average: 8.2
+      },
+      {
+        id: 4,
+        titulo: 'O Urso',
+        original_name: 'The Bear',
+        capa: '',
+        poster_path: '',
+        tipoId: 4, // Série
+        statusId: 6, // Assistindo
+        plataformaId: 4, // Disney+
+        inicio: diasAtras(14),
+        fim: null,
+        episodios: 28,
+        assistidos: 19,
+        temporadas: 3,
+        score: 8.5,
+        vezes: 1,
+        adicao: isoDiasAtras(16),
+        id_tmdb: '',
+        overview: 'Um jovem chef premiado retorna a Chicago para administrar a modesta lanchonete de sua família em meio a desafios intensos.',
+        popularity: 79.3,
+        first_air_date: '2022-06-23',
+        year: 2022,
+        vote_average: 8.6
+      },
+      {
+        id: 5,
+        titulo: 'Dark',
+        original_name: 'Dark',
+        capa: '',
+        poster_path: '',
+        tipoId: 4, // Série
+        statusId: 7, // Re-Assistindo
+        plataformaId: 1, // Netflix
+        inicio: diasAtras(10),
+        fim: null,
+        episodios: 26,
+        assistidos: 9,
+        temporadas: 3,
+        score: 9.5,
+        vezes: 3,
+        adicao: isoDiasAtras(145),
+        id_tmdb: '',
+        overview: 'O desaparecimento de duas crianças em uma cidade alemã expõe segredos e conexões entre quatro famílias através de diferentes gerações.',
+        popularity: 71.2,
+        first_air_date: '2017-12-01',
+        year: 2017,
+        vote_average: 8.4
+      },
+      {
+        id: 6,
+        titulo: 'Nosso Planeta',
+        original_name: 'Our Planet',
+        capa: '',
+        poster_path: '',
+        tipoId: 7, // Documentário
+        statusId: 9, // Completo
+        plataformaId: 1, // Netflix
+        inicio: '2025-03-10',
+        fim: '2025-03-24',
+        episodios: 8,
+        assistidos: 8,
+        temporadas: 1,
+        score: 9,
+        vezes: 1,
+        adicao: '2025-03-08T20:00:00.000Z',
+        id_tmdb: '',
+        overview: 'Uma jornada visual pelas maravilhas naturais do planeta e o impacto das mudanças climáticas nos habitats selvagens.',
+        popularity: 54.0,
+        first_air_date: '2019-04-05',
+        year: 2019,
+        vote_average: 8.8
+      },
+      {
+        id: 7,
+        titulo: 'A Viagem de Chihiro',
+        original_name: 'Sen to Chihiro no Kamikakushi',
+        capa: '',
+        poster_path: '',
+        tipoId: 6, // Filme
+        statusId: 9, // Completo
+        plataformaId: 1, // Netflix
+        inicio: '2024-08-14',
+        fim: '2024-08-14',
+        episodios: 1,
+        assistidos: 1,
+        temporadas: 0,
+        score: 9.5,
+        vezes: 4,
+        adicao: '2024-08-10T20:00:00.000Z',
+        id_tmdb: '',
+        overview: 'Durante a mudança de sua família, Chihiro entra em um mundo habitado por espíritos e criaturas mágicas para salvar seus pais.',
+        popularity: 82.6,
+        first_air_date: '2001-07-20',
+        year: 2001,
+        vote_average: 8.5
+      },
+      {
+        id: 8,
+        titulo: 'Andor',
+        original_name: 'Andor',
+        capa: '',
+        poster_path: '',
+        tipoId: 4, // Série
+        statusId: 8, // Planejando
+        plataformaId: 4, // Disney+
+        inicio: null,
+        fim: null,
+        episodios: 12,
+        assistidos: 0,
+        temporadas: 1,
+        score: 0,
+        vezes: 0,
+        adicao: isoDiasAtras(5),
+        id_tmdb: '',
+        overview: 'A jornada de Cassian Andor anos antes dos eventos de Rogue One, mostrando o nascimento da resistência contra o Império.',
+        popularity: 68.4,
+        first_air_date: '2022-09-21',
+        year: 2022,
+        vote_average: 8.2
+      },
+      {
+        id: 9,
+        titulo: 'Jujutsu Kaisen',
+        original_name: 'Jujutsu Kaisen',
+        capa: '',
+        poster_path: '',
+        tipoId: 5, // Anime
+        statusId: 10, // Pausado
+        plataformaId: 3, // Crunchyroll
+        inicio: diasAtras(52),
+        fim: null,
+        episodios: 47,
+        assistidos: 24,
+        temporadas: 2,
+        score: 8,
+        vezes: 1,
+        adicao: isoDiasAtras(58),
+        id_tmdb: '',
+        overview: 'Um estudante engole um talismã amaldiçoado e passa a integrar uma escola secreta de feiticeiros para enfrentar maldições.',
+        popularity: 90.0,
+        first_air_date: '2020-10-03',
+        year: 2020,
+        vote_average: 8.6
+      },
+      {
+        id: 10,
+        titulo: 'Oppenheimer',
+        original_name: 'Oppenheimer',
+        capa: '',
+        poster_path: '',
+        tipoId: 6, // Filme
+        statusId: 9, // Completo
+        plataformaId: 2, // Prime Video
+        inicio: '2025-09-18',
+        fim: '2025-09-18',
+        episodios: 1,
+        assistidos: 1,
+        temporadas: 0,
+        score: 8.5,
+        vezes: 1,
+        adicao: '2025-09-15T20:00:00.000Z',
+        id_tmdb: '',
+        overview: 'A história do físico J. Robert Oppenheimer e seu papel central no desenvolvimento do Projeto Manhattan.',
+        popularity: 85.9,
+        first_air_date: '2023-07-19',
+        year: 2023,
+        vote_average: 8.1
+      },
+      {
+        id: 11,
+        titulo: 'Planeta Terra III',
+        original_name: 'Planet Earth III',
+        capa: '',
+        poster_path: '',
+        tipoId: 7, // Documentário
+        statusId: 8, // Planejando
+        plataformaId: 4, // Disney+
+        inicio: null,
+        fim: null,
+        episodios: 8,
+        assistidos: 0,
+        temporadas: 1,
+        score: 0,
+        vezes: 0,
+        adicao: isoDiasAtras(12),
+        id_tmdb: '',
+        overview: 'Novos registros em alta definição revelam comportamentos inéditos da fauna em ecossistemas extremos ao redor do mundo.',
+        popularity: 42.3,
+        first_air_date: '2023-10-22',
+        year: 2023,
+        vote_average: 8.7
+      },
+      {
+        id: 12,
+        titulo: '1899',
+        original_name: '1899',
+        capa: '',
+        poster_path: '',
+        tipoId: 4, // Série
+        statusId: 11, // Dropado
+        plataformaId: 1, // Netflix
+        inicio: diasAtras(130),
+        fim: diasAtras(120),
+        episodios: 8,
+        assistidos: 3,
+        temporadas: 1,
+        score: 5.5,
+        vezes: 1,
+        adicao: isoDiasAtras(135),
+        id_tmdb: '',
+        overview: 'Passageiros de um navio a vapor rumo a Nova York encontram um mistério perturbador após cruzarem com uma embarcação à deriva.',
+        popularity: 48.2,
+        first_air_date: '2022-11-17',
+        year: 2022,
+        vote_average: 7.4
+      }
+    ];
+  })(),
   temporada: [],
   episodios: [],
   etiquetas: [
@@ -1312,6 +1613,106 @@ const normalizePayload = (collection, body = {}) => {
     delete normalized.Link;
     delete normalized.Anotacoes;
   }
+
+  if (collection === 'catalogo') {
+    const parseNum = (v) => {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+      if (typeof v === 'string') {
+        const limpo = v.replace(',', '.').replace(/[^\d.-]/g, '').trim();
+        if (!limpo) return 0;
+        const num = Number(limpo);
+        return Number.isFinite(num) ? num : 0;
+      }
+      return 0;
+    };
+    const parseRefId = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const bruto = typeof v === 'object' ? v?.id : v;
+      if (bruto === null || bruto === undefined || bruto === '') return null;
+      const num = Number(bruto);
+      return Number.isNaN(num) ? bruto : num;
+    };
+    const tem = (chave) => Object.prototype.hasOwnProperty.call(normalized, chave);
+
+    if (normalized.Titulo !== undefined && normalized.titulo === undefined) normalized.titulo = normalized.Titulo;
+    if (normalized.Capa !== undefined && normalized.capa === undefined) normalized.capa = normalized.Capa;
+    if (normalized.Tipo !== undefined && normalized.tipoId === undefined) normalized.tipoId = normalized.Tipo;
+    if (normalized.Status !== undefined && normalized.statusId === undefined) normalized.statusId = normalized.Status;
+    if (normalized.Plataforma !== undefined && normalized.plataformaId === undefined) normalized.plataformaId = normalized.Plataforma;
+    if (normalized.Inicio !== undefined && normalized.inicio === undefined) normalized.inicio = normalized.Inicio;
+    if (normalized.Fim !== undefined && normalized.fim === undefined) normalized.fim = normalized.Fim;
+    if (normalized.Episodios !== undefined && normalized.episodios === undefined) normalized.episodios = normalized.Episodios;
+    if (normalized.Assistidos !== undefined && normalized.assistidos === undefined) normalized.assistidos = normalized.Assistidos;
+    if (normalized.Temporadas !== undefined && normalized.temporadas === undefined) normalized.temporadas = normalized.Temporadas;
+    if (normalized.Score !== undefined && normalized.score === undefined) normalized.score = normalized.Score;
+    if (normalized.Vezes !== undefined && normalized.vezes === undefined) normalized.vezes = normalized.Vezes;
+    if (normalized.Adicao !== undefined && normalized.adicao === undefined) normalized.adicao = normalized.Adicao;
+    if (normalized.IdTMDB !== undefined && normalized.id_tmdb === undefined) normalized.id_tmdb = normalized.IdTMDB;
+    if (normalized.Original_Name !== undefined && normalized.original_name === undefined) normalized.original_name = normalized.Original_Name;
+    if (normalized.Overview !== undefined && normalized.overview === undefined) normalized.overview = normalized.Overview;
+    if (normalized.Poster_Path !== undefined && normalized.poster_path === undefined) normalized.poster_path = normalized.Poster_Path;
+    if (normalized.Popularity !== undefined && normalized.popularity === undefined) normalized.popularity = normalized.Popularity;
+    if (normalized.First_Air_Date !== undefined && normalized.first_air_date === undefined) normalized.first_air_date = normalized.First_Air_Date;
+    if (normalized.Year !== undefined && normalized.year === undefined) normalized.year = normalized.Year;
+    if (normalized.Vote_Average !== undefined && normalized.vote_average === undefined) normalized.vote_average = normalized.Vote_Average;
+
+    if (tem('titulo') && typeof normalized.titulo === 'string') normalized.titulo = normalized.titulo.trim();
+    if (tem('original_name') && typeof normalized.original_name === 'string') normalized.original_name = normalized.original_name.trim();
+    if (tem('overview') && typeof normalized.overview === 'string') normalized.overview = normalized.overview.trim();
+    if (tem('capa')) normalized.capa = typeof normalized.capa === 'string' ? normalized.capa.trim() : '';
+    if (tem('poster_path')) normalized.poster_path = typeof normalized.poster_path === 'string' ? normalized.poster_path.trim() : '';
+    if (tem('tipoId')) normalized.tipoId = parseRefId(normalized.tipoId);
+    if (tem('statusId')) normalized.statusId = parseRefId(normalized.statusId);
+    if (tem('plataformaId')) normalized.plataformaId = parseRefId(normalized.plataformaId);
+    if (tem('episodios')) normalized.episodios = Math.max(0, Math.round(parseNum(normalized.episodios)));
+    if (tem('assistidos')) normalized.assistidos = Math.max(0, Math.round(parseNum(normalized.assistidos)));
+    if (tem('temporadas')) normalized.temporadas = Math.max(0, Math.round(parseNum(normalized.temporadas)));
+    if (tem('score')) normalized.score = Math.min(10, Math.max(0, Number(parseNum(normalized.score).toFixed(1))));
+    if (tem('vezes')) normalized.vezes = Math.max(0, Math.round(parseNum(normalized.vezes)));
+    if (tem('vote_average')) normalized.vote_average = Math.min(10, Math.max(0, Number(parseNum(normalized.vote_average).toFixed(1))));
+    if (tem('popularity')) normalized.popularity = Math.max(0, Number(parseNum(normalized.popularity).toFixed(1)));
+    if (tem('year')) {
+      const anoNum = Math.round(parseNum(normalized.year));
+      normalized.year = anoNum >= 1880 && anoNum <= 2100 ? anoNum : null;
+    }
+    if (tem('inicio') && normalized.inicio === '') normalized.inicio = null;
+    if (tem('fim') && normalized.fim === '') normalized.fim = null;
+    if (tem('first_air_date') && normalized.first_air_date === '') normalized.first_air_date = null;
+    if (tem('id_tmdb')) normalized.id_tmdb = normalized.id_tmdb !== null && normalized.id_tmdb !== undefined ? String(normalized.id_tmdb).trim() : '';
+    if (!tem('poster_path') && tem('capa') && normalized.capa) {
+      normalized.poster_path = normalized.capa;
+    }
+    if (!tem('adicao') && !normalized.id) {
+      normalized.adicao = new Date().toISOString();
+    }
+
+    delete normalized.Titulo;
+    delete normalized.Capa;
+    delete normalized.Tipo;
+    delete normalized.Status;
+    delete normalized.Plataforma;
+    delete normalized.Inicio;
+    delete normalized.Fim;
+    delete normalized.Episodios;
+    delete normalized.Assistidos;
+    delete normalized.Temporadas;
+    delete normalized.Score;
+    delete normalized.Vezes;
+    delete normalized.Adicao;
+    delete normalized.IdTMDB;
+    delete normalized.Original_Name;
+    delete normalized.Overview;
+    delete normalized.Poster_Path;
+    delete normalized.Popularity;
+    delete normalized.First_Air_Date;
+    delete normalized.Year;
+    delete normalized.Vote_Average;
+    delete normalized.Dias;
+    delete normalized.Progresso;
+    delete normalized.dias;
+    delete normalized.progresso;
+  }
+
 
   if (collection === 'transacoes') {
     const parseNum = (v) => {

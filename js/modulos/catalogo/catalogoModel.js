@@ -1,120 +1,155 @@
 import Temporada from "./temporadaModel.js";
 
-export default class Catalogo {
-    id
-    Titulo
-    Capa
-    Tipo
-    Status
-    Plataforma
-    Inicio
-    Fim
-    Episodios
-    Assistidos
-    Temporadas
-    Score
-    Vezes
-    Adicao
-    IdTMDB
-    Original_Name
-    Overview    
-    Poster_Path
-    Popularity
-    First_Air_Date
-    Year
-    Vote_Average
-    listaTemporadas
+function parseDataSegura(valor) {
+    if (!valor) return null;
+    if (valor instanceof Date) {
+        return Number.isNaN(valor.getTime()) ? null : valor;
+    }
+    const texto = String(valor).trim();
+    if (!texto || texto.toLowerCase() === "n/a") return null;
+    const matchISO = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (matchISO) {
+        return new Date(Number(matchISO[1]), Number(matchISO[2]) - 1, Number(matchISO[3]), 12, 0, 0);
+    }
+    const data = new Date(texto);
+    return Number.isNaN(data.getTime()) ? null : data;
+}
 
-     constructor(id, Titulo, Capa, Tipo, Status, Plataforma, Inicio, Fim, Episodios, Assistidos, Temporadas, Score = 0, Vezes = 0, Adicao = new Date(), IdTMDB, Original_Name, Overview , Poster_Path, Popularity, First_Air_Date, Year, Vote_Average, listaTemporadas = []) {
-        this.id = id
-        this.Titulo = Titulo
-        this.Capa = Capa
-        this.Tipo = Tipo
-        this.Status = Status
-        this.Plataforma = Plataforma
-        this.Inicio = Inicio ? new Date(Inicio) : null
-        this.Fim = Fim ? new Date(Fim) : null
-        this.Episodios = Episodios
-        this.Assistidos = Assistidos
-        this.Temporadas = Temporadas
-        this.Score = Score ?? 0
-        this.Vezes = Vezes ?? 0
-        this.Adicao = Adicao ? new Date(Adicao) : new Date()
-        this.IdTMDB = IdTMDB
-        this.Original_Name = Original_Name
-        this.Overview = Overview
-        this.Poster_Path = Poster_Path
-        this.Popularity = Popularity
-        this.First_Air_Date = First_Air_Date
-        this.Year = Year
-        this.Vote_Average = Vote_Average
+export default class Catalogo {
+    id;
+    Titulo;
+    Capa;
+    Tipo;
+    Status;
+    Plataforma;
+    Inicio;
+    Fim;
+    Episodios;
+    Assistidos;
+    Temporadas;
+    Score;
+    Vezes;
+    Adicao;
+    IdTMDB;
+    Original_Name;
+    Overview;
+    Poster_Path;
+    Popularity;
+    First_Air_Date;
+    Year;
+    Vote_Average;
+    listaTemporadas;
+
+    constructor(
+        id,
+        Titulo = "",
+        Capa = "",
+        Tipo = null,
+        Status = null,
+        Plataforma = null,
+        Inicio = null,
+        Fim = null,
+        Episodios = 0,
+        Assistidos = 0,
+        Temporadas = 0,
+        Score = 0,
+        Vezes = 0,
+        Adicao = new Date(),
+        IdTMDB = "",
+        Original_Name = "",
+        Overview = "",
+        Poster_Path = "",
+        Popularity = 0,
+        First_Air_Date = null,
+        Year = null,
+        Vote_Average = 0,
+        listaTemporadas = []
+    ) {
+        this.id = id;
+        this.Titulo = String(Titulo || "").trim();
+        this.Capa = typeof Capa === "string" ? Capa.trim() : "";
+        this.Tipo = Tipo && typeof Tipo === "object"
+            ? { id: Tipo.id ?? null, descricao: Tipo.descricao ?? "Desconhecido" }
+            : (Tipo ?? { id: null, descricao: "Desconhecido" });
+        this.Status = Status && typeof Status === "object"
+            ? { id: Status.id ?? null, descricao: Status.descricao ?? "Desconhecido" }
+            : (Status ?? { id: null, descricao: "Desconhecido" });
+        this.Plataforma = Plataforma && typeof Plataforma === "object"
+            ? { id: Plataforma.id ?? null, descricao: Plataforma.descricao ?? "Desconhecida" }
+            : (Plataforma ?? { id: null, descricao: "Desconhecida" });
+        this.Inicio = parseDataSegura(Inicio);
+        this.Fim = parseDataSegura(Fim);
+        this.Episodios = Math.max(0, Math.round(Number(Episodios) || 0));
+        this.Assistidos = Math.max(0, Math.round(Number(Assistidos) || 0));
+        this.Temporadas = Math.max(0, Math.round(Number(Temporadas) || 0));
+        this.Score = Math.min(10, Math.max(0, Number(Score) || 0));
+        this.Vezes = Math.max(0, Math.round(Number(Vezes) || 0));
+        this.Adicao = parseDataSegura(Adicao) || new Date();
+        this.IdTMDB = IdTMDB !== null && IdTMDB !== undefined ? String(IdTMDB).trim() : "";
+        this.Original_Name = String(Original_Name || "").trim();
+        this.Overview = String(Overview || "").trim();
+        this.Poster_Path = typeof Poster_Path === "string" && Poster_Path.trim()
+            ? Poster_Path.trim()
+            : this.Capa;
+        this.Popularity = Math.max(0, Number(Popularity) || 0);
+        this.First_Air_Date = First_Air_Date || null;
+        const anoNum = Number(Year);
+        this.Year = Number.isFinite(anoNum) && anoNum >= 1880 && anoNum <= 2100 ? Math.round(anoNum) : null;
+        this.Vote_Average = Math.min(10, Math.max(0, Number(Vote_Average) || 0));
         this.listaTemporadas = (Array.isArray(listaTemporadas) ? listaTemporadas : []).map(
-            temp => new Temporada(temp.id, 
-                                    temp.tituloId, 
-                                    temp.id_tmdb_temporada, 
-                                    temp.numero_temporada, 
-                                    temp.nome_temporada, 
-                                    temp.sinopse, 
-                                    temp.estreia, 
-                                    temp.poster, 
-                                    temp.votos, 
-                                    temp.quantidade_episodios, 
-                                    temp.listaEpisodios)
+            (temp) =>
+                new Temporada(
+                    temp.id,
+                    temp.tituloId,
+                    temp.id_tmdb_temporada,
+                    temp.numero_temporada,
+                    temp.nome_temporada,
+                    temp.sinopse,
+                    temp.estreia,
+                    temp.poster,
+                    temp.votos,
+                    temp.quantidade_episodios,
+                    temp.listaEpisodios
+                )
         );
-        // this.listaTemporadas = listaTemporadas.map(
-        //     temp => new Temporada(temp.id, 
-        //                             temp.tituloId, 
-        //                             temp.id_tmdb_temporada, 
-        //                             temp.numero_temporada, 
-        //                             temp.nome_temporada, 
-        //                             temp.sinopse, 
-        //                             temp.estreia, 
-        //                             temp.poster, 
-        //                             temp.votos, 
-        //                             temp.quantidade_episodios, 
-        //                             temp.listaEpisodios)
-        // );
     }
 
     get Dias() {
-
-        if (!this.Inicio || isNaN(this.Inicio)) {
+        if (!this.Inicio || Number.isNaN(this.Inicio.getTime())) {
             return 0;
         }
 
-        const dataFimBruta = this.Fim && !isNaN(this.Fim)
+        const dataFimBruta = this.Fim && !Number.isNaN(this.Fim.getTime())
             ? this.Fim
             : new Date();
 
-        const inicio = new Date(
-            this.Inicio.getFullYear(),
-            this.Inicio.getMonth(),
-            this.Inicio.getDate()
-        );
-
-        const fim = new Date(
-            dataFimBruta.getFullYear(),
-            dataFimBruta.getMonth(),
-            dataFimBruta.getDate()
-        );
-
-        if (inicio.getTime() === fim.getTime()) {
-            return 1;
-        }
+        const inicio = new Date(this.Inicio.getFullYear(), this.Inicio.getMonth(), this.Inicio.getDate());
+        const fim = new Date(dataFimBruta.getFullYear(), dataFimBruta.getMonth(), dataFimBruta.getDate());
 
         const diffMs = fim - inicio;
+        if (diffMs < 0) return 0;
+        if (diffMs === 0) return 1;
 
-        if (diffMs < 0) {
-            return 0;
-        }
-
-        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
     }
 
-    get Progresso () {
-        if (!this.Assistidos || !this.Episodios || isNaN(this.Assistidos) || isNaN(this.Episodios)) {
-            return 0;
+    get Progresso() {
+        if (this.Episodios <= 0) return 0;
+        const pct = Math.round((this.Assistidos / this.Episodios) * 100);
+        return Math.min(100, Math.max(0, pct));
+    }
+
+    get MinutosEstimadosAssistidos() {
+        const tipoTexto = String(this.Tipo?.descricao || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        const multVezes = Math.max(1, this.Vezes || 1);
+        if (tipoTexto.includes("filme")) {
+            const qtd = this.Assistidos > 0 ? 1 : 0;
+            return qtd * 110 * multVezes;
         }
-            return (this.Assistidos / this.Episodios) * 100; 
+        const duracaoEp = tipoTexto.includes("anime") ? 24 : tipoTexto.includes("document") ? 50 : 42;
+        return this.Assistidos * duracaoEp * multVezes;
     }
 }
