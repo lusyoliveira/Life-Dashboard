@@ -31,6 +31,7 @@ export default class Catalogo {
     Vezes;
     Adicao;
     IdTMDB;
+    IdMAL;
     Original_Name;
     Overview;
     Poster_Path;
@@ -63,7 +64,8 @@ export default class Catalogo {
         First_Air_Date = null,
         Year = null,
         Vote_Average = 0,
-        listaTemporadas = []
+        listaTemporadas = [],
+        IdMAL = ""
     ) {
         this.id = id;
         this.Titulo = String(Titulo || "").trim();
@@ -86,6 +88,8 @@ export default class Catalogo {
         this.Vezes = Math.max(0, Math.round(Number(Vezes) || 0));
         this.Adicao = parseDataSegura(Adicao) || new Date();
         this.IdTMDB = IdTMDB !== null && IdTMDB !== undefined ? String(IdTMDB).trim() : "";
+        const idMalStr = IdMAL !== null && IdMAL !== undefined ? String(IdMAL).trim() : "";
+        this.IdMAL = /^\d+$/.test(idMalStr) ? idMalStr : "";
         this.Original_Name = String(Original_Name || "").trim();
         this.Overview = String(Overview || "").trim();
         this.Poster_Path = typeof Poster_Path === "string" && Poster_Path.trim()
@@ -139,12 +143,29 @@ export default class Catalogo {
         return Math.min(100, Math.max(0, pct));
     }
 
+    get ehLeitura() {
+        const tipoTexto = String(this.Tipo?.descricao || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        return (
+            tipoTexto.includes("manga") ||
+            tipoTexto.includes("livro") ||
+            tipoTexto.includes("novel") ||
+            tipoTexto.includes("book")
+        );
+    }
+
     get MinutosEstimadosAssistidos() {
         const tipoTexto = String(this.Tipo?.descricao || "")
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "");
         const multVezes = Math.max(1, this.Vezes || 1);
+        if (this.ehLeitura) {
+            // Estimativa leve: ~8 min por capítulo de mangá/livro
+            return this.Assistidos * 8 * multVezes;
+        }
         if (tipoTexto.includes("filme")) {
             const qtd = this.Assistidos > 0 ? 1 : 0;
             return qtd * 110 * multVezes;

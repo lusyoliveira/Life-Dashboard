@@ -30,14 +30,20 @@
     import { PomodoroView } from "./modulos/pomodoro/PomodoroView.js";
     import { DiarioViewModel } from "./modulos/diario/DiarioViewModel.js";
     import { DiarioView } from "./modulos/diario/DiarioView.js";
+    import apiMAL from "./integracoes/MyAnimeList.js";
 
     let climaIntervalId = null;
+    let malIntervalId = null;
     let pomodoroViewAtivo = null;
 
    export async function inicializarHome() {
     if (climaIntervalId) {
         clearInterval(climaIntervalId);
         climaIntervalId = null;
+    }
+    if (malIntervalId) {
+        clearInterval(malIntervalId);
+        malIntervalId = null;
     }
     if (pomodoroViewAtivo) {
         pomodoroViewAtivo.destruir();
@@ -111,11 +117,21 @@
                     return;
                 }
                 try {
-                    const resultado = await clvm.atualizarClima(configuracoes);
+                    const configAtual = (await cfvm.obterConfiguracoes())[0];
+                    if (!configAtual?.ativaClima) {
+                        if (climaIntervalId) {
+                            clearInterval(climaIntervalId);
+                            climaIntervalId = null;
+                        }
+                        climaView.ocultarClima('clima');
+                        return;
+                    }
+
+                    const resultado = await clvm.atualizarClima(configAtual);
                     if (resultado.atualizado) {
                         await climaView.exibirClima('clima', {
                             ativaClima: true,
-                            cidadeConfig: configuracoes.cidade
+                            cidadeConfig: configAtual.cidade
                         });
                     }
                 } catch (erro) {
@@ -129,6 +145,30 @@
             climaIntervalId = setInterval(sincronizarClima, intervaloMinutos * 60000);
         } else {
             climaView.ocultarClima('clima');
+        }
+
+        if (configuracoes?.ativaMAL) {
+            const verificarMAL = async () => {
+                try {
+                    const configAtual = (await cfvm.obterConfiguracoes())[0];
+                    if (!configAtual?.ativaMAL) {
+                        if (malIntervalId) {
+                            clearInterval(malIntervalId);
+                            malIntervalId = null;
+                        }
+                        return;
+                    }
+                    const res = await apiMAL.executarVerificacaoDiaria(configAtual);
+                    if (res?.ok && ((res.inseridosAnime || 0) + (res.inseridosManga || 0)) > 0) {
+                        await cvm.obterCatalogo();
+                        catalogoView.renderAssistindo(['Assistindo', 'Re-Assistindo'], 'lista-assistindo');
+                    }
+                } catch (erro) {
+                    console.warn('Verificação diária do MyAnimeList não concluída:', erro?.message || erro);
+                }
+            };
+            verificarMAL();
+            malIntervalId = setInterval(verificarMAL, 60 * 60 * 1000);
         }
 
         contagemView.exibirContagem('contagemRegressiva')
@@ -228,3 +268,4 @@
         });
 
     } 
+

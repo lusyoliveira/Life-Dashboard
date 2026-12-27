@@ -15,6 +15,7 @@ import { CORES_GRAFICOS } from "../../componentes/graficos/coresGraficos.js";
 import { criarDataTable } from "../../componentes/tabelas/DataTable.js";
 import { abrirModalAcao } from "../../Utils/modal.js";
 import Catalogo from "./catalogoModel.js";
+import apiMAL from "../../integracoes/MyAnimeList.js";
 
 function escapar(texto) {
   return utils.escaparHTML(texto);
@@ -25,6 +26,8 @@ function obterIconeTipo(tipo = "") {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+  if (t.includes("manga")) return "bi-journal-bookmark";
+  if (t.includes("livro") || t.includes("novel") || t.includes("book")) return "bi-book";
   if (t.includes("filme")) return "bi-film";
   if (t.includes("anime")) return "bi-stars";
   if (t.includes("document")) return "bi-camera-reels";
@@ -94,6 +97,67 @@ export class CatalogoView {
     el.textContent = mensagem;
   }
 
+  mostrarFeedbackMAL(mensagem, tipo = "info") {
+    const el = document.getElementById("cat-mal-feedback");
+    if (!el) return;
+    if (!mensagem) {
+      el.className = "alert py-2 px-3 small d-none mt-2 mb-0";
+      el.textContent = "";
+      return;
+    }
+    el.className = `alert alert-${tipo} py-2 px-3 small mt-2 mb-0`;
+    el.textContent = mensagem;
+  }
+
+  exibirRetornoMALSync(malSync) {
+    if (!malSync || malSync.skipped) return;
+    if (malSync.ok) {
+      this.mostrarFeedbackMAL(malSync.mensagem || "Alteração sincronizada com o MyAnimeList.", "success");
+    } else if (malSync.mensagem) {
+      this.mostrarFeedbackMAL(
+        `Salvo localmente, mas não foi possível sincronizar com o MyAnimeList: ${malSync.mensagem}`,
+        "warning"
+      );
+    }
+  }
+
+  async atualizarBarraMAL() {
+    const bar = document.getElementById("cat-mal-bar");
+    const texto = document.getElementById("cat-mal-status-texto");
+    const btnSync = document.getElementById("btn-sync-mal-catalogo");
+    if (!bar || !texto) return;
+
+    try {
+      const status = await apiMAL.obterStatus();
+      if (!status?.ativaMAL) {
+        bar.classList.add("d-none");
+        this.mostrarFeedbackMAL("");
+        return;
+      }
+
+      bar.classList.remove("d-none");
+      const ultima = status.ultimaSincronizacaoMAL
+        ? new Date(status.ultimaSincronizacaoMAL).toLocaleString("pt-BR")
+        : "nunca sincronizado";
+
+      if (status.connected && status.username) {
+        texto.textContent = `Conectado como @${status.username} · Última sincronização: ${ultima}`;
+        if (btnSync) btnSync.disabled = false;
+      } else if (status.connected) {
+        texto.textContent = `Conta conectada · Última sincronização: ${ultima}`;
+        if (btnSync) btnSync.disabled = false;
+      } else if (status.username) {
+        texto.textContent = `Leitura de @${status.username} (conecte a conta nas Configurações para editar/excluir no MAL) · Última: ${ultima}`;
+        if (btnSync) btnSync.disabled = false;
+      } else {
+        texto.textContent = "Integração ativa — conecte sua conta MyAnimeList nas Configurações para sincronizar.";
+        if (btnSync) btnSync.disabled = true;
+      }
+    } catch {
+      bar.classList.add("d-none");
+    }
+  }
+
   mostrarFeedbackForm(mensagem, tipo = "danger") {
     const el = document.getElementById("catalogo-form-feedback");
     if (!el) return;
@@ -123,11 +187,10 @@ export class CatalogoView {
     if (!item) return;
 
     const { completo, assistindo } = await this.obterStatusPorCategoria();
-    if (this.vm.ehConcluido(item)) {
-      await this.vm.alterarStatusTitulo(id, assistindo?.id ?? item.Status?.id, { reabrir: true });
-    } else {
-      await this.vm.alterarStatusTitulo(id, completo?.id ?? item.Status?.id, { marcarConcluido: true });
-    }
+    const res = this.vm.ehConcluido(item)
+      ? await this.vm.alterarStatusTitulo(id, assistindo?.id ?? item.Status?.id, { reabrir: true })
+      : await this.vm.alterarStatusTitulo(id, completo?.id ?? item.Status?.id, { marcarConcluido: true });
+    this.exibirRetornoMALSync(res?.malSync);
     await this.atualizarVisualizacoes();
   }
 
@@ -145,12 +208,14 @@ export class CatalogoView {
       const btnExcluir = e.target.closest(".btn-excluir");
 
       if (btnMais) {
-        await this.vm.incrementarEpisodio(btnMais.dataset.id, 1);
+        const res = await this.vm.incrementarEpisodio(btnMais.dataset.id, 1);
+        this.exibirRetornoMALSync(res?.malSync);
         await this.atualizarVisualizacoes();
       } else if (btnConcluir) {
         await this.alternarConclusao(btnConcluir.dataset.id);
       } else if (btnRewatch) {
-        await this.vm.registrarRewatch(btnRewatch.dataset.id);
+        const res = await this.vm.registrarRewatch(btnRewatch.dataset.id);
+        this.exibirRetornoMALSync(res?.malSync);
         await this.atualizarVisualizacoes();
       } else if (btnEditar) {
         await this.abrirModalEditarCatalogo(btnEditar.dataset.id);
@@ -179,7 +244,8 @@ export class CatalogoView {
       const btnMais = e.target.closest(".btn-mais-ep");
       if (btnMais) {
         e.stopPropagation();
-        await this.vm.incrementarEpisodio(btnMais.dataset.id, 1);
+        const res = await this.vm.incrementarEpisodio(btnMais.dataset.id, 1);
+        this.exibirRetornoMALSync(res?.malSync);
         await this.atualizarVisualizacoes();
         return;
       }
@@ -275,7 +341,9 @@ export class CatalogoView {
       const eps = this.listaFiltradaAtual.reduce((acc, t) => acc + t.Episodios, 0);
       const assist = this.listaFiltradaAtual.reduce((acc, t) => acc + Math.min(t.Assistidos, t.Episodios || t.Assistidos), 0);
       const prefixo = exibidos === total ? `${total}` : `${exibidos} de ${total}`;
-      resumoEl.textContent = `${prefixo} ${exibidos === 1 ? "título" : "títulos"} · ${assist}/${eps} episódios`;
+      const temLeitura = this.listaFiltradaAtual.some((t) => this.vm.ehLeitura(t));
+      const unidade = temLeitura ? "ep./cap." : "episódios";
+      resumoEl.textContent = `${prefixo} ${exibidos === 1 ? "título" : "títulos"} · ${assist}/${eps} ${unidade}`;
     }
 
     this.renderizarColecao();
@@ -538,8 +606,8 @@ export class CatalogoView {
                 <span><i class="bi bi-circle-fill text-secondary me-1 cat-dot-xs"></i>${item.planejados} plan.</span>
               </div>
               <div class="small text-body-secondary tabular-nums mt-2 pt-2 border-top d-flex justify-content-between">
-                <span>${item.assistidos}/${item.episodios} ep.</span>
-                <span>${item.reassistidos} reassistido${item.reassistidos === 1 ? "" : "s"}</span>
+                <span>${item.assistidos}/${item.episodios} ${this.vm.ehLeitura(item.tipo) ? "cap." : "ep."}</span>
+                <span>${item.reassistidos} ${this.vm.ehLeitura(item.tipo) ? (item.reassistidos === 1 ? "relido" : "relidos") : (item.reassistidos === 1 ? "reassistido" : "reassistidos")}</span>
               </div>
             </div>
           </div>
@@ -601,7 +669,7 @@ export class CatalogoView {
                         <div class="fw-medium small text-truncate" title="${escapar(t.Titulo)}">${escapar(t.Titulo)}</div>
                         ${tempo ? `<span class="small text-body-secondary text-nowrap">${escapar(tempo)}</span>` : ""}
                       </div>
-                      <div class="small text-body-secondary tabular-nums mb-1">${t.Assistidos}/${t.Episodios} ep. · ${prog}%</div>
+                      <div class="small text-body-secondary tabular-nums mb-1">${t.Assistidos}/${t.Episodios} ${this.vm.ehLeitura(t) ? "cap." : "ep."} · ${prog}%</div>
                       <div class="progress fin-cat-bar">
                         <div class="progress-bar ${prog === 100 && t.Episodios > 0 ? "bg-success" : "bg-primary"}" style="width:${prog}%;"></div>
                       </div>
@@ -736,6 +804,13 @@ export class CatalogoView {
         const notaTMDB = item.Vote_Average > 0 ? item.Vote_Average.toFixed(1) : "";
         const ano = item.Year ? ` · ${item.Year}` : "";
 
+        const ehLeitura = this.vm.ehLeitura(item);
+        const unidadeCurta = ehLeitura ? "cap." : "ep.";
+        const unidadeGrupo = ehLeitura ? "vol." : "temp.";
+        const labelStatus = this.vm.obterLabelStatus(item);
+        const labelRef = notaTMDB ? `${item.IdMAL ? "MAL" : "TMDB"} ${notaTMDB}` : "Sem nota ref.";
+        const labelVezes = item.Vezes > 1 ? `${ehLeitura ? "Lido" : "Visto"} ${item.Vezes}x` : item.Temporadas > 0 ? `${item.Temporadas} ${unidadeGrupo}` : "";
+
         return `
           <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
             <div class="cat-media-card h-100" data-id="${escapar(item.id)}">
@@ -764,8 +839,8 @@ export class CatalogoView {
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center small mb-1">
-                  <span class="fw-medium ${classeStatus}">${escapar(item.Status?.descricao || "Sem status")}</span>
-                  <span class="tabular-nums text-body-secondary">${item.Assistidos}/${item.Episodios} ep. (${progresso}%)</span>
+                  <span class="fw-medium ${classeStatus}">${escapar(labelStatus)}</span>
+                  <span class="tabular-nums text-body-secondary">${item.Assistidos}/${item.Episodios} ${unidadeCurta} (${progresso}%)</span>
                 </div>
 
                 <div class="progress fin-cat-bar mb-2">
@@ -773,15 +848,15 @@ export class CatalogoView {
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center small text-body-secondary tabular-nums mb-2">
-                  <span>${notaTMDB ? `TMDB ${notaTMDB}` : "Sem nota TMDB"}</span>
-                  <span>${item.Vezes > 1 ? `Visto ${item.Vezes}x` : item.Temporadas > 0 ? `${item.Temporadas} temp.` : ""}</span>
+                  <span>${labelRef}</span>
+                  <span>${labelVezes}</span>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between gap-1 mt-auto pt-2 border-top">
                   <div class="d-flex align-items-center gap-1">
                     ${
                       !concluido && item.Episodios > item.Assistidos
-                        ? `<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-mais-ep" data-id="${escapar(item.id)}" title="Registrar +1 episódio assistido">+1 ep</button>`
+                        ? `<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 btn-mais-ep" data-id="${escapar(item.id)}" title="Registrar +1 ${ehLeitura ? "capítulo lido" : "episódio assistido"}">+1 ${ehLeitura ? "cap" : "ep"}</button>`
                         : ""
                     }
                     <button type="button" class="btn btn-sm btn-link p-1 ${concluido ? "text-success" : "text-body-secondary"} btn-concluir-cat" data-id="${escapar(item.id)}" title="${concluido ? "Reabrir título" : "Marcar como completo"}">
@@ -880,13 +955,14 @@ export class CatalogoView {
           }
         },
         {
-          title: "Nota / TMDB",
+          title: "Nota / Ref.",
           data: "Score",
           render: (score, type, row) => {
             if (type === "sort" || type === "type") return score;
             const minha = score > 0 ? score.toFixed(1) : "—";
-            const tmdb = row.Vote_Average > 0 ? row.Vote_Average.toFixed(1) : "—";
-            return `<span class="small tabular-nums text-nowrap"><strong>${minha}</strong> <span class="text-body-secondary">/ ${tmdb}</span></span>`;
+            const ref = row.Vote_Average > 0 ? row.Vote_Average.toFixed(1) : "—";
+            const origem = row.IdMAL ? "MAL" : row.IdTMDB ? "TMDB" : "";
+            return `<span class="small tabular-nums text-nowrap" title="${origem || "Referência"}"><strong>${minha}</strong> <span class="text-body-secondary">/ ${ref}${origem && ref !== "—" ? ` <small>${origem}</small>` : ""}</span></span>`;
           }
         },
         {
@@ -901,7 +977,7 @@ export class CatalogoView {
           title: "Status",
           data: "Status",
           render: (data, type, row) => {
-            const desc = data?.descricao || "—";
+            const desc = this.vm.obterLabelStatus(row);
             if (type === "sort" || type === "filter") return desc;
             return `<span class="small fw-medium ${obterCorStatusTexto(this.vm, row)}">${escapar(desc)}</span>`;
           }
@@ -914,18 +990,19 @@ export class CatalogoView {
           className: "text-end text-nowrap",
           render: (_d, _t, row) => {
             const concluido = this.vm.ehConcluido(row);
+            const ehLeitura = this.vm.ehLeitura(row);
             const idEsc = escapar(row.id);
             return `
               <div class="d-inline-flex align-items-center gap-1">
                 ${
                   !concluido && row.Episodios > row.Assistidos
-                    ? `<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 btn-mais-ep" data-id="${idEsc}" title="+1 episódio">+1</button>`
+                    ? `<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 btn-mais-ep" data-id="${idEsc}" title="+1 ${ehLeitura ? "capítulo" : "episódio"}">+1</button>`
                     : ""
                 }
                 <button type="button" class="btn btn-sm btn-link p-1 ${concluido ? "text-success" : "text-body-secondary"} btn-concluir-cat" data-id="${idEsc}" title="${concluido ? "Reabrir" : "Marcar completo"}">
                   <i class="bi ${concluido ? "bi-arrow-counterclockwise" : "bi-check2-circle"}"></i>
                 </button>
-                <button type="button" class="btn btn-sm btn-link text-body-secondary p-1 btn-rewatch-cat" data-id="${idEsc}" title="Somar +1 visualização">
+                <button type="button" class="btn btn-sm btn-link text-body-secondary p-1 btn-rewatch-cat" data-id="${idEsc}" title="Somar +1 ${ehLeitura ? "leitura" : "visualização"}">
                   <i class="bi bi-arrow-repeat"></i>
                 </button>
                 <button type="button" class="btn btn-sm btn-link text-body-secondary p-1 btn-editar" data-id="${idEsc}" title="Editar">
@@ -979,7 +1056,7 @@ export class CatalogoView {
                   <h6 class="mb-0 small fw-semibold text-truncate">${escapar(titulo.Titulo)}</h6>
                   <span class="small text-body-secondary tabular-nums text-nowrap">${progresso}%</span>
                 </div>
-                <div class="small text-body-secondary tabular-nums mb-1">${titulo.Assistidos}/${titulo.Episodios} ep.${tempo ? ` · ${tempo}` : ""}</div>
+                <div class="small text-body-secondary tabular-nums mb-1">${titulo.Assistidos}/${titulo.Episodios} ${this.vm.ehLeitura(titulo) ? "cap." : "ep."}${tempo ? ` · ${tempo}` : ""}</div>
                 <div class="progress fin-cat-bar">
                   <div class="progress-bar ${progresso === 100 ? "bg-success" : "bg-primary"}" role="progressbar" style="width:${progresso}%;"></div>
                 </div>
@@ -998,18 +1075,19 @@ export class CatalogoView {
 
     const cabecalho = [
       "Título",
-      "Nome Original",
+      "Nome Original / Autor",
       "Tipo",
       "Status",
       "Plataforma",
       "Ano",
-      "Temporadas",
-      "Episódios",
-      "Assistidos",
+      "Temporadas / Volumes",
+      "Episódios / Capítulos",
+      "Assistidos / Lidos",
       "Progresso (%)",
       "Minha Nota",
-      "Nota TMDB",
-      "Vezes Visto",
+      "Nota Referência",
+      "Vezes",
+      "ID MAL",
       "Início",
       "Término"
     ];
@@ -1020,7 +1098,7 @@ export class CatalogoView {
         t.Titulo,
         t.Original_Name,
         t.Tipo?.descricao || "",
-        t.Status?.descricao || "",
+        this.vm.obterLabelStatus(t),
         t.Plataforma?.descricao || "",
         t.Year || "",
         t.Temporadas,
@@ -1030,6 +1108,7 @@ export class CatalogoView {
         t.Score,
         t.Vote_Average,
         t.Vezes,
+        t.IdMAL || "",
         this.vm.formatarDataBR(t.Inicio),
         this.vm.formatarDataBR(t.Fim)
       ]
@@ -1083,11 +1162,55 @@ export class CatalogoView {
       }
     };
 
+    const aplicarLabelsPorTipo = () => {
+      const selTipo = document.getElementById("tipo-adicionar");
+      const textoTipo = selTipo?.options?.[selTipo.selectedIndex]?.text || "";
+      const ehLeitura = this.vm.ehLeitura(textoTipo);
+      const idMal = document.getElementById("id-mal-adicionar")?.value?.trim() || "";
+      const temTMDB = Boolean(document.getElementById("id-tmdb-adicionar")?.value?.trim());
+      const temTemporadas = Boolean(form.querySelectorAll("#accordionTemporadas .item-temporada").length);
+
+      const definir = (id, texto) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = texto;
+      };
+
+      definir("lbl-temporada-adicionar", ehLeitura ? "Volumes" : "Temporadas");
+      definir("lbl-episodios-adicionar", ehLeitura ? "Capítulos" : "Episódios");
+      definir("lbl-assistidos-adicionar", ehLeitura ? "Lidos" : "Assistidos");
+      definir("lbl-vezes-adicionar", ehLeitura ? "Vezes lido" : "Vezes visto");
+      definir("lbl-original-name", ehLeitura ? "Nome original / Autor" : "Nome original");
+      definir("lbl-first-air-date", ehLeitura ? "Publicação" : "Estreia");
+      definir("lbl-nota-ref", idMal ? "Nota MAL" : "Nota TMDB");
+
+      const btnTMDB = document.getElementById("btn-buscar-tmdb-manual");
+      if (btnTMDB) btnTMDB.classList.toggle("d-none", ehLeitura);
+
+      const tabTMDB = document.getElementById("tmdb-tab");
+      if (tabTMDB) {
+        const esconderTab = ehLeitura && !temTMDB && !temTemporadas;
+        tabTMDB.parentElement?.classList.toggle("d-none", esconderTab);
+      }
+
+      const badgeMal = document.getElementById("mal-badge-vinculo");
+      if (badgeMal) {
+        if (idMal) {
+          badgeMal.textContent = `Vinculado ao MyAnimeList (#${idMal})`;
+          badgeMal.classList.remove("d-none");
+        } else {
+          badgeMal.textContent = "";
+          badgeMal.classList.add("d-none");
+        }
+      }
+    };
+
     this.atualizarPosterPreview = atualizarPosterPreview;
     this.atualizarProgressoPreview = atualizarProgressoPreview;
+    this.aplicarLabelsPorTipo = aplicarLabelsPorTipo;
 
     document.getElementById("episodios-adicionar")?.addEventListener("input", atualizarProgressoPreview);
     document.getElementById("assistidos-adicionar")?.addEventListener("input", atualizarProgressoPreview);
+    document.getElementById("tipo-adicionar")?.addEventListener("change", aplicarLabelsPorTipo);
     document.getElementById("capa-adicionar")?.addEventListener("input", (e) => {
       atualizarPosterPreview(e.target.value);
     });
@@ -1100,20 +1223,25 @@ export class CatalogoView {
       };
     }
 
+    aplicarLabelsPorTipo();
     atualizarProgressoPreview();
   }
 
   async abrirModalExcluirCatalogo(id) {
     const item = this.vm.catalogo.find((t) => String(t.id) === String(id));
     const nome = item?.Titulo ? `"${escapar(item.Titulo)}"` : "este título";
+    const avisoMAL = item?.IdMAL
+      ? `<div class="alert alert-warning small py-2 px-3 mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Este título está vinculado ao MyAnimeList (#${escapar(item.IdMAL)}). Ele também será removido da sua lista do MAL se a integração estiver ativa e conectada.</div>`
+      : "";
 
     abrirModalAcao({
       titulo: "Excluir título",
-      conteudoHTML: `<p class="mb-0">Deseja realmente excluir ${nome} do seu catálogo?</p>`,
+      conteudoHTML: `<p class="mb-0">Deseja realmente excluir ${nome} do seu catálogo?</p>${avisoMAL}`,
       textoConfirmar: "Excluir",
       classeBotao: "btn-danger",
       onConfirmar: async () => {
-        await this.vm.excluirTitulo(id);
+        const res = await this.vm.excluirTitulo(id);
+        this.exibirRetornoMALSync(res?.malSync);
         await this.atualizarVisualizacoes();
       }
     });
@@ -1130,14 +1258,15 @@ export class CatalogoView {
           form.reportValidity();
           return false;
         }
-        await this.salvarFormularioCatalogo(form);
+        const salvo = await this.salvarFormularioCatalogo(form);
+        this.exibirRetornoMALSync(salvo?.malSync);
         if (document.getElementById("saved-grid") || document.getElementById("tabelaCatalogo")) {
           await this.atualizarVisualizacoes();
         }
       }
     });
 
-    utils.limparFormulario("formCatalogo", ["id-adicionar", "original-name-adicionar", "id-tmdb-adicionar"]);
+    utils.limparFormulario("formCatalogo", ["id-adicionar", "original-name-adicionar", "id-tmdb-adicionar", "id-mal-adicionar"]);
     await Promise.all([
       this.listarTipos("tipo-adicionar"),
       this.listarPlataforma("plataforma-adicionar"),
@@ -1160,7 +1289,8 @@ export class CatalogoView {
           form.reportValidity();
           return false;
         }
-        await this.salvarFormularioCatalogo(form);
+        const salvo = await this.salvarFormularioCatalogo(form);
+        this.exibirRetornoMALSync(salvo?.malSync);
         if (document.getElementById("saved-grid") || document.getElementById("tabelaCatalogo")) {
           await this.atualizarVisualizacoes();
         }
@@ -1191,6 +1321,9 @@ export class CatalogoView {
     }
     if (document.getElementById("id-tmdb-adicionar")) {
       document.getElementById("id-tmdb-adicionar").value = titulo.IdTMDB || "";
+    }
+    if (document.getElementById("id-mal-adicionar")) {
+      document.getElementById("id-mal-adicionar").value = titulo.IdMAL || "";
     }
     if (document.getElementById("original-name-adicionar")) {
       document.getElementById("original-name-adicionar").value = titulo.Original_Name || "";
@@ -1226,6 +1359,7 @@ export class CatalogoView {
           '<p class="text-body-secondary small text-center my-4">Nenhuma temporada vinculada ainda.</p>';
       }
     }
+    this.aplicarLabelsPorTipo?.();
 
     if (abaInicial) {
       const tabBtn = document.getElementById(abaInicial);
@@ -1347,6 +1481,7 @@ export class CatalogoView {
       form.querySelector('[id^="pontuacao-buscar"]')?.value ?? form.querySelector("#pontuacao-adicionar")?.value ?? 0;
     const vezes = form.querySelector("#vezes-adicionar")?.value ?? 1;
     const idtmdb = dadosTMDB.idtmdb || form.querySelector("#id-tmdb-adicionar")?.value || "";
+    const idmal = form.querySelector("#id-mal-adicionar")?.value?.trim() || "";
     const originalName = dadosTMDB.originalName || form.querySelector("#original-name-adicionar")?.value || "";
     const overview = dadosTMDB.overview ?? form.querySelector("#overview-adicionar")?.value?.trim() ?? "";
     const popularity = dadosTMDB.popularity ?? form.querySelector("#tmdb-lbl-pop")?.textContent ?? 0;
@@ -1442,7 +1577,8 @@ export class CatalogoView {
       firstAirDate && firstAirDate !== "N/A" && firstAirDate !== "—" ? firstAirDate : null,
       year && year !== "N/A" && year !== "—" ? Number(year) : null,
       Number(voteAverage) || 0,
-      listaTemporadas
+      listaTemporadas,
+      idmal
     );
     return await this.vm.salvarTitulo(titulo);
   }

@@ -27,11 +27,16 @@ export class ConfiguracaoViewModel {
                 configuracoes.descricaoContagem,
                 configuracoes.ativaTMDB,
                 configuracoes.chaveTMDB,
-                 configuracoes.salvarImagemCatalogo,
+                configuracoes.salvarImagemCatalogo,
                 configuracoes.corSol,
                 configuracoes.corPlanetaHora,
                 configuracoes.corPlanetaMinuto,
-                configuracoes.corPlanetaSegundo
+                configuracoes.corPlanetaSegundo,
+                configuracoes.ultimaAtualizacaoClima ?? null,
+                configuracoes.chaveMAL ?? '',
+                configuracoes.usuarioMAL ?? '',
+                configuracoes.ultimaSincronizacaoMAL ?? null,
+                Boolean(configuracoes.primeiraSincronizacaoMALConcluida)
             );
             
             return configuracao;
@@ -46,6 +51,14 @@ export class ConfiguracaoViewModel {
         } else {
             alert('Não foi possível atualizar as configurações!')
         }
+        return this.obterConfiguracoes();
+    }
+
+    async atualizarCampos(id, campos = {}) {
+        if (!id) {
+            return null;
+        }
+        await api.atualizarCampo(campos, `${this.endpoint}/${id}`);
         return this.obterConfiguracoes();
     }
 }

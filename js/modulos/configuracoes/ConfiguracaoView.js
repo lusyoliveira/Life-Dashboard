@@ -21,6 +21,105 @@ export class ConfiguracaoView {
         return dataConvertida.toISOString().slice(0, 16);
     };
 
+    formatarUltimaAtualizacaoClima(valor) {
+        if (!valor) {
+            return 'Última atualização do clima: ainda não realizada.';
+        }
+        const data = new Date(valor);
+        if (Number.isNaN(data.getTime())) {
+            return 'Última atualização do clima: ainda não realizada.';
+        }
+        return `Última atualização do clima: ${data.toLocaleString('pt-BR')}`;
+    }
+
+    formatarUltimaSincronizacaoMAL(valor) {
+        if (!valor) {
+            return 'Última sincronização com o MyAnimeList: ainda não realizada.';
+        }
+        const data = new Date(valor);
+        if (Number.isNaN(data.getTime())) {
+            return 'Última sincronização com o MyAnimeList: ainda não realizada.';
+        }
+        return `Última sincronização com o MyAnimeList: ${data.toLocaleString('pt-BR')}`;
+    }
+
+    mostrarFeedbackMAL(mensagem, tipo = 'info') {
+        const el = document.getElementById('mal-feedback');
+        if (!el) return;
+        if (!mensagem) {
+            el.className = 'alert py-2 px-3 small d-none mt-2 mb-0';
+            el.textContent = '';
+            return;
+        }
+        el.className = `alert alert-${tipo} py-2 px-3 small mt-2 mb-0`;
+        el.textContent = mensagem;
+    }
+
+    atualizarStatusVisualMAL(status = {}, configuracoes = null) {
+        const statusEl = document.getElementById('mal-status-conexao');
+        const ultimaEl = document.getElementById('mal-ultima-sincronizacao');
+        const btnConectar = document.getElementById('btn-conectar-mal');
+        const btnDesconectar = document.getElementById('btn-desconectar-mal');
+        const btnSincronizar = document.getElementById('btn-sincronizar-mal');
+        const btnSincronizarCompleta = document.getElementById('btn-sincronizar-mal-completa');
+        const callbackEl = document.getElementById('mal-callback-url');
+
+        const ativa = Boolean(status?.ativaMAL ?? configuracoes?.ativaMAL);
+        const conectado = Boolean(status?.connected);
+        const usuario = String(status?.username ?? configuracoes?.usuarioMAL ?? '').trim();
+        const temClientId = Boolean(status?.temClientId ?? String(configuracoes?.chaveMAL || '').trim());
+        const ultima = status?.ultimaSincronizacaoMAL ?? configuracoes?.ultimaSincronizacaoMAL ?? null;
+
+        if (callbackEl) {
+            callbackEl.textContent = status?.redirectUri || `${window.location.origin}/auth/callback`;
+        }
+
+        if (statusEl) {
+            if (status?.erroBackend) {
+                statusEl.textContent = status.erroBackend;
+                statusEl.className = 'form-text text-danger fw-medium mb-2';
+            } else if (!ativa) {
+                statusEl.textContent = 'Integração desativada — nenhuma requisição é enviada à API do MyAnimeList.';
+                statusEl.className = 'form-text text-body-secondary mb-2';
+            } else if (conectado) {
+                statusEl.textContent = usuario
+                    ? `Conectado como @${usuario} (leitura, edição e remoção bidirecional ativas).`
+                    : 'Conta conectada (leitura, edição e remoção bidirecional ativas).';
+                statusEl.className = 'form-text text-success fw-medium mb-2';
+            } else if (temClientId && usuario) {
+                statusEl.textContent = `Pronto para sincronizar a lista pública de @${usuario}. Conecte via OAuth se quiser editar e excluir de volta no MyAnimeList.`;
+                statusEl.className = 'form-text text-info mb-2';
+            } else if (temClientId) {
+                statusEl.textContent = 'Client ID informado. Preencha o usuário para leitura pública ou clique em Conectar conta.';
+                statusEl.className = 'form-text text-body-secondary mb-2';
+            } else {
+                statusEl.textContent = 'Desconectado. Informe o Client ID e salve para habilitar a sincronização.';
+                statusEl.className = 'form-text text-body-secondary mb-2';
+            }
+        }
+
+        if (ultimaEl) {
+            ultimaEl.textContent = this.formatarUltimaSincronizacaoMAL(ultima);
+        }
+
+        const bloqueadoBackend = Boolean(status?.erroBackend);
+        if (btnConectar) {
+            btnConectar.classList.toggle('d-none', conectado);
+            btnConectar.disabled = bloqueadoBackend || !ativa || !temClientId;
+        }
+        if (btnDesconectar) {
+            btnDesconectar.classList.toggle('d-none', !conectado);
+            btnDesconectar.disabled = bloqueadoBackend;
+        }
+        const podeSincronizar = !bloqueadoBackend && ativa && (conectado || (temClientId && Boolean(usuario)));
+        if (btnSincronizar) {
+            btnSincronizar.disabled = !podeSincronizar;
+        }
+        if (btnSincronizarCompleta) {
+            btnSincronizarCompleta.disabled = !podeSincronizar;
+        }
+    }
+
         async carregarConfiguracoes() {
         const configuracoes = (await this.vm.obterConfiguracoes())[0];
 
@@ -32,8 +131,18 @@ export class ConfiguracaoView {
             configuracoes.descricaoContagem ?? "";
 
         // MyAnimeList
-        document.getElementById('habilitar-mal').checked =
-            configuracoes.ativaMAL;
+        const switchMAL = document.getElementById('habilitar-mal');
+        const credMAL = document.getElementById('credencial-mal');
+        const userMAL = document.getElementById('usuario-mal');
+        if (switchMAL) switchMAL.checked = Boolean(configuracoes.ativaMAL);
+        if (credMAL) credMAL.value = configuracoes.chaveMAL ?? "";
+        if (userMAL) userMAL.value = configuracoes.usuarioMAL ?? "";
+        const ultimaMALEl = document.getElementById('mal-ultima-sincronizacao');
+        if (ultimaMALEl) {
+            ultimaMALEl.textContent = this.formatarUltimaSincronizacaoMAL(
+                configuracoes.ultimaSincronizacaoMAL
+            );
+        }
 
         // Google
         document.getElementById('habilitar-google').checked =
@@ -64,6 +173,13 @@ export class ConfiguracaoView {
 
         document.getElementById('atualiza-clima').value =
             configuracoes.atualizaClima ?? "";
+
+        const ultimaClimaEl = document.getElementById('clima-ultima-atualizacao');
+        if (ultimaClimaEl) {
+            ultimaClimaEl.textContent = this.formatarUltimaAtualizacaoClima(
+                configuracoes.ultimaAtualizacaoClima
+            );
+        }
 
         // TMDB
         document.getElementById('habilitar-tmdb').checked =
@@ -193,64 +309,148 @@ export class ConfiguracaoView {
     };
 
     async configuracaoMAL(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId)
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divMAL = document.createElement('div');
-            divMAL.classList.add('form-control')
+        elementoDestino.innerHTML = '';
 
-            const tituloMAL = document.createElement('h4')
-            tituloMAL.classList.add('pb-2')
-            tituloMAL.textContent = 'MyAnimeList'
+        const divMAL = document.createElement('div');
+        divMAL.classList.add('form-control', 'p-3');
 
-            const divSwitch = document.createElement('div');
-            divSwitch.classList.add('form-check', 'form-switch')
+        const tituloMAL = document.createElement('h4');
+        tituloMAL.classList.add('pb-2');
+        tituloMAL.textContent = 'MyAnimeList';
 
-            const labelSwitch = document.createElement('label');
-            labelSwitch.classList.add('form-label')
-            labelSwitch.setAttribute('for','habilitar-mal')
-            labelSwitch.textContent = 'Habilita MyAnimeList'
+        const divSwitch = document.createElement('div');
+        divSwitch.classList.add('form-check', 'form-switch', 'mb-3');
 
-            const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaMAL) {                
-                    inputSwitch.setAttribute('checked', 'checked')
-                    } 
-            inputSwitch.classList.add('form-check-input')
-            inputSwitch.setAttribute('type', 'checkbox')
-            inputSwitch.setAttribute('role', 'switch')
-            inputSwitch.setAttribute('id', 'habilitar-mal')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaMAL) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+        const inputSwitch = document.createElement('input');
+        inputSwitch.classList.add('form-check-input');
+        inputSwitch.setAttribute('type', 'checkbox');
+        inputSwitch.setAttribute('role', 'switch');
+        inputSwitch.setAttribute('id', 'habilitar-mal');
+        inputSwitch.checked = Boolean(configuracoes?.ativaMAL);
 
-            const divCredencial = document.createElement('div');
-            divCredencial.classList.add('form-text')
+        const labelSwitch = document.createElement('label');
+        labelSwitch.classList.add('form-check-label');
+        labelSwitch.setAttribute('for', 'habilitar-mal');
+        labelSwitch.textContent = 'Habilitar integração com MyAnimeList';
 
-            const labelCredencial = document.createElement('label');
-            labelCredencial.classList.add('form-label')
-            labelCredencial.setAttribute('for','credencial-mal')
-            labelCredencial.textContent = 'Informe as credenciais:'
+        const divCredencial = document.createElement('div');
+        divCredencial.classList.add('mb-2');
 
-            const inputCredencial = document.createElement('input');
-            inputCredencial.classList.add('form-control')
-            inputCredencial.setAttribute('type', 'text')
-            inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
-            inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
-            inputCredencial.setAttribute('id', 'credencial-mal')
+        const labelCredencial = document.createElement('label');
+        labelCredencial.classList.add('form-label', 'small', 'mb-1');
+        labelCredencial.setAttribute('for', 'credencial-mal');
+        labelCredencial.textContent = 'Client ID (API v2):';
 
-            divSwitch.appendChild(labelSwitch)
-            divSwitch.appendChild(inputSwitch)
-            divCredencial.appendChild(labelCredencial)
-            divCredencial.appendChild(inputCredencial)
-            divMAL.appendChild(tituloMAL)
-            divMAL.appendChild(divSwitch)
-            divMAL.appendChild(divCredencial)
-            elementoDestino.appendChild(divMAL)
-        }
+        const inputCredencial = document.createElement('input');
+        inputCredencial.classList.add('form-control');
+        inputCredencial.setAttribute('type', 'text');
+        inputCredencial.setAttribute('placeholder', 'Informe o Client ID do app no MyAnimeList');
+        inputCredencial.setAttribute('aria-label', 'Client ID do MyAnimeList');
+        inputCredencial.setAttribute('id', 'credencial-mal');
+        inputCredencial.value = configuracoes?.chaveMAL ?? '';
+
+        const ajudaCredencial = document.createElement('div');
+        ajudaCredencial.className = 'form-text';
+        ajudaCredencial.appendChild(
+            document.createTextNode('Quando desativada, nenhuma requisição é feita mesmo com a chave salva. Redirect URI: ')
+        );
+        const codeCallback = document.createElement('code');
+        codeCallback.id = 'mal-callback-url';
+        codeCallback.textContent = `${window.location.origin}/auth/callback`;
+        ajudaCredencial.appendChild(codeCallback);
+
+        divCredencial.appendChild(labelCredencial);
+        divCredencial.appendChild(inputCredencial);
+        divCredencial.appendChild(ajudaCredencial);
+
+        const divUsuario = document.createElement('div');
+        divUsuario.classList.add('mb-3');
+
+        const labelUsuario = document.createElement('label');
+        labelUsuario.classList.add('form-label', 'small', 'mb-1');
+        labelUsuario.setAttribute('for', 'usuario-mal');
+        labelUsuario.textContent = 'Usuário MyAnimeList (opcional para leitura pública):';
+
+        const inputUsuario = document.createElement('input');
+        inputUsuario.classList.add('form-control');
+        inputUsuario.setAttribute('type', 'text');
+        inputUsuario.setAttribute('placeholder', 'Preenchido automaticamente ao conectar sua conta');
+        inputUsuario.setAttribute('aria-label', 'Usuário do MyAnimeList');
+        inputUsuario.setAttribute('id', 'usuario-mal');
+        inputUsuario.value = configuracoes?.usuarioMAL ?? '';
+
+        divUsuario.appendChild(labelUsuario);
+        divUsuario.appendChild(inputUsuario);
+
+        const statusConexao = document.createElement('div');
+        statusConexao.id = 'mal-status-conexao';
+        statusConexao.className = 'form-text mb-2';
+        statusConexao.textContent = configuracoes?.ativaMAL
+            ? 'Verificando status da conexão...'
+            : 'Integração desativada — nenhuma requisição é enviada à API do MyAnimeList.';
+
+        const divAcoes = document.createElement('div');
+        divAcoes.className = 'd-flex flex-wrap gap-2';
+
+        const btnConectar = document.createElement('button');
+        btnConectar.type = 'button';
+        btnConectar.id = 'btn-conectar-mal';
+        btnConectar.className = 'btn btn-sm btn-primary d-inline-flex align-items-center gap-1';
+        btnConectar.innerHTML = '<i class="bi bi-box-arrow-up-right"></i>Conectar conta MyAnimeList';
+
+        const btnDesconectar = document.createElement('button');
+        btnDesconectar.type = 'button';
+        btnDesconectar.id = 'btn-desconectar-mal';
+        btnDesconectar.className = 'btn btn-sm btn-outline-danger d-none d-inline-flex align-items-center gap-1';
+        btnDesconectar.innerHTML = '<i class="bi bi-box-arrow-right"></i>Desconectar';
+
+        const btnSincronizar = document.createElement('button');
+        btnSincronizar.type = 'button';
+        btnSincronizar.id = 'btn-sincronizar-mal';
+        btnSincronizar.className = 'btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1';
+        btnSincronizar.innerHTML = '<i class="bi bi-arrow-repeat"></i>Sincronizar novos agora';
+
+        const btnSincronizarCompleta = document.createElement('button');
+        btnSincronizarCompleta.type = 'button';
+        btnSincronizarCompleta.id = 'btn-sincronizar-mal-completa';
+        btnSincronizarCompleta.className = 'btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1';
+        btnSincronizarCompleta.innerHTML = '<i class="bi bi-cloud-download"></i>Sincronização completa';
+
+        divAcoes.appendChild(btnConectar);
+        divAcoes.appendChild(btnDesconectar);
+        divAcoes.appendChild(btnSincronizar);
+        divAcoes.appendChild(btnSincronizarCompleta);
+
+        const ajudaSync = document.createElement('div');
+        ajudaSync.className = 'form-text mt-2';
+        ajudaSync.textContent = 'A verificação automática ocorre diariamente quando ativa. Você pode sincronizar manualmente a qualquer momento.';
+
+        const ultimaEl = document.createElement('div');
+        ultimaEl.id = 'mal-ultima-sincronizacao';
+        ultimaEl.className = 'form-text mt-1';
+        ultimaEl.textContent = this.formatarUltimaSincronizacaoMAL(configuracoes?.ultimaSincronizacaoMAL);
+
+        const feedbackEl = document.createElement('div');
+        feedbackEl.id = 'mal-feedback';
+        feedbackEl.className = 'alert py-2 px-3 small d-none mt-2 mb-0';
+
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+        divMAL.appendChild(tituloMAL);
+        divMAL.appendChild(divSwitch);
+        divMAL.appendChild(divCredencial);
+        divMAL.appendChild(divUsuario);
+        divMAL.appendChild(statusConexao);
+        divMAL.appendChild(divAcoes);
+        divMAL.appendChild(ajudaSync);
+        divMAL.appendChild(ultimaEl);
+        divMAL.appendChild(feedbackEl);
+        elementoDestino.appendChild(divMAL);
+
+        this.atualizarStatusVisualMAL({}, configuracoes);
     };
     async configuracaoGoogle(elementoId, configuracoes) {
         const elementoDestino = document.getElementById(elementoId)
@@ -493,6 +693,13 @@ export class ConfiguracaoView {
         colLongitude.appendChild(labelLongitude);
         colLongitude.appendChild(inputLongitude);
 
+        const ultimaAtualizacaoEl = document.createElement('div');
+        ultimaAtualizacaoEl.id = 'clima-ultima-atualizacao';
+        ultimaAtualizacaoEl.className = 'form-text mt-2';
+        ultimaAtualizacaoEl.textContent = this.formatarUltimaAtualizacaoClima(
+            configuracoes?.ultimaAtualizacaoClima
+        );
+
         divLocalizacao.appendChild(colAtualizacao);
         divLocalizacao.appendChild(colLatitude);
         divLocalizacao.appendChild(colLongitude);
@@ -505,6 +712,7 @@ export class ConfiguracaoView {
         divClima.appendChild(divCidade);
         divClima.appendChild(statusCidade);
         divClima.appendChild(divLocalizacao);
+        divClima.appendChild(ultimaAtualizacaoEl);
         elementoDestino.appendChild(divClima);
     }
     async configuracaoTMDB(elementoId, configuracoes) {

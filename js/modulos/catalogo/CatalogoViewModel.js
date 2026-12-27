@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import apiTMDB from "../../integracoes/TMDB.js";
+import apiMAL from "../../integracoes/MyAnimeList.js";
 import utils from "../../Utils/utils.js";
 import Catalogo from "./catalogoModel.js";
 import { TemporadaViewModel } from "./TemporadasViewModel.js";
@@ -40,9 +41,33 @@ export class CatalogoViewModel {
     return s.includes("complet") || s.includes("conclu");
   }
 
+  ehLeitura(itemOuTipo) {
+    const raw =
+      typeof itemOuTipo === "string"
+        ? itemOuTipo
+        : itemOuTipo?.Tipo?.descricao ?? itemOuTipo?.descricao ?? itemOuTipo?.tipo ?? "";
+    const t = this.normalizarTexto(raw);
+    return t.includes("manga") || t.includes("livro") || t.includes("novel") || t.includes("book");
+  }
+
+  obterLabelStatus(item) {
+    const desc = item?.Status?.descricao || "Sem status";
+    if (!this.ehLeitura(item)) return desc;
+    const norm = this.normalizarTexto(desc);
+    if (norm === "re-assistindo" || norm === "reassistindo") return "Relendo";
+    if (norm === "assistindo") return "Lendo";
+    return desc;
+  }
+
   ehAssistindo(item) {
     const s = this.normalizarTexto(item?.Status?.descricao);
-    return s.includes("assistindo") || s.includes("re-assist") || s.includes("reassist");
+    return (
+      s.includes("assistindo") ||
+      s.includes("re-assist") ||
+      s.includes("reassist") ||
+      s.includes("lendo") ||
+      s.includes("relendo")
+    );
   }
 
   ehPlanejado(item) {
@@ -94,7 +119,8 @@ export class CatalogoViewModel {
       titulo.first_air_date,
       titulo.year,
       titulo.vote_average,
-      titulo.listaTemporadas || []
+      titulo.listaTemporadas || [],
+      titulo.id_mal || ""
     );
   }
 
@@ -139,6 +165,7 @@ export class CatalogoViewModel {
       vezes: Math.max(0, Math.round(Number(titulo.Vezes) || 0)),
       adicao: titulo.Adicao instanceof Date ? titulo.Adicao.toISOString() : (titulo.Adicao || new Date().toISOString()),
       id_tmdb: titulo.IdTMDB || "",
+      id_mal: titulo.IdMAL || "",
       original_name: titulo.Original_Name || "",
       overview: titulo.Overview || "",
       poster_path: titulo.Poster_Path || titulo.Capa || "",
@@ -153,12 +180,68 @@ export class CatalogoViewModel {
       ? await api.atualizarDados(payload, this.endpoint)
       : await api.salvarDados(payload, this.endpoint);
 
-    return salvo?.registro || salvo?.dados || salvo;
+    const registro = salvo?.registro || salvo?.dados || salvo;
+    let malSync = salvo?.malSync || null;
+    if (!malSync && titulo.id && titulo.IdMAL) {
+      try {
+        malSync = await apiMAL.atualizarItemNoMAL({
+          ...registro,
+          id_mal: titulo.IdMAL,
+          Tipo: titulo.Tipo,
+          Status: titulo.Status,
+          score: payload.score,
+          assistidos: payload.assistidos,
+          temporadas: payload.temporadas,
+          vezes: payload.vezes,
+          inicio: payload.inicio,
+          fim: payload.fim
+        });
+      } catch (erro) {
+        malSync = {
+          ok: false,
+          reason: "erro_api",
+          mensagem: erro?.message || "Erro ao atualizar item no MyAnimeList."
+        };
+      }
+    }
+    if (malSync && registro && typeof registro === "object") {
+      return { ...registro, malSync };
+    }
+    return registro;
   }
 
   async excluirTitulo(id) {
-    await api.excluirDados(id, this.endpoint);
-    return this.obterCatalogo();
+    const itemAntes =
+      this.catalogo.find((item) => String(item.id) === String(id)) ||
+      (await this.obterTituloPorID(id).catch(() => null));
+
+    const resp = await fetch(`/api/${this.endpoint}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      credentials: "include"
+    });
+    if (!resp.ok) {
+      throw new Error("Não foi possível excluir o título.");
+    }
+    let malSync = null;
+    try {
+      const data = await resp.json();
+      malSync = data?.malSync || null;
+    } catch {
+      malSync = null;
+    }
+    if (!malSync && itemAntes?.IdMAL) {
+      try {
+        malSync = await apiMAL.removerItemNoMAL(itemAntes);
+      } catch (erro) {
+        malSync = {
+          ok: false,
+          reason: "erro_api",
+          mensagem: erro?.message || "Erro ao remover item do MyAnimeList."
+        };
+      }
+    }
+    const catalogo = await this.obterCatalogo();
+    return { catalogo, malSync };
   }
 
   async incrementarEpisodio(id, delta = 1) {
@@ -305,9 +388,10 @@ export class CatalogoViewModel {
       return { processados: 0, naoEncontrados: 0, erros: 0 };
     }
 
+    const itensElegiveisTMDB = todosOsItens.filter((item) => !this.ehLeitura(item));
     const itensAlvo = atualizarTodos
-      ? todosOsItens
-      : todosOsItens.filter(
+      ? itensElegiveisTMDB
+      : itensElegiveisTMDB.filter(
           (item) =>
             !item.IdTMDB ||
             String(item.IdTMDB).trim() === "" ||
@@ -386,7 +470,9 @@ export class CatalogoViewModel {
               detalhes.popularidade ?? item.Popularity,
               firstAirDate,
               anoCalculado,
-              detalhes.media_votos ?? item.Vote_Average
+              detalhes.media_votos ?? item.Vote_Average,
+              item.listaTemporadas || [],
+              item.IdMAL || ""
             );
 
             await this.salvarTitulo(payloadItem);

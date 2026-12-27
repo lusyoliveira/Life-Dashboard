@@ -5,9 +5,6 @@ import {
     normalizarIntervaloClima
 } from "./climaCodigos.js";
 
-const CHAVE_ULTIMA_ATUALIZACAO = "clima_ultima_atualizacao_ms";
-const CHAVE_COORDENADAS_ATUALIZADAS = "clima_ultima_coordenada";
-
 function normalizarListaDiaria(climaRegistro) {
     if (!climaRegistro) return [];
 
@@ -29,6 +26,23 @@ function normalizarListaDiaria(climaRegistro) {
     return [];
 }
 
+function parseTimestampMs(valor) {
+    if (!valor) return 0;
+    if (valor instanceof Date) {
+        const ms = valor.getTime();
+        return Number.isFinite(ms) && ms > 0 ? ms : 0;
+    }
+    if (typeof valor === "number") {
+        return Number.isFinite(valor) && valor > 0 ? valor : 0;
+    }
+    const texto = String(valor).trim();
+    if (!texto) return 0;
+    // Suporta formato SQL "YYYY-MM-DD HH:MM:SS" além de ISO 8601
+    const normalizado = texto.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/, "$1T$2");
+    const ms = new Date(normalizado).getTime();
+    return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
 export class ClimaViewModel {
     constructor(endpoint = "clima") {
         this.endpoint = endpoint;
@@ -46,26 +60,29 @@ export class ClimaViewModel {
         return minutos * 60 * 1000;
     }
 
-    obterAssinaturaLocalizacao(configuracoes) {
-        const lat = Number(configuracoes?.latitude);
-        const lon = Number(configuracoes?.longitude);
+    obterAssinaturaLocalizacao(objeto) {
+        const lat = Number(objeto?.latitude);
+        const lon = Number(objeto?.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
             return "";
         }
         return `${lat.toFixed(4)},${lon.toFixed(4)}`;
     }
 
-    obterUltimaAtualizacaoMs(climaAtual = null) {
-        const doStorage = Number(localStorage.getItem(CHAVE_ULTIMA_ATUALIZACAO));
-        if (Number.isFinite(doStorage) && doStorage > 0) {
-            return doStorage;
+    obterUltimaAtualizacaoMs(configuracoes = null, climaAtual = null) {
+        const daConfig = parseTimestampMs(configuracoes?.ultimaAtualizacaoClima);
+        if (daConfig > 0) {
+            return daConfig;
         }
 
-        const doRegistro = climaAtual?.atualizadoEm
-            ? new Date(climaAtual.atualizadoEm).getTime()
-            : NaN;
-        if (Number.isFinite(doRegistro) && doRegistro > 0) {
+        const doRegistro = parseTimestampMs(climaAtual?.atualizadoEm);
+        if (doRegistro > 0) {
             return doRegistro;
+        }
+
+        const doCurrent = parseTimestampMs(climaAtual?.ClimaCurrent?.time);
+        if (doCurrent > 0) {
+            return doCurrent;
         }
 
         return 0;
@@ -87,17 +104,21 @@ export class ClimaViewModel {
         }
 
         const assinaturaAtual = this.obterAssinaturaLocalizacao(configuracoes);
-        const assinaturaSalva = localStorage.getItem(CHAVE_COORDENADAS_ATUALIZADAS) || "";
-        const intervaloMs = this.obterIntervaloMs(configuracoes);
-        const ultimaMs = this.obterUltimaAtualizacaoMs(climaAtual);
+        const assinaturaSalva = this.obterAssinaturaLocalizacao(climaAtual);
 
-        // Respeita sempre o mínimo de 2 horas (ou valor maior configurado)
-        if (ultimaMs > 0 && Date.now() - ultimaMs < intervaloMs) {
-            return false;
-        }
-
+        // Atualiza imediatamente se a localização configurada mudou
         if (assinaturaAtual && assinaturaSalva && assinaturaAtual !== assinaturaSalva) {
             return true;
+        }
+
+        const intervaloMs = this.obterIntervaloMs(configuracoes);
+        const ultimaMs = this.obterUltimaAtualizacaoMs(configuracoes, climaAtual);
+
+        if (ultimaMs > 0) {
+            const decorrido = Date.now() - ultimaMs;
+            if (decorrido >= 0 && decorrido < intervaloMs) {
+                return false;
+            }
         }
 
         return true;
@@ -120,25 +141,56 @@ export class ClimaViewModel {
             return { atualizado: false, motivo: "sem_dados" };
         }
 
-        const diasFormatados = Array.from({ length: DIAS_PREVISAO_CLIMA }, (_, idx) => ({
-            time: dadosClima.daily.time?.[idx] ?? null,
-            weather_code: dadosClima.daily.weather_code?.[idx] ?? null,
-            temperature_2m_max:
-                dadosClima.daily.temperature_2m_max?.[idx] !== undefined
-                    ? Math.round(dadosClima.daily.temperature_2m_max[idx])
-                    : "--",
-            temperature_2m_min:
-                dadosClima.daily.temperature_2m_min?.[idx] !== undefined
-                    ? Math.round(dadosClima.daily.temperature_2m_min[idx])
-                    : "--",
-            precipitation_probability_max:
-                dadosClima.daily.precipitation_probability_max?.[idx] ?? null
-        }));
+        const climaId = registroExistente?.id ?? null;
+        const currentExistente = registroExistente?.ClimaCurrent || null;
+        const currentUnitsExistente = registroExistente?.ClimaCurrentUnits || null;
+        const dailyUnitsExistente = registroExistente?.ClimaDailyUnits || null;
+        const listaDailyExistente = Array.isArray(registroExistente?.ClimaDaily)
+            ? registroExistente.ClimaDaily
+            : [];
+
+        const diasFormatados = Array.from({ length: DIAS_PREVISAO_CLIMA }, (_, idx) => {
+            const diaExistente = listaDailyExistente[idx] || {};
+            return {
+                ...(diaExistente.id !== undefined ? { id: diaExistente.id } : {}),
+                ...(climaId !== null ? { climaId } : {}),
+                time: dadosClima.daily.time?.[idx] ?? null,
+                weather_code: dadosClima.daily.weather_code?.[idx] ?? null,
+                temperature_2m_max:
+                    dadosClima.daily.temperature_2m_max?.[idx] !== undefined
+                        ? dadosClima.daily.temperature_2m_max[idx]
+                        : "--",
+                temperature_2m_min:
+                    dadosClima.daily.temperature_2m_min?.[idx] !== undefined
+                        ? dadosClima.daily.temperature_2m_min[idx]
+                        : "--",
+                precipitation_probability_max:
+                    dadosClima.daily.precipitation_probability_max?.[idx] ?? null
+            };
+        });
+
+        const climaCurrentPayload = {
+            ...(currentExistente?.id !== undefined ? { id: currentExistente.id } : {}),
+            ...(climaId !== null ? { climaId } : {}),
+            ...dadosClima.current
+        };
+
+        const climaCurrentUnitsPayload = {
+            ...(currentUnitsExistente?.id !== undefined ? { id: currentUnitsExistente.id } : {}),
+            ...(climaId !== null ? { climaId } : {}),
+            ...(dadosClima.current_units || {})
+        };
+
+        const climaDailyUnitsPayload = {
+            ...(dailyUnitsExistente?.id !== undefined ? { id: dailyUnitsExistente.id } : {}),
+            ...(climaId !== null ? { climaId } : {}),
+            ...(dadosClima.daily_units || {})
+        };
 
         const agoraISO = new Date().toISOString();
         const climaPayload = {
             ...(registroExistente || {}),
-            id: registroExistente?.id ?? 1,
+            id: climaId ?? 1,
             name: configuracoes.cidade || registroExistente?.name || "Cidade",
             latitude: Number(configuracoes.latitude ?? registroExistente?.latitude ?? 0),
             longitude: Number(configuracoes.longitude ?? registroExistente?.longitude ?? 0),
@@ -148,18 +200,10 @@ export class ClimaViewModel {
             current: dadosClima.current || {},
             daily_units: dadosClima.daily_units || {},
             daily: dadosClima.daily || {},
-            ClimaCurrent: {
-                ...dadosClima.current,
-                temperature_2m:
-                    dadosClima.current.temperature_2m !== undefined
-                        ? Math.round(dadosClima.current.temperature_2m)
-                        : "--",
-                apparent_temperature:
-                    dadosClima.current.apparent_temperature !== undefined
-                        ? Math.round(dadosClima.current.apparent_temperature)
-                        : null
-            },
-            ClimaDaily: diasFormatados
+            ClimaCurrent: climaCurrentPayload,
+            ClimaCurrentUnits: climaCurrentUnitsPayload,
+            ClimaDaily: diasFormatados,
+            ClimaDailyUnits: climaDailyUnitsPayload
         };
 
         if (registroExistente?.id) {
@@ -168,13 +212,47 @@ export class ClimaViewModel {
             await api.salvarDados(climaPayload, this.endpoint);
         }
 
-        localStorage.setItem(CHAVE_ULTIMA_ATUALIZACAO, String(Date.now()));
-        const assinatura = this.obterAssinaturaLocalizacao(configuracoes);
-        if (assinatura) {
-            localStorage.setItem(CHAVE_COORDENADAS_ATUALIZADAS, assinatura);
+        const listaAposSalvar = await this.consultaClima();
+        const registroAposSalvar = listaAposSalvar[0] || null;
+
+        const tempoAnteriorMs = parseTimestampMs(registroExistente?.ClimaCurrent?.time);
+        const tempoNovoMs = parseTimestampMs(registroAposSalvar?.ClimaCurrent?.time);
+        const tempoEnviadoMs = parseTimestampMs(dadosClima.current?.time);
+        const umDiaMs = 24 * 60 * 60 * 1000;
+
+        const persistiuClima =
+            !registroExistente ||
+            (tempoNovoMs > 0 && tempoNovoMs > tempoAnteriorMs) ||
+            (tempoNovoMs > 0 && tempoEnviadoMs > 0 && Math.abs(tempoNovoMs - tempoEnviadoMs) <= umDiaMs);
+
+        if (!persistiuClima) {
+            console.warn(
+                "A API respondeu com sucesso ao atualizar /clima, mas ClimaCurrent/ClimaDaily permaneceram com a data anterior. Verifique se climaService.atualizar no backend também atualiza as associações.",
+                {
+                    tempoAnterior: registroExistente?.ClimaCurrent?.time ?? null,
+                    tempoEnviado: dadosClima.current?.time ?? null,
+                    tempoSalvo: registroAposSalvar?.ClimaCurrent?.time ?? null
+                }
+            );
+            return {
+                atualizado: false,
+                motivo: "backend_nao_persistiu_clima",
+                clima: registroAposSalvar || registroExistente
+            };
         }
 
-        await this.consultaClima();
-        return { atualizado: true, clima: this.clima[0] || climaPayload };
+        if (configuracoes?.id) {
+            await api.atualizarCampo(
+                { ultimaAtualizacaoClima: agoraISO },
+                `configuracoes/${configuracoes.id}`
+            );
+            configuracoes.ultimaAtualizacaoClima = agoraISO;
+        }
+
+        return {
+            atualizado: true,
+            ultimaAtualizacaoClima: agoraISO,
+            clima: registroAposSalvar || climaPayload
+        };
     }
 }

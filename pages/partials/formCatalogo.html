@@ -30,11 +30,12 @@
                         <button type="button" id="btn-buscar-tmdb-manual" class="btn btn-outline-primary btn-sm">
                             <i class="bi bi-cloud-download me-1"></i> Buscar no TMDB
                         </button>
+                        <div id="mal-badge-vinculo" class="small text-center text-info d-none border rounded py-1 px-2 bg-body-tertiary"></div>
                     </div>
 
                     <div class="mt-3 p-2 border rounded bg-body-tertiary small">
                         <div class="d-flex justify-content-between py-1 border-bottom">
-                            <span class="text-body-secondary">Nota TMDB</span>
+                            <span class="text-body-secondary" id="lbl-nota-ref">Nota TMDB</span>
                             <span class="fw-semibold tabular-nums" id="tmdb-lbl-vote">—</span>
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom">
@@ -46,7 +47,7 @@
                             <span class="fw-semibold tabular-nums" id="tmdb-lbl-year">—</span>
                         </div>
                         <div class="d-flex justify-content-between py-1">
-                            <span class="text-body-secondary">Estreia</span>
+                            <span class="text-body-secondary" id="lbl-first-air-date">Estreia</span>
                             <span class="fw-semibold tabular-nums" id="first-air-date-adicionar">—</span>
                         </div>
                     </div>
@@ -54,8 +55,8 @@
 
                 <div class="col-md-8">
                     <input type="hidden" id="id-adicionar">
-                    <input type="hidden" id="original-name-adicionar">
                     <input type="hidden" id="id-tmdb-adicionar">
+                    <input type="hidden" id="id-mal-adicionar">
 
                     <div class="row g-3">
                         <div class="col-md-8">
@@ -80,20 +81,25 @@
                             <input type="number" class="form-control form-control-sm tabular-nums" id="pontuacao-adicionar" min="0" max="10" step="0.5" value="0">
                         </div>
 
+                        <div class="col-md-12">
+                            <label for="original-name-adicionar" class="form-label small fw-semibold mb-1" id="lbl-original-name">Nome original / Autor (opcional)</label>
+                            <input type="text" class="form-control form-control-sm" id="original-name-adicionar" placeholder="Ex: Severance, Sousou no Frieren ou nome do autor...">
+                        </div>
+
                         <div class="col-6 col-md-3">
-                            <label for="temporada-adicionar" class="form-label small fw-semibold mb-1">Temporadas</label>
+                            <label for="temporada-adicionar" class="form-label small fw-semibold mb-1" id="lbl-temporada-adicionar">Temporadas</label>
                             <input type="number" class="form-control form-control-sm tabular-nums" id="temporada-adicionar" min="0" value="0">
                         </div>
                         <div class="col-6 col-md-3">
-                            <label for="episodios-adicionar" class="form-label small fw-semibold mb-1">Episódios</label>
+                            <label for="episodios-adicionar" class="form-label small fw-semibold mb-1" id="lbl-episodios-adicionar">Episódios</label>
                             <input type="number" class="form-control form-control-sm tabular-nums" id="episodios-adicionar" min="0" value="1">
                         </div>
                         <div class="col-6 col-md-3">
-                            <label for="assistidos-adicionar" class="form-label small fw-semibold mb-1">Assistidos</label>
+                            <label for="assistidos-adicionar" class="form-label small fw-semibold mb-1" id="lbl-assistidos-adicionar">Assistidos</label>
                             <input type="number" class="form-control form-control-sm tabular-nums" id="assistidos-adicionar" min="0" value="0">
                         </div>
                         <div class="col-6 col-md-3">
-                            <label for="vezes-adicionar" class="form-label small fw-semibold mb-1">Vezes visto</label>
+                            <label for="vezes-adicionar" class="form-label small fw-semibold mb-1" id="lbl-vezes-adicionar">Vezes visto</label>
                             <input type="number" class="form-control form-control-sm tabular-nums" id="vezes-adicionar" min="0" value="1">
                         </div>
 

@@ -8,6 +8,7 @@ import { StatusViewModel } from "./modulos/status/StatusViewModel.js";
 import { StatusView } from "./modulos/status/StatusView.js";
 import { TipoViewModel } from "./modulos/tipos/TipoViewModel.js";
 import { TiposView } from "./modulos/tipos/TiposView.js";
+import apiMAL from "./integracoes/MyAnimeList.js";
 
 function vincularCatalogo({
   inputId,
@@ -107,6 +108,44 @@ export async function inicializarCatalogo() {
   ]);
 
   await catalogoView.atualizarVisualizacoes();
+  await catalogoView.atualizarBarraMAL();
+
+  // Botão de sincronização manual do MyAnimeList no catálogo
+  const btnSyncMAL = document.getElementById("btn-sync-mal-catalogo");
+  if (btnSyncMAL) {
+    btnSyncMAL.addEventListener("click", async () => {
+      const textoOriginal = btnSyncMAL.innerHTML;
+      btnSyncMAL.disabled = true;
+      btnSyncMAL.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Sincronizando...`;
+      catalogoView.mostrarFeedbackMAL("Consultando novos animes e mangás no MyAnimeList...", "info");
+
+      try {
+        const res = await apiMAL.sincronizar("novos");
+        if (res?.skipped) {
+          catalogoView.mostrarFeedbackMAL(res.mensagem || "Integração desabilitada.", "secondary");
+        } else {
+          const insAnime = res?.inseridosAnime ?? 0;
+          const insManga = res?.inseridosManga ?? 0;
+          const atuAnime = res?.atualizadosAnime ?? 0;
+          const atuManga = res?.atualizadosManga ?? 0;
+          const totalIns = insAnime + insManga;
+          const totalAtu = atuAnime + atuManga;
+          const msg =
+            res?.mensagem ||
+            `Sincronização concluída: ${totalIns} novo(s) (${insAnime} anime, ${insManga} mangá) e ${totalAtu} atualizado(s) (${atuAnime} anime, ${atuManga} mangá).`;
+          catalogoView.mostrarFeedbackMAL(msg, "success");
+          await catalogoView.popularFiltros();
+          await catalogoView.atualizarVisualizacoes();
+        }
+        await catalogoView.atualizarBarraMAL();
+      } catch (erro) {
+        catalogoView.mostrarFeedbackMAL(erro?.message || "Erro ao sincronizar com o MyAnimeList.", "danger");
+      } finally {
+        btnSyncMAL.disabled = false;
+        btnSyncMAL.innerHTML = textoOriginal;
+      }
+    });
+  }
 
   // Botões principais do cabeçalho
   document.getElementById("btn-novo-titulo")?.addEventListener("click", async () => {

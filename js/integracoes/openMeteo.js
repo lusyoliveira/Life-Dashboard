@@ -16,7 +16,7 @@ async function carregarConfiguracaoAtual(configuracao) {
 const apiOpenMeteo = {
     async obterClima(configuracao = null) {
         const dadosConfig = await carregarConfiguracaoAtual(configuracao);
-        if (!dadosConfig || !dadosConfig.ativaClima) {
+        if (!dadosConfig || !Boolean(dadosConfig.ativaClima)) {
             return null;
         }
 
@@ -46,14 +46,13 @@ const apiOpenMeteo = {
         return await response.json();
     },
 
-    async obterCidade(nomeCidade = null) {
-        let cidade = nomeCidade;
-        if (!cidade) {
-            const dadosConfig = await carregarConfiguracaoAtual(null);
-            cidade = dadosConfig?.cidade || dadosConfig?.Cidade || '';
+    async obterCidade(nomeCidade = null, configuracao = null) {
+        const dadosConfig = await carregarConfiguracaoAtual(configuracao);
+        if (!dadosConfig || !Boolean(dadosConfig.ativaClima)) {
+            return null;
         }
 
-        cidade = String(cidade).trim();
+        const cidade = String(nomeCidade ?? dadosConfig?.cidade ?? dadosConfig?.Cidade ?? '').trim();
         if (!cidade) {
             throw new Error('Informe o nome da cidade.');
         }

@@ -84,7 +84,7 @@ export class ContatosViewModel {
     }
 
     async importarContatos(listaContatos, { ignorarDuplicados = true } = {}) {
-        debugger;
+      
         const payloads = listaContatos
             .map((item) => new Contato(item).toPayload())
             .filter((p) => p.nome || p.sobrenome || p.email || p.telefone);
