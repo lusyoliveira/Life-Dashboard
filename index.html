@@ -12,8 +12,8 @@
 </head>
 
 <body>
-    <header class="bg-body-tertiary border-top">     
-        <nav class="d-flex flex-wrap justify-content-between align-items-center p-2">
+    <header id="app-header" class="bg-body-tertiary border-bottom">
+        <nav class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2">
             <!-- Esquerda: Título e Breadcrumb -->
             <div class="d-flex align-items-center">
                 <a class="navbar-brand fw-bold me-4" title="home" href="/index.html" data-link>Life Dashboard</a>
@@ -30,29 +30,43 @@
             </div>            
 
             <!-- menu do usuário-->
-            <div class="d-flex justify-content-around align-items-center gap-5">
+            <div class="d-flex justify-content-around align-items-center gap-4">
                 <div class="flex-shrink-0 icones-navbar" title="notificações">
                     <i class="bi bi-bell-fill"></i>
                 </div>
-                <div class="flex-shrink-0 dropdown"> 
-                    <a href="#" class="d-block link-body-emphasis text-decoration-none dropdown-toggle icones-navbar" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-person-circle"></i> 
+                <div class="flex-shrink-0 dropdown">
+                    <a href="#" id="navbar-user-trigger" class="d-flex align-items-center gap-2 link-body-emphasis text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="ld-avatar-wrap" style="width:36px;height:36px;">
+                            <span class="ld-avatar-circle" style="font-size:13px;">
+                                <span id="navbar-user-iniciais">?</span>
+                                <img id="navbar-user-avatar" class="ld-avatar-img d-none" alt="Foto do usuário" referrerpolicy="no-referrer">
+                            </span>
+                            <span id="navbar-user-dot" class="ld-presence-dot ld-dot-offline" aria-label="Status online"></span>
+                        </span>
+                        <span class="d-none d-sm-flex flex-column text-start lh-sm">
+                            <span id="navbar-user-nome" class="small fw-semibold text-truncate" style="max-width:140px;">Conta</span>
+                            <span id="navbar-user-status" class="text-body-secondary" style="font-size:0.72rem;">Offline</span>
+                        </span>
                     </a>
-                    <ul class="dropdown-menu text-small shadow" data-popper-placement="bottom-end"
-                        style="position: absolute; inset: 0px 0px auto auto; margin: 0px; transform: translate(0px, 34px);">
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-moon-stars-fill"></i> Modo Escuro</a></li>
-                        <li><a class="dropdown-item" href="/pages/configuracoes.html" data-link><i class="bi bi-gear-fill"></i> Configurações</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end text-small shadow" style="min-width:220px;">
+                        <li class="px-3 py-2 border-bottom">
+                            <div id="dropdown-user-nome" class="small fw-semibold text-truncate">Usuário</div>
+                            <div id="dropdown-user-email" class="text-body-secondary text-truncate" style="font-size:0.75rem;"></div>
+                            <div id="dropdown-user-status" class="text-body-secondary mt-1" style="font-size:0.72rem;">Offline</div>
+                        </li>
+                        <li><button type="button" class="dropdown-item" id="btn-alternar-tema"><i class="bi bi-moon-stars-fill me-2"></i><span id="label-alternar-tema">Modo Claro</span></button></li>
+                        <li><a class="dropdown-item" href="/pages/configuracoes.html" data-link><i class="bi bi-person-gear me-2"></i>Perfil e Segurança</a></li>
                         <li>
                             <hr class="dropdown-divider">
                         </li>
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-right"></i> Sair</a></li>
+                        <li><button type="button" class="dropdown-item text-danger" id="btn-logout-navbar"><i class="bi bi-box-arrow-right me-2"></i>Sair</button></li>
                     </ul>
-                </div>                
+                </div>
             </div>
         </nav>
     </header>
-<div class="d-flex">
-    <div class="d-flex flex-column flex-shrink-0 bg-body-tertiary" style="width: 4.5rem;"> <a href="/"
+<div id="app-shell" class="d-flex">
+    <div id="app-sidebar" class="d-flex flex-column flex-shrink-0 bg-body-tertiary" style="width: 4.5rem;"> <a href="/"
             class="d-block p-3 link-body-emphasis text-decoration-none" data-bs-toggle="tooltip" data-bs-placement="right"
             data-bs-original-title="Icon-only"> <svg class="bi pe-none" width="40" height="32" aria-hidden="true">
                 <use xlink:href="#bootstrap"></use>
@@ -63,6 +77,9 @@
                     <i class="bi bi-calendar"></i>
                 </a>
             </li>
+            <li> <a class="icones-navbar" alt="Astrologia" title="Astrologia" href="#" data-link>
+                    <i class="bi bi-stars"></i>
+                </a> </li>
             <li> <a class="icones-navbar" alt="Catálogo" title="Catálogo" href="/pages/catalogo.html" data-link>
                     <i class="bi bi-tv"></i>
                 </a></li>
@@ -130,9 +147,9 @@
             </div>
         </div>
         </div>
-<footer class="footer mt-auto py-3 bg-body-tertiary"> 
+<footer id="app-footer" class="footer mt-auto py-3 bg-body-tertiary"> 
     <div class="container"> 
-        <span class="text-body-secondary text-center">© 2025 Company, Inc</span> 
+        <span class="text-body-secondary text-center">© 2026 Life Dashboard</span> 
     </div> 
 </footer>
     <script type="module" src="/js/router.js"></script>

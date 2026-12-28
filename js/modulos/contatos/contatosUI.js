@@ -2,8 +2,10 @@ export const GRUPOS_CONTATO = [
     "Pessoal",
     "Família",
     "Amigos",
+    "Loja",
     "Trabalho",
     "Saúde",
+    "Serviços",
     "Outros"
 ];
 

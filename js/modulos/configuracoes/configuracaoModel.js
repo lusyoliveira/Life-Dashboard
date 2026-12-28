@@ -24,8 +24,9 @@ export default class Configuracao {
     usuarioMAL
     ultimaSincronizacaoMAL
     primeiraSincronizacaoMALConcluida
+    usuarioId
 
-    constructor(_id, ativMAL, ativaOutlook, chaveOutlook, ativaGoogle, chaveGoogle, cidade, latitude = 0, longitude = 0, ativaClima, atualizaClima = 0, dataContagem = new Date(), descricaoContagem, ativaTMDB, chaveTMDB, salvarImagemCatalogo, corSol = '#e0e025', corPlanetaHora = '#1d52a8', corPlanetaMinuto = '#f97316', corPlanetaSegundo = '#808080', ultimaAtualizacaoClima = null, chaveMAL = '', usuarioMAL = '', ultimaSincronizacaoMAL = null, primeiraSincronizacaoMALConcluida = false) {
+    constructor(_id, ativMAL, ativaOutlook, chaveOutlook, ativaGoogle, chaveGoogle, cidade, latitude = 0, longitude = 0, ativaClima, atualizaClima = 0, dataContagem = new Date(), descricaoContagem, ativaTMDB, chaveTMDB, salvarImagemCatalogo, corSol = '#e0e025', corPlanetaHora = '#1d52a8', corPlanetaMinuto = '#f97316', corPlanetaSegundo = '#808080', ultimaAtualizacaoClima = null, chaveMAL = '', usuarioMAL = '', ultimaSincronizacaoMAL = null, primeiraSincronizacaoMALConcluida = false, usuarioId = null) {
         this.id = _id
         this.ativaMAL = ativMAL
         this.ativaOutlook = ativaOutlook
@@ -51,5 +52,6 @@ export default class Configuracao {
         this.usuarioMAL = typeof usuarioMAL === 'string' ? usuarioMAL.trim() : ''
         this.ultimaSincronizacaoMAL = ultimaSincronizacaoMAL || null
         this.primeiraSincronizacaoMALConcluida = Boolean(primeiraSincronizacaoMALConcluida)
+        this.usuarioId = usuarioId ?? null
     }
 }

@@ -9,8 +9,11 @@ export class ConfiguracaoViewModel {
 
     async obterConfiguracoes() {
        const configuracaoData = await api.buscarDados(this.endpoint);
-            
-        this.configuracao = configuracaoData.map((configuracoes) => {
+       const lista = Array.isArray(configuracaoData)
+            ? configuracaoData
+            : (configuracaoData && typeof configuracaoData === 'object' && configuracaoData.id ? [configuracaoData] : []);
+
+        this.configuracao = lista.map((configuracoes) => {
             const configuracao = new Configuracao(
                 configuracoes.id,
                 configuracoes.ativaMAL,
@@ -36,20 +39,20 @@ export class ConfiguracaoViewModel {
                 configuracoes.chaveMAL ?? '',
                 configuracoes.usuarioMAL ?? '',
                 configuracoes.ultimaSincronizacaoMAL ?? null,
-                Boolean(configuracoes.primeiraSincronizacaoMALConcluida)
+                Boolean(configuracoes.primeiraSincronizacaoMALConcluida),
+                configuracoes.usuarioId ?? configuracoes.usuario_id ?? null
             );
-            
+
             return configuracao;
-        });       
-            return this.configuracao        
+        });
+        return this.configuracao;
     };
 
     async salvarConfiguracao(configuracao) {
-      
-        if (configuracao.id) {
+        if (configuracao?.id) {
             await api.atualizarDados(configuracao, this.endpoint);
         } else {
-            alert('Não foi possível atualizar as configurações!')
+            await api.salvarDados(configuracao, this.endpoint);
         }
         return this.obterConfiguracoes();
     }

@@ -1,22 +1,427 @@
+<section class="auth-shell">
+  <div class="auth-grid">
+    <!-- Coluna Editorial / Segurança -->
+    <aside class="auth-aside d-none d-lg-flex flex-column justify-content-between">
+      <div>
+        <div class="auth-brand">Life Dashboard</div>
+        <h1 class="auth-hero-title mt-4">
+          Acesso protegido para sua rotina, finanças e diário pessoal.
+        </h1>
+        <p class="auth-hero-lead mt-3">
+          Entre com seu e-mail, crie sua conta com foto de perfil e gerencie várias área da sua vida em um único lugar.
+        </p>
+      </div>
 
-        <form id="login"> 
-            <!-- <img class="mb-4" src="./assets/img/logo.png" alt="" width="72" height="57">  -->
-            <h1 class="h3 mb-3 fw-normal">Please sign in</h1> 
-            <div class="form-floating"> 
-                <input type="email" class="form-control" id="floatingInput" placeholder="name@example.com"> 
-                <label for="floatingInput">Email address</label> 
-            </div> 
-            <div class="form-floating"> 
-                <input type="password" class="form-control" id="floatingPassword" placeholder="Password"> 
-                <label for="floatingPassword">Password</label> 
-            </div> 
-            <div class="form-check text-start my-3"> 
-                <input class="form-check-input" type="checkbox" value="remember-me" id="checkDefault"> 
-                <label class="form-check-label" for="checkDefault">
-                    Remember me
-                </label> 
-            </div> 
-            <button class="btn btn-primary w-100 py-2" type="submit">Sign in</button> 
-            <p class="mt-5 mb-3 text-body-secondary">© 2017–2025</p> 
-        </form> 
+      <div class="auth-security-list">
+        <div class="auth-security-item">
+          <div class="auth-security-title">Tarefas</div>
+          <div class="auth-security-desc">Organize as tarefas do dia-a-dia</div>
+        </div>
+        <div class="auth-security-item">
+          <div class="auth-security-title">Estudos</div>
+          <div class="auth-security-desc">Gerencie e monitores seus estudo.</div>
+        </div>
+        <div class="auth-security-item">
+          <div class="auth-security-title">Catálogo</div>
+          <div class="auth-security-desc">Gerencie e analise seu catálogo de filmes, séries, animes, mangás e livros.</div>
+        </div>
+        <div class="auth-security-item">
+          <div class="auth-security-title">Agenda</div>
+          <div class="auth-security-desc">Organize e visualize de forma análica seu compromissos.</div>
+        </div>
+        <div class="auth-security-item">
+          <div class="auth-security-title">Diário</div>
+          <div class="auth-security-desc">Registre pensamentos ou acontecimento do seu dia.</div>
+        </div>
+      </div>
 
+      <div class="auth-aside-footer">
+        Life Dashboard · Autenticação segura por e-mail
+      </div>
+    </aside>
+
+    <!-- Coluna do Formulário -->
+    <div class="auth-main">
+      <div class="auth-card">
+        <div class="d-lg-none mb-4">
+          <div class="auth-brand">Life Dashboard</div>
+        </div>
+
+        <!-- Seletor de Abas -->
+        <div class="auth-tabs" role="tablist" aria-label="Opções de acesso">
+          <button
+            type="button"
+            class="auth-tab-btn ativo"
+            id="tab-auth-login"
+            role="tab"
+            aria-selected="true"
+            aria-controls="painel-auth-login"
+          >
+            Entrar
+          </button>
+          <button
+            type="button"
+            class="auth-tab-btn"
+            id="tab-auth-register"
+            role="tab"
+            aria-selected="false"
+            aria-controls="painel-auth-register"
+          >
+            Criar conta
+          </button>
+          <button
+            type="button"
+            class="auth-tab-btn"
+            id="tab-auth-recover"
+            role="tab"
+            aria-selected="false"
+            aria-controls="painel-auth-recover"
+          >
+            Recuperar senha
+          </button>
+        </div>
+
+        <!-- Mensagem Global de Feedback -->
+        <div id="auth-feedback" class="alert d-none mt-3 mb-0" role="alert"></div>
+
+        <!-- PAINEL 1: LOGIN POR EMAIL -->
+        <div id="painel-auth-login" role="tabpanel" aria-labelledby="tab-auth-login" class="mt-4">
+          <h2 class="auth-panel-title">Entrar na sua conta</h2>
+          <p class="auth-panel-sub">Use o e-mail cadastrado e sua senha para acessar o painel.</p>
+
+          <form id="form-login" novalidate>
+            <div class="mb-3">
+              <label for="login-email" class="form-label">E-mail</label>
+              <input
+                type="email"
+                class="form-control"
+                id="login-email"
+                name="email"
+                autocomplete="email"
+                placeholder="voce@exemplo.com"
+                required
+              >
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="login-senha" class="form-label mb-0">Senha</label>
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 text-decoration-none"
+                  id="btn-ir-recuperar"
+                >
+                  Esqueci minha senha
+                </button>
+              </div>
+              <div class="input-group">
+                <input
+                  type="password"
+                  class="form-control"
+                  id="login-senha"
+                  name="senha"
+                  autocomplete="current-password"
+                  placeholder="Digite sua senha"
+                  required
+                >
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  data-toggle-senha="login-senha"
+                  aria-label="Mostrar ou ocultar senha"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-check mb-4">
+              <input class="form-check-input" type="checkbox" id="login-lembrar">
+              <label class="form-check-label small text-body-secondary" for="login-lembrar">
+                Manter conectado por 30 dias neste dispositivo
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2" id="btn-submit-login">
+              Entrar
+            </button>
+          </form>
+
+          <p class="text-center small text-body-secondary mt-4 mb-0">
+            Ainda não tem conta?
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" id="btn-ir-cadastro">
+              Criar conta com foto
+            </button>
+          </p>
+        </div>
+
+        <!-- PAINEL 2: CRIAR CONTA COM FOTO -->
+        <div id="painel-auth-register" role="tabpanel" aria-labelledby="tab-auth-register" class="mt-4 d-none">
+          <h2 class="auth-panel-title">Criar conta</h2>
+          <p class="auth-panel-sub">Cadastre seu acesso com e-mail, senha segura e foto de perfil.</p>
+
+          <form id="form-register" novalidate>
+            <!-- Upload de Foto de Perfil -->
+            <div class="auth-avatar-upload mb-3" id="register-avatar-dropzone">
+              <div class="auth-avatar-preview" id="register-avatar-preview" aria-label="Prévia da foto de perfil">
+                <span id="register-avatar-iniciais">?</span>
+                <img id="register-avatar-img" class="d-none" alt="Prévia da foto de perfil" referrerpolicy="no-referrer">
+              </div>
+              <div class="min-width-0 flex-grow-1">
+                <div class="fw-semibold small">Foto de perfil</div>
+                <div class="text-body-secondary small mb-2">PNG, JPG, WEBP ou GIF até 5 MB. Arraste ou escolha um arquivo.</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <label for="register-foto-input" class="btn btn-outline-secondary btn-sm mb-0">
+                    <i class="bi bi-camera me-1"></i>Escolher foto
+                  </label>
+                  <input
+                    type="file"
+                    id="register-foto-input"
+                    class="d-none"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                  >
+                  <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btn-remover-foto-register">
+                    Remover
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="register-nome" class="form-label">Nome completo</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="register-nome"
+                  autocomplete="name"
+                  placeholder="Ex: Maria da Silva"
+                  required
+                >
+              </div>
+              <div class="col-md-5">
+                <label for="register-username" class="form-label">Usuário</label>
+                <div class="input-group">
+                  <span class="input-group-text">@</span>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="register-username"
+                    autocomplete="username"
+                    placeholder="maria.silva"
+                    required
+                  >
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label for="register-email" class="form-label">E-mail</label>
+              <input
+                type="email"
+                class="form-control"
+                id="register-email"
+                autocomplete="email"
+                placeholder="voce@exemplo.com"
+                required
+              >
+            </div>
+
+            <div class="row g-3 mt-1">
+              <div class="col-md-6">
+                <label for="register-senha" class="form-label">Senha</label>
+                <div class="input-group">
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="register-senha"
+                    autocomplete="new-password"
+                    placeholder="Crie uma senha forte"
+                    required
+                  >
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle-senha="register-senha"
+                    aria-label="Mostrar ou ocultar senha"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label for="register-confirmar" class="form-label">Confirmar senha</label>
+                <div class="input-group">
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="register-confirmar"
+                    autocomplete="new-password"
+                    placeholder="Repita a senha"
+                    required
+                  >
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle-senha="register-confirmar"
+                    aria-label="Mostrar ou ocultar confirmação de senha"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicador de força da senha -->
+            <div class="mt-2" id="register-forca-wrap">
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-body-secondary">Força da senha</span>
+                <span id="register-forca-label" class="fw-semibold"></span>
+              </div>
+              <div class="progress auth-strength-bar" role="progressbar" aria-label="Força da senha">
+                <div id="register-forca-barra" class="progress-bar bg-danger" style="width: 0%"></div>
+              </div>
+              <div class="auth-req-list mt-2" id="register-reqs">
+                <span data-req="tamanho">8+ caracteres</span>
+                <span aria-hidden="true">·</span>
+                <span data-req="maiuscula">Maiúscula</span>
+                <span aria-hidden="true">·</span>
+                <span data-req="minuscula">Minúscula</span>
+                <span aria-hidden="true">·</span>
+                <span data-req="numero">Número</span>
+              </div>
+            </div>
+
+            <div class="mt-3 mb-4">
+              <label for="register-bio" class="form-label">Bio <span class="text-body-secondary fw-normal">(opcional)</span></label>
+              <textarea
+                class="form-control"
+                id="register-bio"
+                rows="2"
+                maxlength="400"
+                placeholder="Uma breve apresentação sobre você"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2" id="btn-submit-register">
+              Criar conta e entrar
+            </button>
+          </form>
+        </div>
+
+        <!-- PAINEL 3: RECUPERAÇÃO DE SENHA -->
+        <div id="painel-auth-recover" role="tabpanel" aria-labelledby="tab-auth-recover" class="mt-4 d-none">
+          <h2 class="auth-panel-title">Recuperar senha</h2>
+          <p class="auth-panel-sub">Informe seu e-mail para receber um código de verificação temporário de 6 dígitos.</p>
+
+          <!-- Etapa 1: Solicitar código -->
+          <form id="form-recover-request" novalidate>
+            <div class="mb-3">
+              <label for="recover-email" class="form-label">E-mail da conta</label>
+              <input
+                type="email"
+                class="form-control"
+                id="recover-email"
+                autocomplete="email"
+                placeholder="voce@exemplo.com"
+                required
+              >
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2" id="btn-submit-recover-request">
+              Enviar código de recuperação
+            </button>
+          </form>
+
+          <!-- Caixa exclusiva de demonstração sem SMTP -->
+          <div id="recover-preview-box" class="auth-preview-code d-none mt-3">
+            <div class="small fw-semibold">Código de teste (modo sem SMTP)</div>
+            <div class="small text-body-secondary mt-1" id="recover-preview-aviso"></div>
+            <div class="d-flex align-items-center justify-content-between mt-2">
+              <code id="recover-preview-codigo" class="fs-5 fw-bold tabular-nums"></code>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-usar-codigo-preview">
+                Preencher código
+              </button>
+            </div>
+          </div>
+
+          <!-- Etapa 2: Confirmar código e nova senha -->
+          <form id="form-recover-reset" class="d-none mt-4 pt-3 border-top" novalidate>
+            <div class="mb-3">
+              <label for="recover-codigo" class="form-label">Código de 6 dígitos</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                class="form-control tabular-nums"
+                id="recover-codigo"
+                placeholder="000000"
+                required
+              >
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="recover-nova-senha" class="form-label">Nova senha</label>
+                <div class="input-group">
+                  <input
+                    type="password"
+                    class="form-control"
+                    id="recover-nova-senha"
+                    autocomplete="new-password"
+                    placeholder="Nova senha forte"
+                    required
+                  >
+                  <button
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    data-toggle-senha="recover-nova-senha"
+                    aria-label="Mostrar ou ocultar nova senha"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label for="recover-confirmar-senha" class="form-label">Confirmar senha</label>
+                <input
+                  type="password"
+                  class="form-control"
+                  id="recover-confirmar-senha"
+                  autocomplete="new-password"
+                  placeholder="Repita a nova senha"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="mt-2 mb-3">
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-body-secondary">Força da nova senha</span>
+                <span id="recover-forca-label" class="fw-semibold"></span>
+              </div>
+              <div class="progress auth-strength-bar" role="progressbar" aria-label="Força da nova senha">
+                <div id="recover-forca-barra" class="progress-bar bg-danger" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary" id="btn-recover-voltar">
+                Solicitar outro
+              </button>
+              <button type="submit" class="btn btn-primary flex-grow-1" id="btn-submit-recover-reset">
+                Redefinir senha
+              </button>
+            </div>
+          </form>
+
+          <p class="text-center small text-body-secondary mt-4 mb-0">
+            Lembrou sua senha?
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none" id="btn-voltar-login">
+              Voltar ao login
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

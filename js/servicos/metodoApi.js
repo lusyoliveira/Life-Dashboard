@@ -1,10 +1,12 @@
-const urlBase = 'http://localhost:3000'
+import { fetchAutenticado } from "./authService.js";
 
+const urlBase = 'http://localhost:3000';
+//const urlBase = ''
 const api = {
     async buscarDados(endpoint) {
         
         try {
-            const response = await fetch(`${urlBase}/${endpoint}`)
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}`)
 
             if (response.status === 200) {
                 return await response.json()
@@ -18,7 +20,7 @@ const api = {
     },
     async buscarDadosPorId(id, endpoint) {
         try {
-            const response = await fetch(`${urlBase}/${endpoint}/${id}`)
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}/${id}`)
             return await response.json()
         } catch(error)  {
             alert('Erro ao buscar o dado na API!')
@@ -30,7 +32,7 @@ const api = {
         try {
             // Adicionando os parâmetros de paginação na string de consulta da URL
             const query = `${urlBase}/${endpoint}/busca?titulo=${encodeURIComponent(descricao)}&limite=${limite}&pagina=${pagina}`;
-            const response = await fetch(query);
+            const response = await fetchAutenticado(query);
             return await response.json();
         } catch(error)  {
             alert('Erro ao buscar o dado na API!');
@@ -41,7 +43,7 @@ const api = {
     async salvarDados(dados, endpoint) {
         try {
             
-            const response = await fetch(`${urlBase}/${endpoint}`, {
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -58,7 +60,7 @@ const api = {
     async atualizarDados(dados, endpoint) {
         
         try {
-            const response = await fetch(`${urlBase}/${endpoint}/${dados.id}`, {
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}/${dados.id}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json"
@@ -81,7 +83,7 @@ const api = {
 
    async atualizarCampo(dados, endpoint) {
         try {
-            const response = await fetch(`${urlBase}/${endpoint}`, {
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json"
@@ -105,7 +107,7 @@ const api = {
 
     async excluirDados(id, endpoint) {
         try {
-            const response = await fetch(`${urlBase}/${endpoint}/${id}`, {
+            const response = await fetchAutenticado(`${urlBase}/${endpoint}/${id}`, {
                 method: "DELETE"
             })
         } catch(error)  {

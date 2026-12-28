@@ -1,4 +1,5 @@
 import api from "../../servicos/metodoApi.js";
+import { fetchAutenticado } from "../../servicos/authService.js";
 import apiTMDB from "../../integracoes/TMDB.js";
 import apiMAL from "../../integracoes/MyAnimeList.js";
 import utils from "../../Utils/utils.js";
@@ -120,7 +121,7 @@ export class CatalogoViewModel {
       titulo.year,
       titulo.vote_average,
       titulo.listaTemporadas || [],
-      titulo.id_mal || ""
+      titulo.id_mal ?? titulo.IdMAL ?? titulo.idMAL ?? titulo.mal_id ?? ""
     );
   }
 
@@ -182,11 +183,14 @@ export class CatalogoViewModel {
 
     const registro = salvo?.registro || salvo?.dados || salvo;
     let malSync = salvo?.malSync || null;
-    if (!malSync && titulo.id && titulo.IdMAL) {
+    const idMAL = titulo.IdMAL || registro?.id_mal || registro?.IdMAL || "";
+    if (!malSync && titulo.id && idMAL) {
       try {
         malSync = await apiMAL.atualizarItemNoMAL({
           ...registro,
-          id_mal: titulo.IdMAL,
+          id_mal: idMAL,
+          tipoId: payload.tipoId,
+          statusId: payload.statusId,
           Tipo: titulo.Tipo,
           Status: titulo.Status,
           score: payload.score,
@@ -215,9 +219,8 @@ export class CatalogoViewModel {
       this.catalogo.find((item) => String(item.id) === String(id)) ||
       (await this.obterTituloPorID(id).catch(() => null));
 
-    const resp = await fetch(`/api/${this.endpoint}/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      credentials: "include"
+    const resp = await fetchAutenticado(`/api/${this.endpoint}/${encodeURIComponent(id)}`, {
+      method: "DELETE"
     });
     if (!resp.ok) {
       throw new Error("Não foi possível excluir o título.");
@@ -229,9 +232,14 @@ export class CatalogoViewModel {
     } catch {
       malSync = null;
     }
-    if (!malSync && itemAntes?.IdMAL) {
+    const idMALRemovido = itemAntes?.IdMAL || itemAntes?.id_mal || itemAntes?.idMAL || "";
+    if (!malSync && idMALRemovido) {
       try {
-        malSync = await apiMAL.removerItemNoMAL(itemAntes);
+        malSync = await apiMAL.removerItemNoMAL({
+          ...itemAntes,
+          id_mal: idMALRemovido,
+          tipoId: itemAntes?.Tipo?.id ?? itemAntes?.tipoId ?? itemAntes?.Tipo
+        });
       } catch (erro) {
         malSync = {
           ok: false,
@@ -265,7 +273,8 @@ export class CatalogoViewModel {
     if (!item) return null;
 
     if (statusId !== null && statusId !== undefined && statusId !== "") {
-      item.Status = { id: statusId, descricao: item.Status?.descricao || "" };
+      const mesmoStatus = String(statusId) === String(item.Status?.id ?? "");
+      item.Status = { id: statusId, descricao: mesmoStatus ? (item.Status?.descricao || "") : "" };
     }
 
     if (marcarConcluido) {

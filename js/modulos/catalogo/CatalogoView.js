@@ -110,7 +110,13 @@ export class CatalogoView {
   }
 
   exibirRetornoMALSync(malSync) {
-    if (!malSync || malSync.skipped) return;
+    if (!malSync) return;
+    if (malSync.skipped) {
+      if (malSync.reason === "nao_autenticado" && malSync.mensagem) {
+        this.mostrarFeedbackMAL(malSync.mensagem, "warning");
+      }
+      return;
+    }
     if (malSync.ok) {
       this.mostrarFeedbackMAL(malSync.mensagem || "Alteração sincronizada com o MyAnimeList.", "success");
     } else if (malSync.mensagem) {

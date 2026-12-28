@@ -6,6 +6,7 @@ const MAL_OAUTH_BASE = '/mal-oauth';
 const MAL_AUTHORIZE_URL = 'https://myanimelist.net/v1/oauth2/authorize';
 const STORAGE_SESSION_KEY = 'mal_oauth_session';
 const STORAGE_PENDING_KEY = 'mal_oauth_pending';
+const STORAGE_RESULT_KEY = 'mal_oauth_result';
 const UM_DIA_MS = 24 * 60 * 60 * 1000;
 const MAX_PAGINAS_SYNC = 50;
 
@@ -27,6 +28,32 @@ function normalizarTexto(texto = '') {
 function normalizarIdMAL(valor) {
   const limpo = String(valor ?? '').trim();
   return /^\d+$/.test(limpo) ? limpo : '';
+}
+
+function extrairIdMAL(item) {
+  if (!item || typeof item !== 'object') return '';
+  return normalizarIdMAL(item.id_mal ?? item.IdMAL ?? item.idMAL ?? item.mal_id ?? '');
+}
+
+function extrairListaResposta(res) {
+  if (Array.isArray(res)) return res;
+  if (!res || typeof res !== 'object') return [];
+  if (Array.isArray(res.dados)) return res.dados;
+  if (Array.isArray(res.registros)) return res.registros;
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.items)) return res.items;
+  if (res.registro && typeof res.registro === 'object') return [res.registro];
+  return [];
+}
+
+function dataMALParaISO(dataYYYYMMDD) {
+  if (!dataYYYYMMDD || typeof dataYYYYMMDD !== 'string') return '';
+  const limpo = dataYYYYMMDD.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpo)) {
+    return `${limpo}T12:00:00.000Z`;
+  }
+  const dt = new Date(limpo);
+  return Number.isNaN(dt.getTime()) ? '' : dt.toISOString();
 }
 
 function sanitizarUrlExterna(url) {
@@ -111,18 +138,70 @@ function limparSessaoLocal() {
   localStorage.removeItem(STORAGE_SESSION_KEY);
 }
 
-function lerPendenteOAuth() {
+function salvarPendenteOAuth(dados) {
+  const serializado = JSON.stringify(dados);
+  localStorage.setItem(STORAGE_PENDING_KEY, serializado);
   try {
-    const raw = sessionStorage.getItem(STORAGE_PENDING_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.state || !parsed.codeVerifier) return null;
-    if (parsed.expiresAt && parsed.expiresAt <= Date.now()) {
-      sessionStorage.removeItem(STORAGE_PENDING_KEY);
+    sessionStorage.setItem(STORAGE_PENDING_KEY, serializado);
+  } catch {
+    // Fallback opcional
+  }
+}
+
+function lerPendenteOAuth() {
+  const tentarLer = (storage) => {
+    try {
+      const raw = storage.getItem(STORAGE_PENDING_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.state || !parsed.codeVerifier) return null;
+      if (parsed.expiresAt && parsed.expiresAt <= Date.now()) {
+        storage.removeItem(STORAGE_PENDING_KEY);
+        return null;
+      }
+      return parsed;
+    } catch {
       return null;
     }
+  };
+  return tentarLer(localStorage) || tentarLer(sessionStorage);
+}
+
+function limparPendenteOAuth() {
+  localStorage.removeItem(STORAGE_PENDING_KEY);
+  try {
+    sessionStorage.removeItem(STORAGE_PENDING_KEY);
+  } catch {
+    // Ignora
+  }
+}
+
+function salvarResultadoOAuth(resultado) {
+  try {
+    localStorage.setItem(
+      STORAGE_RESULT_KEY,
+      JSON.stringify({
+        ok: Boolean(resultado?.ok),
+        error: resultado?.error ? String(resultado.error) : '',
+        ts: Date.now()
+      })
+    );
+  } catch {
+    // Ignora indisponibilidade de storage
+  }
+}
+
+function consumirResultadoOAuth() {
+  try {
+    const raw = localStorage.getItem(STORAGE_RESULT_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(STORAGE_RESULT_KEY);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (parsed.ts && Date.now() - parsed.ts > 5 * 60 * 1000) return null;
     return parsed;
   } catch {
+    localStorage.removeItem(STORAGE_RESULT_KEY);
     return null;
   }
 }
@@ -166,6 +245,17 @@ async function verificarRespostaProxyJSON(resp, contexto = 'MyAnimeList') {
   return data;
 }
 
+function ehDescricaoPlaceholder(descricao = '') {
+  const norm = normalizarTexto(descricao);
+  return (
+    !norm ||
+    norm === 'desconhecido' ||
+    norm === 'desconhecida' ||
+    norm === 'sem tipo' ||
+    norm === 'sem status'
+  );
+}
+
 function resolverMediaTypePorDescricao(descricao = '') {
   const norm = normalizarTexto(descricao);
   if (norm.includes('manga') || norm.includes('novel') || norm.includes('livro') || norm.includes('book')) {
@@ -173,6 +263,64 @@ function resolverMediaTypePorDescricao(descricao = '') {
   }
   if (norm.includes('anime')) {
     return 'anime';
+  }
+  return null;
+}
+
+function extrairIdReferencia(valor) {
+  if (valor === null || valor === undefined || valor === '') return '';
+  if (typeof valor === 'object') {
+    return valor.id !== null && valor.id !== undefined ? String(valor.id) : '';
+  }
+  return String(valor);
+}
+
+async function resolverDescricaoTipoEStatus(item) {
+  let tipoDesc = String(item?.Tipo?.descricao || item?.tipoDescricao || '').trim();
+  let statusDesc = String(item?.Status?.descricao || item?.statusDescricao || '').trim();
+
+  const tipoId = extrairIdReferencia(item?.tipoId ?? item?.Tipo);
+  const statusId = extrairIdReferencia(item?.statusId ?? item?.Status);
+
+  const precisaBuscarTipo = ehDescricaoPlaceholder(tipoDesc) && Boolean(tipoId);
+  const precisaBuscarStatus = ehDescricaoPlaceholder(statusDesc) && Boolean(statusId);
+
+  if (precisaBuscarTipo || precisaBuscarStatus) {
+    const [tiposRaw, statusRaw] = await Promise.all([
+      precisaBuscarTipo ? api.buscarDados('tipos').catch(() => []) : Promise.resolve([]),
+      precisaBuscarStatus ? api.buscarDados('status').catch(() => []) : Promise.resolve([])
+    ]);
+
+    if (precisaBuscarTipo) {
+      const listaTipos = extrairListaResposta(tiposRaw);
+      const encontrado = listaTipos.find((t) => String(t?.id) === tipoId);
+      if (encontrado?.descricao) {
+        tipoDesc = String(encontrado.descricao).trim();
+      }
+    }
+    if (precisaBuscarStatus) {
+      const listaStatus = extrairListaResposta(statusRaw);
+      const encontrado = listaStatus.find((s) => String(s?.id) === statusId);
+      if (encontrado?.descricao) {
+        statusDesc = String(encontrado.descricao).trim();
+      }
+    }
+  }
+
+  return { tipoDesc, statusDesc };
+}
+
+function resolverMediaTypeDoItem(item, tiposLista = []) {
+  const descDireta = item?.Tipo?.descricao || item?.tipoDescricao || '';
+  if (!ehDescricaoPlaceholder(descDireta)) {
+    return resolverMediaTypePorDescricao(descDireta);
+  }
+  const tipoId = extrairIdReferencia(item?.tipoId ?? item?.Tipo);
+  if (tipoId && Array.isArray(tiposLista)) {
+    const encontrado = tiposLista.find((t) => String(t?.id) === tipoId);
+    if (encontrado?.descricao) {
+      return resolverMediaTypePorDescricao(encontrado.descricao);
+    }
   }
   return null;
 }
@@ -271,9 +419,9 @@ async function garantirReferenciais() {
     api.buscarDados('plataformas')
   ]);
 
-  const tipos = Array.isArray(tiposRaw) ? [...tiposRaw] : [];
-  const status = Array.isArray(statusRaw) ? [...statusRaw] : [];
-  const plataformas = Array.isArray(plataformasRaw) ? [...plataformasRaw] : [];
+  const tipos = [...extrairListaResposta(tiposRaw)];
+  const status = [...extrairListaResposta(statusRaw)];
+  const plataformas = [...extrairListaResposta(plataformasRaw)];
 
   const buscarOuCriarTipo = async (descricao) => {
     const alvo = normalizarTexto(descricao);
@@ -345,6 +493,8 @@ async function garantirReferenciais() {
   ]);
 
   return {
+    tipos,
+    status,
     tipoAnime,
     tipoManga,
     tipoLivro,
@@ -413,6 +563,11 @@ function converterEntradaMALParaCatalogo(entrada, mediaType, refs) {
   const { data: inicio } = normalizarDataMAL(listStatus.start_date);
   const { data: fim } = normalizarDataMAL(listStatus.finish_date);
 
+  // MAL API v2 não expõe "data de adição à lista" em list_status (apenas start_date, finish_date e updated_at).
+  // Prioridade solicitada: 1) created_at se existir em list_status, 2) data fim (finish_date), 3) data de hoje.
+  const { data: criadoNaLista } = normalizarDataMAL(listStatus.created_at || listStatus.added_at);
+  const adicao = dataMALParaISO(criadoNaLista || fim) || new Date().toISOString();
+
   const totalUnidades = ehManga
     ? Math.max(0, Math.round(Number(node.num_chapters) || 0))
     : Math.max(0, Math.round(Number(node.num_episodes) || 0));
@@ -448,6 +603,7 @@ function converterEntradaMALParaCatalogo(entrada, mediaType, refs) {
     plataformaId: refs.plataformaMAL.id,
     inicio,
     fim,
+    adicao,
     // Reaproveita episódios/assistidos para capítulos/lidos em mangá
     episodios: totalUnidades > 0 ? totalUnidades : lidosOuAssistidos,
     assistidos: lidosOuAssistidos,
@@ -465,6 +621,12 @@ function converterEntradaMALParaCatalogo(entrada, mediaType, refs) {
 }
 
 const apiMAL = {
+  STORAGE_SESSION_KEY,
+  STORAGE_RESULT_KEY,
+
+  salvarResultadoOAuth,
+  consumirResultadoOAuth,
+
   obterRedirectUri() {
     return `${window.location.origin}/auth/callback`;
   },
@@ -501,16 +663,14 @@ const apiMAL = {
     const codeVerifier = gerarStringSegura(48); // 64 chars (RFC 7636)
     const redirectUri = apiMAL.obterRedirectUri();
 
-    sessionStorage.setItem(
-      STORAGE_PENDING_KEY,
-      JSON.stringify({
-        state,
-        codeVerifier,
-        redirectUri,
-        clientId,
-        expiresAt: Date.now() + 10 * 60 * 1000
-      })
-    );
+    localStorage.removeItem(STORAGE_RESULT_KEY);
+    salvarPendenteOAuth({
+      state,
+      codeVerifier,
+      redirectUri,
+      clientId,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
 
     const params = new URLSearchParams({
       response_type: 'code',
@@ -527,14 +687,15 @@ const apiMAL = {
   async processarCallbackOAuth(search = window.location.search) {
     const query = new URLSearchParams(search);
     const error = query.get('error');
+    const errorDescription = query.get('error_description') || query.get('message') || query.get('hint');
     const code = query.get('code');
     const state = query.get('state');
 
     const pendente = lerPendenteOAuth();
-    sessionStorage.removeItem(STORAGE_PENDING_KEY);
+    limparPendenteOAuth();
 
     if (error) {
-      throw new Error(query.get('message') || error || 'Autorização negada pelo MyAnimeList.');
+      throw new Error(errorDescription || error || 'Autorização negada pelo MyAnimeList.');
     }
     if (!code || !state || !pendente || pendente.state !== state) {
       throw new Error('Estado OAuth inválido ou expirado. Tente conectar novamente.');
@@ -654,12 +815,28 @@ const apiMAL = {
         api.buscarDados('catalogo')
       ]);
 
-      const catalogoAtual = Array.isArray(catalogoAtualRaw) ? catalogoAtualRaw : [];
+      const catalogoAtual = extrairListaResposta(catalogoAtualRaw);
       const mapaPorIdMAL = new Map();
-      catalogoAtual.forEach((item) => {
-        const chave = normalizarIdMAL(item.id_mal);
-        if (chave) mapaPorIdMAL.set(chave, item);
-      });
+      const mapaPorTituloETipo = new Map();
+
+      const registrarNoMapa = (item, mediaTypeHint = null) => {
+        if (!item || typeof item !== 'object') return;
+        const idMalItem = extrairIdMAL(item);
+        if (idMalItem) {
+          mapaPorIdMAL.set(idMalItem, item);
+        }
+        const mediaType = mediaTypeHint || resolverMediaTypeDoItem(item, refs.tipos);
+        const chaveTitulo = normalizarTexto(item.titulo || item.Titulo || '');
+        const chaveOriginal = normalizarTexto(item.original_name || item.Original_Name || '');
+        if (mediaType && chaveTitulo) {
+          mapaPorTituloETipo.set(`${chaveTitulo}|${mediaType}`, item);
+        }
+        if (mediaType && chaveOriginal) {
+          mapaPorTituloETipo.set(`${chaveOriginal}|${mediaType}`, item);
+        }
+      };
+
+      catalogoAtual.forEach((item) => registrarNoMapa(item));
 
       let inseridosAnime = 0;
       let inseridosManga = 0;
@@ -671,30 +848,59 @@ const apiMAL = {
           const convertido = converterEntradaMALParaCatalogo(entrada, mediaType, refs);
           if (!convertido || !convertido.titulo) continue;
 
-          const existente = mapaPorIdMAL.get(convertido.id_mal);
+          const chaveTitulo = normalizarTexto(convertido.titulo);
+          const chaveOriginal = normalizarTexto(convertido.original_name);
+
+          const existente =
+            mapaPorIdMAL.get(convertido.id_mal) ||
+            (chaveTitulo ? mapaPorTituloETipo.get(`${chaveTitulo}|${mediaType}`) : null) ||
+            (chaveOriginal ? mapaPorTituloETipo.get(`${chaveOriginal}|${mediaType}`) : null) ||
+            null;
+
           if (!existente) {
             const payloadNovo = {
               ...convertido,
-              adicao: new Date().toISOString(),
+              adicao: convertido.adicao || new Date().toISOString(),
               listaTemporadas: []
             };
             const salvo = await api.salvarDados(payloadNovo, 'catalogo');
-            const registro = salvo?.registro || salvo || payloadNovo;
-            mapaPorIdMAL.set(convertido.id_mal, registro);
+            const registro = salvo?.registro || salvo?.dados || salvo || payloadNovo;
+            registrarNoMapa({ ...payloadNovo, ...registro, id_mal: convertido.id_mal }, mediaType);
             if (mediaType === 'manga') inseridosManga++;
             else inseridosAnime++;
-          } else if (modo === 'completa') {
+          } else if (modo === 'completa' && existente.id) {
             const payloadUpdate = {
               ...existente,
               ...convertido,
               id: existente.id,
               id_tmdb: existente.id_tmdb || '',
-              adicao: existente.adicao || payloadUpdate.fim, //new Date().toISOString(),
+              adicao: existente.adicao || convertido.adicao || new Date().toISOString(),
               listaTemporadas: Array.isArray(existente.listaTemporadas) ? existente.listaTemporadas : []
             };
             await api.atualizarDados(payloadUpdate, 'catalogo');
+            registrarNoMapa(payloadUpdate, mediaType);
             if (mediaType === 'manga') atualizadosManga++;
             else atualizadosAnime++;
+          } else if (existente.id && !extrairIdMAL(existente)) {
+            // Vincula o id_mal ao registro existente encontrado por título para evitar futuras comparações por texto
+            const payloadVinculo = {
+              ...existente,
+              id: existente.id,
+              id_mal: convertido.id_mal,
+              tipoId: existente.tipoId ?? existente.Tipo?.id ?? convertido.tipoId,
+              statusId: existente.statusId ?? existente.Status?.id ?? convertido.statusId,
+              plataformaId: existente.plataformaId ?? existente.Plataforma?.id ?? convertido.plataformaId,
+              listaTemporadas: Array.isArray(existente.listaTemporadas) ? existente.listaTemporadas : []
+            };
+            try {
+              await api.atualizarDados(payloadVinculo, 'catalogo');
+              registrarNoMapa(payloadVinculo, mediaType);
+            } catch (erro) {
+              console.warn(`Não foi possível vincular id_mal ao título "${existente.titulo || convertido.titulo}":`, erro?.message);
+              registrarNoMapa({ ...existente, id_mal: convertido.id_mal }, mediaType);
+            }
+          } else {
+            registrarNoMapa({ ...existente, id_mal: extrairIdMAL(existente) || convertido.id_mal }, mediaType);
           }
         }
       };
@@ -753,15 +959,20 @@ const apiMAL = {
       return { ok: false, skipped: true, reason: 'desativado' };
     }
 
-    const idMAL = normalizarIdMAL(item?.id_mal ?? item?.IdMAL);
+    const idMAL = extrairIdMAL(item);
     if (!idMAL) {
       return { ok: false, skipped: true, reason: 'sem_id_mal' };
     }
 
-    const tipoDesc = item?.Tipo?.descricao || item?.tipoDescricao || '';
+    const { tipoDesc, statusDesc } = await resolverDescricaoTipoEStatus(item);
     const mediaType = resolverMediaTypePorDescricao(tipoDesc);
     if (!mediaType) {
-      return { ok: false, skipped: true, reason: 'tipo_nao_suportado' };
+      return {
+        ok: false,
+        skipped: true,
+        reason: 'tipo_nao_suportado',
+        mensagem: 'Não foi possível identificar o tipo (Anime/Mangá) para enviar a atualização ao MyAnimeList.'
+      };
     }
 
     const accessToken = await obterAccessTokenValido(config);
@@ -774,7 +985,6 @@ const apiMAL = {
       };
     }
 
-    const statusDesc = item?.Status?.descricao || '';
     const { status, repetindo } = mapearStatusCatalogoParaMAL(statusDesc, mediaType);
 
     const params = new URLSearchParams();
@@ -842,12 +1052,12 @@ const apiMAL = {
       return { ok: false, skipped: true, reason: 'desativado' };
     }
 
-    const idMAL = normalizarIdMAL(item?.id_mal ?? item?.IdMAL);
+    const idMAL = extrairIdMAL(item);
     if (!idMAL) {
       return { ok: false, skipped: true, reason: 'sem_id_mal' };
     }
 
-    const tipoDesc = item?.Tipo?.descricao || item?.tipoDescricao || '';
+    const { tipoDesc } = await resolverDescricaoTipoEStatus(item);
     const mediaType = resolverMediaTypePorDescricao(tipoDesc);
     if (!mediaType) {
       return { ok: false, skipped: true, reason: 'tipo_nao_suportado' };

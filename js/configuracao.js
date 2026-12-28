@@ -9,8 +9,10 @@ import {
     MINIMO_ATUALIZACAO_CLIMA_MINUTOS,
     normalizarIntervaloClima
 } from './modulos/clima/climaCodigos.js';
+import { inicializarPerfilSeguranca } from './modulos/usuarios/perfilSegurancaController.js';
 
 export async function inicializarConfiguracao() {
+    inicializarPerfilSeguranca();
 
     const vm = new ConfiguracaoViewModel();
     const configuracaoView = new ConfiguracaoView(vm);
@@ -152,14 +154,16 @@ export async function inicializarConfiguracao() {
         malPopupRef = null;
     };
 
-    const aoReceberMensagemOAuthMAL = async (event) => {
-        if (event.origin !== window.location.origin) return;
-        if (!malPopupRef || event.source !== malPopupRef) return;
-        if (!event.data || typeof event.data !== 'object') return;
+    let malOAuthTratado = false;
 
-        if (event.data.type === 'OAUTH_AUTH_SUCCESS') {
-            encerrarMonitorPopupMAL();
-            const status = await atualizarStatusMALNaTela();
+    const processarConclusaoOAuthMAL = async (resultado) => {
+        if (!resultado || malOAuthTratado) return;
+        malOAuthTratado = true;
+        encerrarMonitorPopupMAL();
+        apiMAL.consumirResultadoOAuth();
+
+        if (resultado.ok) {
+            const status = await atualizarStatusMALNaTela(true);
             configuracoes = (await vm.obterConfiguracoes())[0] || configuracoes;
             const userInput = document.getElementById('usuario-mal');
             if (userInput && status?.username) {
@@ -174,22 +178,54 @@ export async function inicializarConfiguracao() {
             } else {
                 configuracaoView.mostrarFeedbackMAL('Conta MyAnimeList conectada com sucesso.', 'success');
             }
-        } else if (event.data.type === 'OAUTH_AUTH_ERROR') {
-            encerrarMonitorPopupMAL();
+        } else {
             configuracaoView.mostrarFeedbackMAL(
-                event.data.error || 'Não foi possível concluir a autenticação com o MyAnimeList.',
+                resultado.error || 'Não foi possível concluir a autenticação com o MyAnimeList.',
                 'danger'
             );
+        }
+    };
+
+    const aoReceberMensagemOAuthMAL = async (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (malPopupRef && event.source && event.source !== malPopupRef) return;
+        if (!event.data || typeof event.data !== 'object') return;
+
+        if (event.data.type === 'OAUTH_AUTH_SUCCESS') {
+            await processarConclusaoOAuthMAL({ ok: true });
+        } else if (event.data.type === 'OAUTH_AUTH_ERROR') {
+            await processarConclusaoOAuthMAL({ ok: false, error: event.data.error });
+        }
+    };
+
+    const aoMudarStorageOAuthMAL = async (event) => {
+        if (event.key !== apiMAL.STORAGE_RESULT_KEY || !event.newValue) return;
+        try {
+            const parsed = JSON.parse(event.newValue);
+            await processarConclusaoOAuthMAL(parsed);
+        } catch {
+            // Ignora payload malformado
         }
     };
 
     if (window.__malOAuthMessageHandler) {
         window.removeEventListener('message', window.__malOAuthMessageHandler);
     }
+    if (window.__malOAuthStorageHandler) {
+        window.removeEventListener('storage', window.__malOAuthStorageHandler);
+    }
     window.__malOAuthMessageHandler = aoReceberMensagemOAuthMAL;
+    window.__malOAuthStorageHandler = aoMudarStorageOAuthMAL;
     window.addEventListener('message', aoReceberMensagemOAuthMAL);
+    window.addEventListener('storage', aoMudarStorageOAuthMAL);
 
     await atualizarStatusMALNaTela();
+
+    // Caso o usuário tenha voltado do OAuth em aba normal (sem popup) e exista resultado pendente
+    const resultadoPendente = apiMAL.consumirResultadoOAuth();
+    if (resultadoPendente) {
+        await processarConclusaoOAuthMAL(resultadoPendente);
+    }
 
     ['habilitar-mal', 'credencial-mal', 'usuario-mal'].forEach((id) => {
         const el = document.getElementById(id);
@@ -202,8 +238,32 @@ export async function inicializarConfiguracao() {
 
     document.getElementById('btn-conectar-mal')?.addEventListener('click', async () => {
         try {
+            const configTela = obterConfigMALAtualDaTela();
+            if (!configTela.ativaMAL) {
+                configuracaoView.mostrarFeedbackMAL(
+                    'Ative e salve a integração com o MyAnimeList antes de conectar sua conta.',
+                    'warning'
+                );
+                return;
+            }
+            if (!configTela.chaveMAL) {
+                configuracaoView.mostrarFeedbackMAL(
+                    'Informe e salve o Client ID do MyAnimeList antes de conectar sua conta.',
+                    'warning'
+                );
+                return;
+            }
+            if (!configuracoes?.ativaMAL || String(configuracoes?.chaveMAL || '').trim() !== configTela.chaveMAL) {
+                configuracaoView.mostrarFeedbackMAL(
+                    'Clique em "Salvar" para gravar o status ativo e o Client ID antes de conectar a conta MyAnimeList.',
+                    'warning'
+                );
+                return;
+            }
+
             configuracaoView.mostrarFeedbackMAL('Abrindo autorização do MyAnimeList...', 'info');
-            const authUrl = await apiMAL.obterUrlOAuth(obterConfigMALAtualDaTela());
+            malOAuthTratado = false;
+            const authUrl = await apiMAL.obterUrlOAuth(configTela);
             encerrarMonitorPopupMAL();
             const popup = window.open(authUrl, 'oauth_popup', 'width=600,height=700');
             if (!popup) {
@@ -214,9 +274,20 @@ export async function inicializarConfiguracao() {
                 return;
             }
             malPopupRef = popup;
-            malPopupTimer = setInterval(() => {
+            malPopupTimer = setInterval(async () => {
+                const resStorage = apiMAL.consumirResultadoOAuth();
+                if (resStorage) {
+                    await processarConclusaoOAuthMAL(resStorage);
+                    return;
+                }
                 if (!malPopupRef || malPopupRef.closed) {
                     encerrarMonitorPopupMAL();
+                    if (!malOAuthTratado) {
+                        const statusAtual = await atualizarStatusMALNaTela(true);
+                        if (statusAtual?.connected) {
+                            await processarConclusaoOAuthMAL({ ok: true });
+                        }
+                    }
                 }
             }, 500);
         } catch (erro) {
@@ -398,7 +469,7 @@ export async function inicializarConfiguracao() {
             : (configuracoes?.ultimaAtualizacaoClima ?? null);
 
         const novaConfiguracao = new Configuracao(
-            configuracoes?.id ?? 1,
+            configuracoes?.id ?? null,
             ativaMAL,
             ativaOutlook,
             chaveOutlook,
@@ -422,7 +493,8 @@ export async function inicializarConfiguracao() {
             chaveMAL,
             usuarioMAL,
             ultimaSincronizacaoMAL,
-            primeiraSincronizacaoMALConcluida
+            primeiraSincronizacaoMALConcluida,
+            configuracoes?.usuarioId ?? null
         );
 
         configuracoes = (await vm.salvarConfiguracao(novaConfiguracao))[0];
@@ -453,4 +525,3 @@ export async function inicializarConfiguracao() {
 
     });
 }
-

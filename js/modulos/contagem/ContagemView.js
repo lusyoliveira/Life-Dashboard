@@ -9,7 +9,7 @@ export class ContagemView {
 
         //Pega as configurações para usar no título
         const configuracoes = (await this.vm.vm.obterConfiguracoes())[0];
-        const tituloConfig = configuracoes.descricaoContagem ?? "Contagem regressiva";
+        const tituloConfig = configuracoes?.descricaoContagem ?? "Contagem regressiva";
 
         const hTitulo = document.createElement('h5');
         hTitulo.classList.add('fst-italic');

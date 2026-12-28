@@ -8,7 +8,13 @@ export class ContagemViewModel {
 
     async *contagemRegressiva() {
         const configuracoes = (await this.vm.obterConfiguracoes())[0];
-        const dataAlvo = new Date(configuracoes.dataContagem).getTime();
+        const dataAlvo = configuracoes?.dataContagem ? new Date(configuracoes.dataContagem).getTime() : 0;
+
+        if (!dataAlvo || Number.isNaN(dataAlvo)) {
+            this.contagem = { dias: 0, horas: 0, minutos: 0, segundos: 0 };
+            yield this.contagem;
+            return;
+        }
 
         while (true) {
             const dataAtual = new Date().getTime();
