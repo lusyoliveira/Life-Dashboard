@@ -30,9 +30,44 @@ function normalizarIdMAL(valor) {
   return /^\d+$/.test(limpo) ? limpo : '';
 }
 
+function paraInteiroMAL(valor) {
+  const limpo = normalizarIdMAL(valor);
+  return limpo ? Number.parseInt(limpo, 10) : null;
+}
+
 function extrairIdMAL(item) {
   if (!item || typeof item !== 'object') return '';
-  return normalizarIdMAL(item.id_mal ?? item.IdMAL ?? item.idMAL ?? item.mal_id ?? '');
+  return (
+    normalizarIdMAL(item.IdMAL) ||
+    normalizarIdMAL(item.id_mal) ||
+    normalizarIdMAL(item.idMAL) ||
+    normalizarIdMAL(item.mal_id) ||
+    ''
+  );
+}
+
+function itemAlteradoNoMAL(existente, convertido) {
+  if (!existente || !convertido) return false;
+
+  const idAtual = extrairIdMAL(existente);
+  if (!idAtual || idAtual !== convertido.id_mal) return true;
+
+  const statusAtual = String(existente.statusId ?? existente.Status?.id ?? '');
+  if (statusAtual !== String(convertido.statusId ?? '')) return true;
+
+  const numIgual = (a, b) => Number(a || 0) === Number(b || 0);
+  if (!numIgual(existente.assistidos ?? existente.Assistidos, convertido.assistidos)) return true;
+  if (!numIgual(existente.episodios ?? existente.Episodios, convertido.episodios)) return true;
+  if (!numIgual(existente.temporadas ?? existente.Temporadas, convertido.temporadas)) return true;
+  if (!numIgual(existente.score ?? existente.Score, convertido.score)) return true;
+  if (!numIgual(existente.vezes ?? existente.Vezes, convertido.vezes)) return true;
+
+  const inicioAtual = formatarDataParaMAL(existente.inicio ?? existente.Inicio);
+  const fimAtual = formatarDataParaMAL(existente.fim ?? existente.Fim);
+  if (inicioAtual !== formatarDataParaMAL(convertido.inicio)) return true;
+  if (fimAtual !== formatarDataParaMAL(convertido.fim)) return true;
+
+  return false;
 }
 
 function extrairListaResposta(res) {
@@ -610,6 +645,7 @@ function converterEntradaMALParaCatalogo(entrada, mediaType, refs) {
     temporadas: volumesOuTemporadas,
     score: notaPessoal,
     vezes,
+    IdMAL: paraInteiroMAL(idMAL),
     id_mal: idMAL,
     id_tmdb: '',
     overview: String(node.synopsis || '').trim(),
@@ -857,50 +893,78 @@ const apiMAL = {
             (chaveOriginal ? mapaPorTituloETipo.get(`${chaveOriginal}|${mediaType}`) : null) ||
             null;
 
+          const idMalInt = paraInteiroMAL(convertido.id_mal);
+
           if (!existente) {
             const payloadNovo = {
               ...convertido,
+              IdMAL: idMalInt,
+              id_mal: convertido.id_mal,
               adicao: convertido.adicao || new Date().toISOString(),
               listaTemporadas: []
             };
             const salvo = await api.salvarDados(payloadNovo, 'catalogo');
             const registro = salvo?.registro || salvo?.dados || salvo || payloadNovo;
-            registrarNoMapa({ ...payloadNovo, ...registro, id_mal: convertido.id_mal }, mediaType);
+            registrarNoMapa({ ...payloadNovo, ...registro, IdMAL: idMalInt, id_mal: convertido.id_mal }, mediaType);
             if (mediaType === 'manga') inseridosManga++;
             else inseridosAnime++;
-          } else if (modo === 'completa' && existente.id) {
+          } else if (existente.id && (modo === 'completa' || itemAlteradoNoMAL(existente, convertido))) {
+            const posterExistenteEhBlob = Boolean(existente.poster_path && typeof existente.poster_path === 'object');
+            const capaExistenteEhBlob = Boolean(existente.capa && typeof existente.capa === 'object');
+            const inicioAtual = formatarDataParaMAL(existente.inicio ?? existente.Inicio);
+            const fimAtual = formatarDataParaMAL(existente.fim ?? existente.Fim);
+
             const payloadUpdate = {
-              ...existente,
-              ...convertido,
               id: existente.id,
-              id_tmdb: existente.id_tmdb || '',
-              adicao: existente.adicao || convertido.adicao || new Date().toISOString(),
-              listaTemporadas: Array.isArray(existente.listaTemporadas) ? existente.listaTemporadas : []
-            };
-            await api.atualizarDados(payloadUpdate, 'catalogo');
-            registrarNoMapa(payloadUpdate, mediaType);
-            if (mediaType === 'manga') atualizadosManga++;
-            else atualizadosAnime++;
-          } else if (existente.id && !extrairIdMAL(existente)) {
-            // Vincula o id_mal ao registro existente encontrado por título para evitar futuras comparações por texto
-            const payloadVinculo = {
-              ...existente,
-              id: existente.id,
-              id_mal: convertido.id_mal,
-              tipoId: existente.tipoId ?? existente.Tipo?.id ?? convertido.tipoId,
-              statusId: existente.statusId ?? existente.Status?.id ?? convertido.statusId,
+              titulo: convertido.titulo || existente.titulo || existente.Titulo || '',
+              tipoId: convertido.tipoId,
+              statusId: convertido.statusId,
               plataformaId: existente.plataformaId ?? existente.Plataforma?.id ?? convertido.plataformaId,
+              inicio: (convertido.inicio ?? inicioAtual) || null,
+              fim: (convertido.fim ?? fimAtual) || null,
+              episodios: convertido.episodios,
+              assistidos: convertido.assistidos,
+              temporadas: convertido.temporadas,
+              score: convertido.score,
+              vezes: convertido.vezes,
+              adicao: existente.adicao || convertido.adicao || new Date().toISOString(),
+              IdMAL: idMalInt,
+              id_mal: convertido.id_mal,
+              id_tmdb: existente.id_tmdb || '',
+              original_name: convertido.original_name || existente.original_name || '',
+              overview: convertido.overview || existente.overview || '',
+              popularity: convertido.popularity || existente.popularity || 0,
+              first_air_date: convertido.first_air_date || existente.first_air_date || null,
+              year: convertido.year || existente.year || null,
+              vote_average: convertido.vote_average || existente.vote_average || 0,
               listaTemporadas: Array.isArray(existente.listaTemporadas) ? existente.listaTemporadas : []
             };
+
+            if (!capaExistenteEhBlob) {
+              payloadUpdate.capa = (modo === 'completa' ? convertido.capa : (existente.capa || convertido.capa)) || '';
+            }
+            if (!posterExistenteEhBlob) {
+              payloadUpdate.poster_path =
+                (modo === 'completa' ? convertido.poster_path : (existente.poster_path || convertido.poster_path)) || '';
+            }
+
             try {
-              await api.atualizarDados(payloadVinculo, 'catalogo');
-              registrarNoMapa(payloadVinculo, mediaType);
+              await api.atualizarDados(payloadUpdate, 'catalogo');
+              registrarNoMapa({ ...existente, ...payloadUpdate, IdMAL: idMalInt, id_mal: convertido.id_mal }, mediaType);
+              if (mediaType === 'manga') atualizadosManga++;
+              else atualizadosAnime++;
             } catch (erro) {
-              console.warn(`Não foi possível vincular id_mal ao título "${existente.titulo || convertido.titulo}":`, erro?.message);
-              registrarNoMapa({ ...existente, id_mal: convertido.id_mal }, mediaType);
+              console.warn(
+                `Não foi possível atualizar "${existente.titulo || convertido.titulo}" (IdMAL ${convertido.id_mal}):`,
+                erro?.message
+              );
+              registrarNoMapa({ ...existente, IdMAL: idMalInt, id_mal: convertido.id_mal }, mediaType);
             }
           } else {
-            registrarNoMapa({ ...existente, id_mal: extrairIdMAL(existente) || convertido.id_mal }, mediaType);
+            registrarNoMapa(
+              { ...existente, IdMAL: paraInteiroMAL(extrairIdMAL(existente)) ?? idMalInt, id_mal: extrairIdMAL(existente) || convertido.id_mal },
+              mediaType
+            );
           }
         }
       };

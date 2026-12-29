@@ -22,6 +22,11 @@ export async function inicializarConfiguracao() {
         (await vm.obterConfiguracoes())[0];
 
     // Cria os controles já preenchidos
+    await configuracaoView.configuracaoCatalogo(
+        'linha-catalogo-config',
+        configuracoes
+    );
+
     await configuracaoView.configuracaoContagem(
         'linha-contagem',
         configuracoes
@@ -55,6 +60,35 @@ export async function inicializarConfiguracao() {
         'linha-tmdb',
         configuracoes
     );
+
+    // Exibe a barra de salvamento apenas em Integrações e Configurações do sistema
+    const barraSalvar = document.getElementById('barra-salvar-config');
+    const feedbackGeral = document.getElementById('config-feedback');
+    const atualizarBarraSalvar = (tabId) => {
+        if (!barraSalvar) return;
+        const mostrar = tabId === 'tab-integracoes' || tabId === 'tab-sistema';
+        barraSalvar.classList.toggle('d-none', !mostrar);
+    };
+    const mostrarFeedbackGeral = (mensagem, tipo = 'muted') => {
+        if (!feedbackGeral) return;
+        const classes = {
+            success: 'small text-success fw-medium mb-0',
+            danger: 'small text-danger fw-medium mb-0',
+            warning: 'small text-warning fw-medium mb-0',
+            muted: 'small text-body-secondary mb-0'
+        };
+        feedbackGeral.className = classes[tipo] || classes.muted;
+        feedbackGeral.textContent = mensagem;
+    };
+
+    const abaInicial = document.querySelector('#config-secoes-nav .nav-link.active')?.id;
+    atualizarBarraSalvar(abaInicial);
+
+    document.querySelectorAll('#config-secoes-nav [data-bs-toggle="pill"]').forEach((tabBtn) => {
+        tabBtn.addEventListener('shown.bs.tab', (event) => {
+            atualizarBarraSalvar(event.target?.id);
+        });
+    });
 
     const catalogoVM = new CatalogoViewModel();
 
@@ -447,6 +481,9 @@ export async function inicializarConfiguracao() {
         const chaveTMDB =
             document.getElementById('credencial-tmdb')?.value.trim() ?? '';
 
+        const salvarImagemCatalogo =
+            Boolean(document.getElementById('salvar-imagem-catalogo')?.checked);
+
         const corSol =
             document.getElementById('cor-sol')?.value || '#e0e025';
 
@@ -484,7 +521,7 @@ export async function inicializarConfiguracao() {
             descricaoContagem,
             ativaTMDB,
             chaveTMDB,
-            configuracoes?.salvarImagemCatalogo ?? false,
+            salvarImagemCatalogo,
             corSol,
             corPlanetaHora,
             corPlanetaMinuto,
@@ -497,7 +534,27 @@ export async function inicializarConfiguracao() {
             configuracoes?.usuarioId ?? null
         );
 
-        configuracoes = (await vm.salvarConfiguracao(novaConfiguracao))[0];
+        const htmlOriginalSalvar = btnSalvar.innerHTML;
+        btnSalvar.disabled = true;
+        btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Salvando...';
+        mostrarFeedbackGeral('Salvando configurações...', 'muted');
+
+        try {
+            configuracoes = (await vm.salvarConfiguracao(novaConfiguracao))[0];
+            configuracaoView.atualizarDescricaoSalvarImagemCatalogo(
+                Boolean(configuracoes?.salvarImagemCatalogo)
+            );
+            mostrarFeedbackGeral('Configurações salvas com sucesso.', 'success');
+        } catch (erro) {
+            mostrarFeedbackGeral(
+                erro?.message || 'Não foi possível salvar as configurações.',
+                'danger'
+            );
+            return;
+        } finally {
+            btnSalvar.disabled = false;
+            btnSalvar.innerHTML = htmlOriginalSalvar;
+        }
 
         const ultimaEl = document.getElementById('clima-ultima-atualizacao');
         if (ultimaEl) {
@@ -525,3 +582,4 @@ export async function inicializarConfiguracao() {
 
     });
 }
+

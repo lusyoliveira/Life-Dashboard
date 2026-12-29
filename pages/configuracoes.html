@@ -1,212 +1,345 @@
-<h1 class="pb-2 border-bottom mb-4">Configurações</h1>
 <div class="container-fluid px-0">
-    <div class="row g-4">
-        <!-- Coluna Esquerda: Perfil, Senha e Preferências -->
-        <div class="col-lg-6">
-            <!-- Dados do Usuário -->
-            <section class="perfil-panel mb-4">
-                <div class="d-flex justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
-                    <div>
-                        <h3 class="h5 mb-1">Dados do usuário</h3>
-                        <div class="small text-body-secondary">Atualize sua foto, nome, usuário (@), e-mail e biografia.</div>
-                    </div>
-                </div>
-
-                <div id="perfil-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
-
-                <!-- Foto de Perfil + Status Online -->
-                <div class="d-flex align-items-center gap-3 mb-4">
-                    <span class="ld-avatar-wrap" style="width:76px;height:76px;">
-                        <span class="ld-avatar-circle" style="font-size:26px;">
-                            <span id="perfil-avatar-iniciais">?</span>
-                            <img id="perfil-avatar-img" class="ld-avatar-img d-none" alt="Foto de perfil" referrerpolicy="no-referrer">
-                        </span>
-                        <span id="perfil-status-online-dot" class="ld-presence-dot ld-dot-online"></span>
-                    </span>
-                    <div class="min-width-0 flex-grow-1">
-                        <div class="small fw-medium" id="perfil-status-online-texto">Online</div>
-                        <div class="text-body-secondary small mb-2">PNG, JPG, WEBP ou GIF (até 5 MB).</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <label for="perfil-foto-input" class="btn btn-outline-secondary btn-sm mb-0">
-                                <i class="bi bi-camera me-1"></i>Alterar foto
-                            </label>
-                            <input
-                                type="file"
-                                id="perfil-foto-input"
-                                class="d-none"
-                                accept="image/png,image/jpeg,image/webp,image/gif"
-                            >
-                            <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btn-remover-foto-perfil">
-                                Remover foto
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <form id="form-perfil-usuario" novalidate>
-                    <div class="row g-3">
-                        <div class="col-md-5">
-                            <label for="perfil-username" class="form-label small mb-1">Usuário</label>
-                            <div class="input-group">
-                                <span class="input-group-text">@</span>
-                                <input type="text" class="form-control" id="perfil-username" placeholder="usuario" required>
-                            </div>
-                        </div>
-                        <div class="col-md-7">
-                            <label for="perfil-nome" class="form-label small mb-1">Nome completo</label>
-                            <input type="text" class="form-control" id="perfil-nome" placeholder="ex: Maria da Silva" required>
-                        </div>
-                        <div class="col-12">
-                            <label for="perfil-email" class="form-label small mb-1">E-mail de acesso</label>
-                            <input type="email" class="form-control" id="perfil-email" placeholder="voce@exemplo.com" required>
-                        </div>
-                        <div class="col-12">
-                            <label for="perfil-bio" class="form-label small mb-1">Bio</label>
-                            <textarea class="form-control" id="perfil-bio" rows="2" maxlength="400" placeholder="Sobre você"></textarea>
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-salvar-perfil">
-                            Salvar perfil
-                        </button>
-                    </div>
-                </form>
-            </section>
-
-            <!-- Segurança: Alterar Senha -->
-            <section class="perfil-panel mb-4">
-                <div class="border-bottom pb-2 mb-3">
-                    <h3 class="h5 mb-1">Alterar senha</h3>
-                    <div class="small text-body-secondary" id="perfil-senha-alterada-em"></div>
-                </div>
-
-                <div id="senha-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
-
-                <form id="form-alterar-senha" novalidate>
-                    <div class="mb-3">
-                        <label for="perfil-senha-atual" class="form-label small mb-1">Senha atual</label>
-                        <div class="input-group">
-                            <input type="password" id="perfil-senha-atual" class="form-control" autocomplete="current-password" placeholder="Digite sua senha atual" required>
-                            <button class="btn btn-outline-secondary" type="button" data-toggle-senha-perfil="perfil-senha-atual" aria-label="Mostrar senha atual">
-                                <i class="bi bi-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label for="perfil-nova-senha" class="form-label small mb-1">Nova senha</label>
-                            <div class="input-group">
-                                <input type="password" id="perfil-nova-senha" class="form-control" autocomplete="new-password" placeholder="Nova senha forte" required>
-                                <button class="btn btn-outline-secondary" type="button" data-toggle-senha-perfil="perfil-nova-senha" aria-label="Mostrar nova senha">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <label for="perfil-confirmar-senha" class="form-label small mb-1">Confirmar nova senha</label>
-                            <input type="password" id="perfil-confirmar-senha" class="form-control" autocomplete="new-password" placeholder="Repita a nova senha" required>
-                        </div>
-                    </div>
-                    <div class="mt-2 mb-3">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-body-secondary">Mínimo 8 caracteres, maiúscula, minúscula e número.</span>
-                            <span id="perfil-forca-label" class="fw-semibold"></span>
-                        </div>
-                        <div class="progress auth-strength-bar" role="progressbar" aria-label="Força da nova senha">
-                            <div id="perfil-forca-barra" class="progress-bar bg-danger" style="width: 0%"></div>
-                        </div>
-                    </div>
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="perfil-encerrar-outras" checked>
-                        <label class="form-check-label small text-body-secondary" for="perfil-encerrar-outras">
-                            Encerrar todas as outras sessões conectadas após trocar a senha
-                        </label>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-alterar-senha">
-                        Alterar senha
-                    </button>
-                </form>
-            </section>
-
-            <h3 class="border-bottom pb-2">Contagem Regressiva</h3>
-            <div class="row" id="linha-contagem"></div>
-            <h3 class="border-bottom pb-2 mt-4">Relógio Solar</h3>
-            <div id="linha-relogio"></div>
-        </div>
-
-        <!-- Coluna Direita: Sessões, Usuários Online e Integrações -->
-        <div class="col-lg-6">
-            <!-- Usuários e Presença Online -->
-            <section class="perfil-panel mb-4">
-                <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
-                    <div>
-                        <h3 class="h5 mb-1">Usuários e status online</h3>
-                        <div class="small text-body-secondary tabular-nums" id="usuarios-online-resumo">Carregando...</div>
-                    </div>
-                    <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btn-atualizar-presenca">
-                        Atualizar
-                    </button>
-                </div>
-                <div id="lista-usuarios-online" class="d-flex flex-column gap-2"></div>
-            </section>
-
-            <!-- Sessões Ativas -->
-            <section class="perfil-panel mb-4">
-                <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
-                    <div>
-                        <h3 class="h5 mb-1">Sessões ativas</h3>
-                        <div class="small text-body-secondary">Dispositivos conectados à sua conta neste momento.</div>
-                    </div>
-                    <button type="button" class="btn btn-outline-danger btn-sm flex-shrink-0 d-none" id="btn-revogar-outras-sessoes">
-                        Encerrar outras
-                    </button>
-                </div>
-                <div id="seguranca-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
-                <div id="lista-sessoes-ativas" class="d-flex flex-column gap-2"></div>
-            </section>
-
-            <h3 class="border-bottom pb-2">Integrações</h3>
-            <div id="linha-tmdb"></div>
-            <br />
-            <div id="linha-mal"></div>
-            <br />
-            <div id="linha-google"></div>
-            <br />
-            <div id="linha-outlook"></div>
-            <br />
-            <div id="linha-clima"></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 pb-3 border-bottom mb-4">
+        <div>
+            <h1 class="h2 mb-1">Configurações</h1>
+            <p class="text-body-secondary small mb-0">
+                Gerencie seus dados de acesso, integrações externas e preferências gerais do sistema.
+            </p>
         </div>
     </div>
 
-    <!-- Atividade Recente de Segurança -->
-    <section class="perfil-panel mt-4">
-        <div class="border-bottom pb-2 mb-3">
-            <h3 class="h5 mb-1">Atividade recente de segurança</h3>
-            <div class="small text-body-secondary">Registro de acessos, alterações de senha e encerramento de sessões.</div>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Evento</th>
-                        <th>Detalhes</th>
-                        <th>Dispositivo</th>
-                        <th class="text-end">Data e hora</th>
-                    </tr>
-                </thead>
-                <tbody id="tbody-logs-seguranca">
-                    <tr>
-                        <td colspan="4" class="text-body-secondary small py-3">Carregando histórico...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <!-- Navegação por seções (Bootstrap 5 nav-pills) -->
+    <ul class="nav nav-pills flex-wrap gap-2 mb-4" id="config-secoes-nav" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link active d-inline-flex align-items-center gap-2"
+                id="tab-usuario"
+                data-bs-toggle="pill"
+                data-bs-target="#pane-usuario"
+                type="button"
+                role="tab"
+                aria-controls="pane-usuario"
+                aria-selected="true"
+            >
+                <i class="bi bi-person-circle"></i>
+                <span>Dados do usuário</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link d-inline-flex align-items-center gap-2"
+                id="tab-integracoes"
+                data-bs-toggle="pill"
+                data-bs-target="#pane-integracoes"
+                type="button"
+                role="tab"
+                aria-controls="pane-integracoes"
+                aria-selected="false"
+            >
+                <i class="bi bi-plug"></i>
+                <span>Integrações</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link d-inline-flex align-items-center gap-2"
+                id="tab-sistema"
+                data-bs-toggle="pill"
+                data-bs-target="#pane-sistema"
+                type="button"
+                role="tab"
+                aria-controls="pane-sistema"
+                aria-selected="false"
+            >
+                <i class="bi bi-sliders"></i>
+                <span>Configurações do sistema</span>
+            </button>
+        </li>
+    </ul>
 
-    <div class="row mt-4">
-        <div class="col">
-            <button type="submit" class="btn btn-primary" id="btn-salvar" title="Salvar Configurações">
-                Salvar configurações do painel
+    <div class="tab-content" id="config-secoes-conteudo">
+        <!-- =============================================================== -->
+        <!-- SEÇÃO 1: DADOS DO USUÁRIO                                       -->
+        <!-- =============================================================== -->
+        <section
+            class="tab-pane fade show active"
+            id="pane-usuario"
+            role="tabpanel"
+            aria-labelledby="tab-usuario"
+            tabindex="0"
+        >
+            <div class="row g-4">
+                <!-- Coluna Esquerda: Perfil e Alterar Senha -->
+                <div class="col-lg-6 d-flex flex-column gap-4">
+                    <div class="card bg-body-tertiary border shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="border-bottom pb-3 mb-3">
+                                <h2 class="h5 mb-1">Dados do perfil</h2>
+                                <div class="small text-body-secondary">Atualize sua foto, nome, usuário (@), e-mail e biografia.</div>
+                            </div>
+
+                            <div id="perfil-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+
+                            <div class="d-flex align-items-center gap-3 mb-4">
+                                <span class="ld-avatar-wrap" style="width:76px;height:76px;">
+                                    <span class="ld-avatar-circle" style="font-size:26px;">
+                                        <span id="perfil-avatar-iniciais">?</span>
+                                        <img id="perfil-avatar-img" class="ld-avatar-img d-none" alt="Foto de perfil" referrerpolicy="no-referrer">
+                                    </span>
+                                    <span id="perfil-status-online-dot" class="ld-presence-dot ld-dot-online"></span>
+                                </span>
+                                <div class="flex-grow-1" style="min-width:0;">
+                                    <div class="small fw-medium" id="perfil-status-online-texto">Online</div>
+                                    <div class="text-body-secondary small mb-2">PNG, JPG, WEBP ou GIF (até 5 MB).</div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <label for="perfil-foto-input" class="btn btn-outline-secondary btn-sm mb-0">
+                                            <i class="bi bi-camera me-1"></i>Alterar foto
+                                        </label>
+                                        <input
+                                            type="file"
+                                            id="perfil-foto-input"
+                                            class="d-none"
+                                            accept="image/png,image/jpeg,image/webp,image/gif"
+                                        >
+                                        <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btn-remover-foto-perfil">
+                                            Remover foto
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form id="form-perfil-usuario" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-md-5">
+                                        <label for="perfil-username" class="form-label small mb-1">Usuário</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">@</span>
+                                            <input type="text" class="form-control" id="perfil-username" placeholder="usuario" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <label for="perfil-nome" class="form-label small mb-1">Nome completo</label>
+                                        <input type="text" class="form-control" id="perfil-nome" placeholder="ex: Maria da Silva" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="perfil-email" class="form-label small mb-1">E-mail de acesso</label>
+                                        <input type="email" class="form-control" id="perfil-email" placeholder="voce@exemplo.com" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="perfil-bio" class="form-label small mb-1">Bio</label>
+                                        <textarea class="form-control" id="perfil-bio" rows="2" maxlength="400" placeholder="Sobre você"></textarea>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-salvar-perfil">
+                                        Salvar perfil
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card bg-body-tertiary border shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="border-bottom pb-2 mb-3">
+                                <h2 class="h5 mb-1">Alterar senha</h2>
+                                <div class="small text-body-secondary" id="perfil-senha-alterada-em"></div>
+                            </div>
+
+                            <div id="senha-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+
+                            <form id="form-alterar-senha" novalidate>
+                                <div class="mb-3">
+                                    <label for="perfil-senha-atual" class="form-label small mb-1">Senha atual</label>
+                                    <div class="input-group">
+                                        <input type="password" id="perfil-senha-atual" class="form-control" autocomplete="current-password" placeholder="Digite sua senha atual" required>
+                                        <button class="btn btn-outline-secondary" type="button" data-toggle-senha-perfil="perfil-senha-atual" aria-label="Mostrar senha atual">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="perfil-nova-senha" class="form-label small mb-1">Nova senha</label>
+                                        <div class="input-group">
+                                            <input type="password" id="perfil-nova-senha" class="form-control" autocomplete="new-password" placeholder="Nova senha forte" required>
+                                            <button class="btn btn-outline-secondary" type="button" data-toggle-senha-perfil="perfil-nova-senha" aria-label="Mostrar nova senha">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="perfil-confirmar-senha" class="form-label small mb-1">Confirmar nova senha</label>
+                                        <input type="password" id="perfil-confirmar-senha" class="form-control" autocomplete="new-password" placeholder="Repita a nova senha" required>
+                                    </div>
+                                </div>
+                                <div class="mt-2 mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="text-body-secondary">Mínimo 8 caracteres, maiúscula, minúscula e número.</span>
+                                        <span id="perfil-forca-label" class="fw-semibold"></span>
+                                    </div>
+                                    <div class="progress auth-strength-bar" role="progressbar" aria-label="Força da nova senha">
+                                        <div id="perfil-forca-barra" class="progress-bar bg-danger" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="perfil-encerrar-outras" checked>
+                                    <label class="form-check-label small text-body-secondary" for="perfil-encerrar-outras">
+                                        Encerrar todas as outras sessões conectadas após trocar a senha
+                                    </label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm px-3" id="btn-alterar-senha">
+                                    Alterar senha
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Usuários Online e Sessões Ativas -->
+                <div class="col-lg-6 d-flex flex-column gap-4">
+                    <div class="card bg-body-tertiary border shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
+                                <div>
+                                    <h2 class="h5 mb-1">Usuários e status online</h2>
+                                    <div class="small text-body-secondary tabular-nums" id="usuarios-online-resumo">Carregando...</div>
+                                </div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btn-atualizar-presenca">
+                                    Atualizar
+                                </button>
+                            </div>
+                            <div id="lista-usuarios-online" class="d-flex flex-column gap-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="card bg-body-tertiary border shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
+                                <div>
+                                    <h2 class="h5 mb-1">Sessões ativas</h2>
+                                    <div class="small text-body-secondary">Dispositivos conectados à sua conta neste momento.</div>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger btn-sm flex-shrink-0 d-none" id="btn-revogar-outras-sessoes">
+                                    Encerrar outras
+                                </button>
+                            </div>
+                            <div id="seguranca-feedback" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+                            <div id="lista-sessoes-ativas" class="d-flex flex-column gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linha Inferior: Atividade Recente de Segurança -->
+                <div class="col-12">
+                    <div class="card bg-body-tertiary border shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="border-bottom pb-2 mb-3">
+                                <h2 class="h5 mb-1">Atividade recente de segurança</h2>
+                                <div class="small text-body-secondary">Registro de acessos, alterações de senha e encerramento de sessões.</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Evento</th>
+                                            <th>Detalhes</th>
+                                            <th>Dispositivo</th>
+                                            <th class="text-end">Data e hora</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-logs-seguranca">
+                                        <tr>
+                                            <td colspan="4" class="text-body-secondary small py-3">Carregando histórico...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SEÇÃO 2: INTEGRAÇÕES                                            -->
+        <!-- =============================================================== -->
+        <section
+            class="tab-pane fade"
+            id="pane-integracoes"
+            role="tabpanel"
+            aria-labelledby="tab-integracoes"
+            tabindex="0"
+        >
+            <div class="mb-3">
+                <h2 class="h5 mb-1">Integrações externas</h2>
+                <p class="small text-body-secondary mb-0">
+                    Configure e habilite apenas os serviços externos que deseja conectar ao painel.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-6" id="linha-tmdb"></div>
+                <div class="col-xl-6" id="linha-mal"></div>
+                <div class="col-xl-6" id="linha-google"></div>
+                <div class="col-xl-6" id="linha-outlook"></div>
+                <div class="col-12" id="linha-clima"></div>
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- SEÇÃO 3: CONFIGURAÇÕES DO SISTEMA                               -->
+        <!-- =============================================================== -->
+        <section
+            class="tab-pane fade"
+            id="pane-sistema"
+            role="tabpanel"
+            aria-labelledby="tab-sistema"
+            tabindex="0"
+        >
+            <div class="mb-3">
+                <h2 class="h5 mb-1">Configurações do sistema</h2>
+                <p class="small text-body-secondary mb-0">
+                    Ajustes gerais de armazenamento do catálogo, contagem regressiva e aparência do relógio solar.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-12" id="linha-catalogo-config"></div>
+                <div class="col-lg-6">
+                    <div class="card bg-body-tertiary border shadow-sm h-100">
+                        <div class="card-body p-4">
+                            <div class="border-bottom pb-2 mb-3">
+                                <h3 class="h5 mb-1"><i class="bi bi-hourglass-split me-2 text-primary"></i>Contagem Regressiva</h3>
+                                <div class="small text-body-secondary">Defina a data alvo e o título exibido na página inicial.</div>
+                            </div>
+                            <div class="row g-3" id="linha-contagem"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card bg-body-tertiary border shadow-sm h-100">
+                        <div class="card-body p-4">
+                            <div class="border-bottom pb-2 mb-3">
+                                <h3 class="h5 mb-1"><i class="bi bi-sun me-2 text-warning"></i>Relógio Solar</h3>
+                                <div class="small text-body-secondary">Personalize as cores do relógio exibido no painel principal.</div>
+                            </div>
+                            <div id="linha-relogio"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Barra de salvamento das seções Integrações e Configurações do Sistema -->
+    <div id="barra-salvar-config" class="card bg-body-tertiary border shadow-sm mt-4 d-none">
+        <div class="card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div id="config-feedback" class="small text-body-secondary mb-0" role="status" aria-live="polite">
+                Alterações nas seções de Integrações e Configurações do sistema são salvas juntas.
+            </div>
+            <button type="submit" class="btn btn-primary px-4" id="btn-salvar" title="Salvar Configurações">
+                <i class="bi bi-check2-circle me-1"></i>Salvar configurações
             </button>
         </div>
     </div>

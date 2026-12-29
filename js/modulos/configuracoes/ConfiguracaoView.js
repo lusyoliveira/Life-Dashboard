@@ -145,22 +145,20 @@ export class ConfiguracaoView {
         }
 
         // Google
-        document.getElementById('habilitar-google').checked =
-            configuracoes.AtivaGoogle;
-
-        document.getElementById('credencial-google').value =
-            configuracoes.chaveGoogle ?? "";
+        const switchGoogle = document.getElementById('habilitar-google');
+        const credGoogle = document.getElementById('credencial-google');
+        if (switchGoogle) switchGoogle.checked = Boolean(configuracoes.ativaGoogle);
+        if (credGoogle) credGoogle.value = configuracoes.chaveGoogle ?? "";
 
         // Outlook
-        document.getElementById('habilitar-outlook').checked =
-            configuracoes.ativaOutlook;
-
-        document.getElementById('credencial-outlook').value =
-            configuracoes.chaveOutlook ?? "";
+        const switchOutlook = document.getElementById('habilitar-outlook');
+        const credOutlook = document.getElementById('credencial-outlook');
+        if (switchOutlook) switchOutlook.checked = Boolean(configuracoes.ativaOutlook);
+        if (credOutlook) credOutlook.value = configuracoes.chaveOutlook ?? "";
 
         // Clima
         document.getElementById('habilitar-clima').checked =
-            configuracoes.ativaClima;
+            Boolean(configuracoes.ativaClima);
 
         document.getElementById('cidade').value =
             configuracoes.cidade ?? "";
@@ -183,9 +181,16 @@ export class ConfiguracaoView {
 
         // TMDB
         document.getElementById('habilitar-tmdb').checked =
-            configuracoes.ativaTMDB;
+            Boolean(configuracoes.ativaTMDB);
         document.getElementById('credencial-tmdb').value =
             configuracoes.chaveTMDB ?? "";
+
+        // Catálogo (salvarImagemCatalogo)
+        const switchSalvarImagem = document.getElementById('salvar-imagem-catalogo');
+        if (switchSalvarImagem) {
+            switchSalvarImagem.checked = Boolean(configuracoes.salvarImagemCatalogo);
+            this.atualizarDescricaoSalvarImagemCatalogo(switchSalvarImagem.checked);
+        }
 
         // Relógio Solar
         const inputCorSol = document.getElementById('cor-sol');
@@ -199,6 +204,117 @@ export class ConfiguracaoView {
         if (inputCorSegundo) inputCorSegundo.value = configuracoes.corPlanetaSegundo ?? '#808080';
             
     };
+
+    atualizarDescricaoSalvarImagemCatalogo(salvarNoBanco) {
+        const statusEl = document.getElementById('status-salvar-imagem-catalogo');
+        const badgeEl = document.getElementById('badge-salvar-imagem-catalogo');
+        const ativo = Boolean(salvarNoBanco);
+
+        if (badgeEl) {
+            badgeEl.textContent = ativo ? 'Banco de dados' : 'Pasta local';
+            badgeEl.className = ativo
+                ? 'badge text-bg-primary flex-shrink-0'
+                : 'badge text-bg-secondary flex-shrink-0';
+        }
+
+        if (statusEl) {
+            statusEl.textContent = ativo
+                ? 'Ativado: novas capas e edições de títulos do catálogo serão salvas diretamente no banco de dados.'
+                : 'Desativado: novas capas e edições de títulos do catálogo serão salvas na pasta local do servidor (/uploads/catalogo/).';
+        }
+    }
+
+    async configuracaoCatalogo(elementoId, configuracoes) {
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
+
+        elementoDestino.innerHTML = '';
+
+        const card = document.createElement('div');
+        card.className = 'card bg-body-tertiary border shadow-sm';
+
+        const cardBody = document.createElement('div');
+        cardBody.className = 'card-body p-4';
+
+        const header = document.createElement('div');
+        header.className = 'd-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3';
+
+        const headerText = document.createElement('div');
+        const titulo = document.createElement('h3');
+        titulo.className = 'h5 mb-1';
+        titulo.innerHTML = '<i class="bi bi-images me-2 text-primary"></i>Catálogo — Capas dos títulos';
+        const subtitulo = document.createElement('div');
+        subtitulo.className = 'small text-body-secondary';
+        subtitulo.textContent = 'Defina onde as imagens de capa dos títulos do catálogo serão armazenadas.';
+        headerText.appendChild(titulo);
+        headerText.appendChild(subtitulo);
+
+        const badge = document.createElement('span');
+        badge.id = 'badge-salvar-imagem-catalogo';
+        badge.className = 'badge text-bg-secondary flex-shrink-0';
+
+        header.appendChild(headerText);
+        header.appendChild(badge);
+
+        const divSwitch = document.createElement('div');
+        divSwitch.className = 'form-check form-switch mb-2';
+
+        const inputSwitch = document.createElement('input');
+        inputSwitch.className = 'form-check-input';
+        inputSwitch.type = 'checkbox';
+        inputSwitch.role = 'switch';
+        inputSwitch.id = 'salvar-imagem-catalogo';
+        inputSwitch.checked = Boolean(configuracoes?.salvarImagemCatalogo);
+
+        const labelSwitch = document.createElement('label');
+        labelSwitch.className = 'form-check-label fw-medium';
+        labelSwitch.setAttribute('for', 'salvar-imagem-catalogo');
+        labelSwitch.textContent = 'Salvar capas do catálogo no banco de dados';
+
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+
+        const statusTexto = document.createElement('div');
+        statusTexto.id = 'status-salvar-imagem-catalogo';
+        statusTexto.className = 'form-text mb-0';
+
+        const listaOpcoes = document.createElement('div');
+        listaOpcoes.className = 'row g-2 mt-3 small';
+
+        const colBanco = document.createElement('div');
+        colBanco.className = 'col-md-6';
+        colBanco.innerHTML = `
+            <div class="border rounded p-3 bg-body h-100">
+                <div class="fw-semibold mb-1"><i class="bi bi-database me-1 text-primary"></i>Ativado (Banco de dados)</div>
+                <div class="text-body-secondary">Armazena a imagem da capa diretamente no registro do título no banco (Base64 / Data URL).</div>
+            </div>
+        `;
+
+        const colLocal = document.createElement('div');
+        colLocal.className = 'col-md-6';
+        colLocal.innerHTML = `
+            <div class="border rounded p-3 bg-body h-100">
+                <div class="fw-semibold mb-1"><i class="bi bi-folder2-open me-1 text-secondary"></i>Desativado (Pasta local)</div>
+                <div class="text-body-secondary">Salva a imagem como arquivo na pasta local do servidor (<code>/uploads/catalogo/</code>) e guarda apenas o caminho no banco.</div>
+            </div>
+        `;
+
+        listaOpcoes.appendChild(colBanco);
+        listaOpcoes.appendChild(colLocal);
+
+        inputSwitch.addEventListener('change', () => {
+            this.atualizarDescricaoSalvarImagemCatalogo(inputSwitch.checked);
+        });
+
+        cardBody.appendChild(header);
+        cardBody.appendChild(divSwitch);
+        cardBody.appendChild(statusTexto);
+        cardBody.appendChild(listaOpcoes);
+        card.appendChild(cardBody);
+        elementoDestino.appendChild(card);
+
+        this.atualizarDescricaoSalvarImagemCatalogo(inputSwitch.checked);
+    }
 
     async configuracaoRelogio(elementoId, configuracoes) {
         const elementoDestino = document.getElementById(elementoId);
@@ -214,7 +330,6 @@ export class ConfiguracaoView {
         };
 
         const divContainer = document.createElement('div');
-        divContainer.classList.add('form-control', 'p-3');
 
         const grid = document.createElement('div');
         grid.classList.add('row', 'g-3');
@@ -264,48 +379,51 @@ export class ConfiguracaoView {
     };
 
     async configuracaoContagem(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId) 
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divDataContagem = document.createElement('div');
-            divDataContagem.classList.add('col')
+        elementoDestino.innerHTML = '';
 
-            const labelDataContagem = document.createElement('label');
-            labelDataContagem.classList.add('form-label')
-            labelDataContagem.setAttribute('for','data-contagem')
-            labelDataContagem.textContent = 'Data:'
+        const divDescricaoContagem = document.createElement('div');
+        divDescricaoContagem.classList.add('col-12');
 
-            const inputDataContagem = document.createElement('input');
-            inputDataContagem.classList.add('form-control');
-            inputDataContagem.setAttribute('type', 'datetime-local')
-            inputDataContagem.setAttribute('id', 'data-contagem')
-            inputDataContagem.setAttribute('placeholder', 'Informe a data')
-            inputDataContagem.setAttribute('aria-label', 'Informe a data')  
-            inputDataContagem.value = this.formatarDataParaInput(configuracoes.dataContagem);
+        const labelDescricaoContagem = document.createElement('label');
+        labelDescricaoContagem.classList.add('form-label', 'small', 'mb-1');
+        labelDescricaoContagem.setAttribute('for', 'descricao-contagem');
+        labelDescricaoContagem.textContent = 'Descrição';
 
-            const divDescricaoContagem = document.createElement('div');
-            divDescricaoContagem.classList.add('col')
+        const inputDescricaoContagem = document.createElement('input');
+        inputDescricaoContagem.classList.add('form-control');
+        inputDescricaoContagem.setAttribute('type', 'text');
+        inputDescricaoContagem.setAttribute('id', 'descricao-contagem');
+        inputDescricaoContagem.setAttribute('placeholder', 'Informe a descrição');
+        inputDescricaoContagem.setAttribute('aria-label', 'Informe a descrição');
+        inputDescricaoContagem.value = configuracoes?.descricaoContagem ?? '';
 
-            const labelDescricaoContagem = document.createElement('label');
-            labelDescricaoContagem.classList.add('form-label')
-            labelDescricaoContagem.setAttribute('for','descricao-contagem')
-            labelDescricaoContagem.textContent = 'Descrição:'
+        divDescricaoContagem.appendChild(labelDescricaoContagem);
+        divDescricaoContagem.appendChild(inputDescricaoContagem);
 
-            const inputDescricaoContagem = document.createElement('input');
-            inputDescricaoContagem.classList.add('form-control');
-            inputDescricaoContagem.setAttribute('type', 'text')
-            inputDescricaoContagem.setAttribute('id', 'descricao-contagem')
-            inputDescricaoContagem.setAttribute('placeholder', 'Informe a descrição')
-            inputDescricaoContagem.setAttribute('aria-label', 'Informe a descrição')
-            inputDescricaoContagem.value = configuracoes.descricaoContagem;
+        const divDataContagem = document.createElement('div');
+        divDataContagem.classList.add('col-12');
 
-            divDescricaoContagem.appendChild(labelDataContagem);
-            divDescricaoContagem.appendChild(inputDataContagem);
-            divDataContagem.appendChild(labelDescricaoContagem);
-            divDataContagem.appendChild(inputDescricaoContagem);
-            elementoDestino.appendChild(divDataContagem);
-            elementoDestino.appendChild(divDescricaoContagem);            
-        }        
+        const labelDataContagem = document.createElement('label');
+        labelDataContagem.classList.add('form-label', 'small', 'mb-1');
+        labelDataContagem.setAttribute('for', 'data-contagem');
+        labelDataContagem.textContent = 'Data e hora';
+
+        const inputDataContagem = document.createElement('input');
+        inputDataContagem.classList.add('form-control');
+        inputDataContagem.setAttribute('type', 'datetime-local');
+        inputDataContagem.setAttribute('id', 'data-contagem');
+        inputDataContagem.setAttribute('placeholder', 'Informe a data');
+        inputDataContagem.setAttribute('aria-label', 'Informe a data');
+        inputDataContagem.value = this.formatarDataParaInput(configuracoes?.dataContagem);
+
+        divDataContagem.appendChild(labelDataContagem);
+        divDataContagem.appendChild(inputDataContagem);
+
+        elementoDestino.appendChild(divDescricaoContagem);
+        elementoDestino.appendChild(divDataContagem);
     };
 
     async configuracaoMAL(elementoId, configuracoes) {
@@ -315,11 +433,14 @@ export class ConfiguracaoView {
         elementoDestino.innerHTML = '';
 
         const divMAL = document.createElement('div');
-        divMAL.classList.add('form-control', 'p-3');
+        divMAL.className = 'card bg-body-tertiary border shadow-sm h-100';
 
-        const tituloMAL = document.createElement('h4');
-        tituloMAL.classList.add('pb-2');
-        tituloMAL.textContent = 'MyAnimeList';
+        const bodyMAL = document.createElement('div');
+        bodyMAL.className = 'card-body p-4';
+
+        const tituloMAL = document.createElement('h3');
+        tituloMAL.className = 'h5 border-bottom pb-2 mb-3';
+        tituloMAL.innerHTML = '<i class="bi bi-journal-bookmark me-2 text-primary"></i>MyAnimeList';
 
         const divSwitch = document.createElement('div');
         divSwitch.classList.add('form-check', 'form-switch', 'mb-3');
@@ -439,139 +560,132 @@ export class ConfiguracaoView {
 
         divSwitch.appendChild(inputSwitch);
         divSwitch.appendChild(labelSwitch);
-        divMAL.appendChild(tituloMAL);
-        divMAL.appendChild(divSwitch);
-        divMAL.appendChild(divCredencial);
-        divMAL.appendChild(divUsuario);
-        divMAL.appendChild(statusConexao);
-        divMAL.appendChild(divAcoes);
-        divMAL.appendChild(ajudaSync);
-        divMAL.appendChild(ultimaEl);
-        divMAL.appendChild(feedbackEl);
+        bodyMAL.appendChild(tituloMAL);
+        bodyMAL.appendChild(divSwitch);
+        bodyMAL.appendChild(divCredencial);
+        bodyMAL.appendChild(divUsuario);
+        bodyMAL.appendChild(statusConexao);
+        bodyMAL.appendChild(divAcoes);
+        bodyMAL.appendChild(ajudaSync);
+        bodyMAL.appendChild(ultimaEl);
+        bodyMAL.appendChild(feedbackEl);
+        divMAL.appendChild(bodyMAL);
         elementoDestino.appendChild(divMAL);
 
         this.atualizarStatusVisualMAL({}, configuracoes);
     };
     async configuracaoGoogle(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId)
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divGoogle = document.createElement('div');
-            divGoogle.classList.add('form-control')
+        elementoDestino.innerHTML = '';
 
-            const tituloGoogle = document.createElement('h4')
-            tituloGoogle.classList.add('pb-2')
-            tituloGoogle.textContent = 'Google Agenda'
+        const divGoogle = document.createElement('div');
+        divGoogle.className = 'card bg-body-tertiary border shadow-sm h-100';
 
-            const divSwitch = document.createElement('div');
-            divSwitch.classList.add('form-check', 'form-switch')
+        const bodyGoogle = document.createElement('div');
+        bodyGoogle.className = 'card-body p-4';
 
-            const labelSwitch = document.createElement('label');
-            labelSwitch.classList.add('form-label')
-            labelSwitch.setAttribute('for','habilitar-google')
-            labelSwitch.textContent = 'Habilita Google'
+        const tituloGoogle = document.createElement('h3');
+        tituloGoogle.className = 'h5 border-bottom pb-2 mb-3';
+        tituloGoogle.innerHTML = '<i class="bi bi-calendar-event me-2 text-primary"></i>Google Agenda';
 
-            const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaGoogle) {                
-                        inputSwitch.setAttribute('checked', 'checked')
-                        } 
-            inputSwitch.classList.add('form-check-input')
-            inputSwitch.setAttribute('type', 'checkbox')
-            inputSwitch.setAttribute('role', 'switch')
-            inputSwitch.setAttribute('id', 'habilitar-google')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaGoogle) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+        const divSwitch = document.createElement('div');
+        divSwitch.className = 'form-check form-switch mb-3';
 
-            const divCredencial = document.createElement('div');
-            divCredencial.classList.add('form-text')
+        const inputSwitch = document.createElement('input');
+        inputSwitch.className = 'form-check-input';
+        inputSwitch.setAttribute('type', 'checkbox');
+        inputSwitch.setAttribute('role', 'switch');
+        inputSwitch.setAttribute('id', 'habilitar-google');
+        inputSwitch.checked = Boolean(configuracoes?.ativaGoogle);
 
-            const labelCredencial = document.createElement('label');
-            labelCredencial.classList.add('form-label')
-            labelCredencial.setAttribute('for','credencial-google')
-            labelCredencial.textContent = 'Informe as credenciais:'
+        const labelSwitch = document.createElement('label');
+        labelSwitch.className = 'form-check-label';
+        labelSwitch.setAttribute('for', 'habilitar-google');
+        labelSwitch.textContent = 'Habilitar integração com Google Agenda';
 
-            const inputCredencial = document.createElement('input');
-            inputCredencial.classList.add('form-control')
-            inputCredencial.setAttribute('type', 'text')
-            inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
-            inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
-            inputCredencial.setAttribute('id', 'credencial-google')
+        const divCredencial = document.createElement('div');
 
-            divSwitch.appendChild(labelSwitch)
-            divSwitch.appendChild(inputSwitch)
-            divCredencial.appendChild(labelCredencial)
-            divCredencial.appendChild(inputCredencial)
-            divGoogle.appendChild(tituloGoogle)
-            divGoogle.appendChild(divSwitch)
-            divGoogle.appendChild(divCredencial)
-            elementoDestino.appendChild(divGoogle)
-        }
+        const labelCredencial = document.createElement('label');
+        labelCredencial.className = 'form-label small mb-1';
+        labelCredencial.setAttribute('for', 'credencial-google');
+        labelCredencial.textContent = 'Client ID / Credenciais:';
+
+        const inputCredencial = document.createElement('input');
+        inputCredencial.className = 'form-control';
+        inputCredencial.setAttribute('type', 'text');
+        inputCredencial.setAttribute('placeholder', 'Informe o client-ID');
+        inputCredencial.setAttribute('aria-label', 'Informe o client-ID');
+        inputCredencial.setAttribute('id', 'credencial-google');
+        inputCredencial.value = configuracoes?.chaveGoogle ?? '';
+
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+        divCredencial.appendChild(labelCredencial);
+        divCredencial.appendChild(inputCredencial);
+        bodyGoogle.appendChild(tituloGoogle);
+        bodyGoogle.appendChild(divSwitch);
+        bodyGoogle.appendChild(divCredencial);
+        divGoogle.appendChild(bodyGoogle);
+        elementoDestino.appendChild(divGoogle);
     };
 
     async configuracaoOutlook(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId)
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divOutlook = document.createElement('div');
-            divOutlook.classList.add('form-control')
+        elementoDestino.innerHTML = '';
 
-            const titulOutlook = document.createElement('h4')
-            titulOutlook.classList.add('pb-2')
-            titulOutlook.textContent = 'Outlook'
+        const divOutlook = document.createElement('div');
+        divOutlook.className = 'card bg-body-tertiary border shadow-sm h-100';
 
-            const divSwitch = document.createElement('div');
-            divSwitch.classList.add('form-check', 'form-switch')
+        const bodyOutlook = document.createElement('div');
+        bodyOutlook.className = 'card-body p-4';
 
-            const labelSwitch = document.createElement('label');
-            labelSwitch.classList.add('form-label')
-            labelSwitch.setAttribute('for','habilitar-outlook')
-            labelSwitch.textContent = 'Habilita Outlook'
+        const titulOutlook = document.createElement('h3');
+        titulOutlook.className = 'h5 border-bottom pb-2 mb-3';
+        titulOutlook.innerHTML = '<i class="bi bi-envelope-at me-2 text-primary"></i>Outlook';
 
-            const inputSwitch = document.createElement('input');
-                if (configuracoes.ativaOutlook) {                
-                    inputSwitch.setAttribute('checked', 'checked')
-                    } 
-            inputSwitch.classList.add('form-check-input')
-            inputSwitch.setAttribute('type', 'checkbox')
-            inputSwitch.setAttribute('role', 'switch')
-            inputSwitch.setAttribute('id', 'habilitar-outlook')
-            inputSwitch.onclick = () => {
-                if (configuracoes.ativaOutlook) {                
-                    inputSwitch.removeAttribute('checked', 'checked')
-                } else {               
-                    inputSwitch.setAttribute('checked', 'checked') 
-                }
-            }
+        const divSwitch = document.createElement('div');
+        divSwitch.className = 'form-check form-switch mb-3';
 
-            const divCredencial = document.createElement('div');
-            divCredencial.classList.add('form-text')
+        const inputSwitch = document.createElement('input');
+        inputSwitch.className = 'form-check-input';
+        inputSwitch.setAttribute('type', 'checkbox');
+        inputSwitch.setAttribute('role', 'switch');
+        inputSwitch.setAttribute('id', 'habilitar-outlook');
+        inputSwitch.checked = Boolean(configuracoes?.ativaOutlook);
 
-            const labelCredencial = document.createElement('label');
-            labelCredencial.classList.add('form-label')
-            labelCredencial.setAttribute('for','credencial-outlook')
-            labelCredencial.textContent = 'Informe as credenciais:'
+        const labelSwitch = document.createElement('label');
+        labelSwitch.className = 'form-check-label';
+        labelSwitch.setAttribute('for', 'habilitar-outlook');
+        labelSwitch.textContent = 'Habilitar integração com Outlook';
 
-            const inputCredencial = document.createElement('input');
-            inputCredencial.classList.add('form-control')
-            inputCredencial.setAttribute('type', 'text')
-            inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
-            inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
-            inputCredencial.setAttribute('id', 'credencial-outlook')
+        const divCredencial = document.createElement('div');
 
-            divSwitch.appendChild(labelSwitch)
-            divSwitch.appendChild(inputSwitch)
-            divCredencial.appendChild(labelCredencial)
-            divCredencial.appendChild(inputCredencial)
-            divOutlook.appendChild(titulOutlook)
-            divOutlook.appendChild(divSwitch)
-            divOutlook.appendChild(divCredencial)
-            elementoDestino.appendChild(divOutlook)
-        }
+        const labelCredencial = document.createElement('label');
+        labelCredencial.className = 'form-label small mb-1';
+        labelCredencial.setAttribute('for', 'credencial-outlook');
+        labelCredencial.textContent = 'Client ID / Credenciais:';
+
+        const inputCredencial = document.createElement('input');
+        inputCredencial.className = 'form-control';
+        inputCredencial.setAttribute('type', 'text');
+        inputCredencial.setAttribute('placeholder', 'Informe o client-ID');
+        inputCredencial.setAttribute('aria-label', 'Informe o client-ID');
+        inputCredencial.setAttribute('id', 'credencial-outlook');
+        inputCredencial.value = configuracoes?.chaveOutlook ?? '';
+
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+        divCredencial.appendChild(labelCredencial);
+        divCredencial.appendChild(inputCredencial);
+        bodyOutlook.appendChild(titulOutlook);
+        bodyOutlook.appendChild(divSwitch);
+        bodyOutlook.appendChild(divCredencial);
+        divOutlook.appendChild(bodyOutlook);
+        elementoDestino.appendChild(divOutlook);
     };
 
     async configuracaoClima(elementoId, configuracoes) {
@@ -581,32 +695,35 @@ export class ConfiguracaoView {
         elementoDestino.innerHTML = '';
 
         const divClima = document.createElement('div');
-        divClima.classList.add('form-control', 'p-3');
+        divClima.className = 'card bg-body-tertiary border shadow-sm';
 
-        const titulClima = document.createElement('h4');
-        titulClima.classList.add('pb-2');
-        titulClima.textContent = 'Clima';
+        const bodyClima = document.createElement('div');
+        bodyClima.className = 'card-body p-4';
+
+        const titulClima = document.createElement('h3');
+        titulClima.className = 'h5 border-bottom pb-2 mb-3';
+        titulClima.innerHTML = '<i class="bi bi-cloud-sun me-2 text-info"></i>Clima (Open-Meteo)';
 
         const divSwitch = document.createElement('div');
-        divSwitch.classList.add('form-check', 'form-switch', 'mb-3');
+        divSwitch.className = 'form-check form-switch mb-3';
 
         const labelSwitch = document.createElement('label');
-        labelSwitch.classList.add('form-check-label');
+        labelSwitch.className = 'form-check-label';
         labelSwitch.setAttribute('for', 'habilitar-clima');
         labelSwitch.textContent = 'Habilitar Clima na página inicial';
 
         const inputSwitch = document.createElement('input');
-        inputSwitch.classList.add('form-check-input');
+        inputSwitch.className = 'form-check-input';
         inputSwitch.setAttribute('type', 'checkbox');
         inputSwitch.setAttribute('role', 'switch');
         inputSwitch.setAttribute('id', 'habilitar-clima');
         inputSwitch.checked = Boolean(configuracoes?.ativaClima);
 
         const divCidade = document.createElement('div');
-        divCidade.classList.add('input-group', 'mb-2');
+        divCidade.className = 'input-group mb-2';
 
         const inputCidade = document.createElement('input');
-        inputCidade.classList.add('form-control');
+        inputCidade.className = 'form-control';
         inputCidade.setAttribute('type', 'text');
         inputCidade.setAttribute('placeholder', 'Informe a cidade');
         inputCidade.setAttribute('aria-label', 'Informe a cidade');
@@ -614,7 +731,7 @@ export class ConfiguracaoView {
         inputCidade.value = configuracoes?.cidade ?? '';
 
         const btnBuscar = document.createElement('button');
-        btnBuscar.classList.add('btn', 'btn-outline-primary');
+        btnBuscar.className = 'btn btn-outline-primary';
         btnBuscar.setAttribute('type', 'button');
         btnBuscar.setAttribute('id', 'btn-buscar-cidade');
         btnBuscar.setAttribute('title', 'Buscar Cidade');
@@ -625,18 +742,18 @@ export class ConfiguracaoView {
         statusCidade.className = 'form-text mb-2';
 
         const divLocalizacao = document.createElement('div');
-        divLocalizacao.classList.add('row', 'g-2');
+        divLocalizacao.className = 'row g-3';
 
         const colAtualizacao = document.createElement('div');
-        colAtualizacao.className = 'col-12';
+        colAtualizacao.className = 'col-md-4';
 
         const labelAtualizacao = document.createElement('label');
-        labelAtualizacao.classList.add('form-label', 'small', 'mb-1');
+        labelAtualizacao.className = 'form-label small mb-1';
         labelAtualizacao.setAttribute('for', 'atualiza-clima');
         labelAtualizacao.textContent = 'Tempo de atualização (minutos)';
 
         const inputAtualizacao = document.createElement('input');
-        inputAtualizacao.classList.add('form-control');
+        inputAtualizacao.className = 'form-control';
         inputAtualizacao.setAttribute('type', 'number');
         inputAtualizacao.setAttribute('id', 'atualiza-clima');
         inputAtualizacao.setAttribute('min', '120');
@@ -656,15 +773,15 @@ export class ConfiguracaoView {
         colAtualizacao.appendChild(ajudaAtualizacao);
 
         const colLatitude = document.createElement('div');
-        colLatitude.className = 'col-6';
+        colLatitude.className = 'col-6 col-md-4';
 
         const labelLatitude = document.createElement('label');
-        labelLatitude.classList.add('form-label', 'small', 'mb-1');
+        labelLatitude.className = 'form-label small mb-1';
         labelLatitude.setAttribute('for', 'latitude');
         labelLatitude.textContent = 'Latitude';
 
         const inputLatitude = document.createElement('input');
-        inputLatitude.classList.add('form-control');
+        inputLatitude.className = 'form-control';
         inputLatitude.setAttribute('type', 'text');
         inputLatitude.setAttribute('placeholder', 'Informe a latitude');
         inputLatitude.setAttribute('aria-label', 'Informe a latitude');
@@ -675,15 +792,15 @@ export class ConfiguracaoView {
         colLatitude.appendChild(inputLatitude);
 
         const colLongitude = document.createElement('div');
-        colLongitude.className = 'col-6';
+        colLongitude.className = 'col-6 col-md-4';
 
         const labelLongitude = document.createElement('label');
-        labelLongitude.classList.add('form-label', 'small', 'mb-1');
+        labelLongitude.className = 'form-label small mb-1';
         labelLongitude.setAttribute('for', 'longitude');
         labelLongitude.textContent = 'Longitude';
 
         const inputLongitude = document.createElement('input');
-        inputLongitude.classList.add('form-control');
+        inputLongitude.className = 'form-control';
         inputLongitude.setAttribute('type', 'text');
         inputLongitude.setAttribute('placeholder', 'Informe a longitude');
         inputLongitude.setAttribute('aria-label', 'Informe a longitude');
@@ -707,85 +824,90 @@ export class ConfiguracaoView {
         divSwitch.appendChild(labelSwitch);
         divCidade.appendChild(inputCidade);
         divCidade.appendChild(btnBuscar);
-        divClima.appendChild(titulClima);
-        divClima.appendChild(divSwitch);
-        divClima.appendChild(divCidade);
-        divClima.appendChild(statusCidade);
-        divClima.appendChild(divLocalizacao);
-        divClima.appendChild(ultimaAtualizacaoEl);
+        bodyClima.appendChild(titulClima);
+        bodyClima.appendChild(divSwitch);
+        bodyClima.appendChild(divCidade);
+        bodyClima.appendChild(statusCidade);
+        bodyClima.appendChild(divLocalizacao);
+        bodyClima.appendChild(ultimaAtualizacaoEl);
+        divClima.appendChild(bodyClima);
         elementoDestino.appendChild(divClima);
     }
     async configuracaoTMDB(elementoId, configuracoes) {
-        const elementoDestino = document.getElementById(elementoId)
+        const elementoDestino = document.getElementById(elementoId);
+        if (!elementoDestino) return;
 
-        if (elementoDestino) {
-            const divTMDB = document.createElement('div');
-            divTMDB.classList.add('form-control')
+        elementoDestino.innerHTML = '';
 
-            const tituloTMDB = document.createElement('h4')
-            tituloTMDB.classList.add('pb-2')
-            tituloTMDB.textContent = 'The Movie Database'
+        const divTMDB = document.createElement('div');
+        divTMDB.className = 'card bg-body-tertiary border shadow-sm h-100';
 
-            const divSwitch = document.createElement('div');
-            divSwitch.classList.add('form-check', 'form-switch')
+        const bodyTMDB = document.createElement('div');
+        bodyTMDB.className = 'card-body p-4';
 
-            const labelSwitch = document.createElement('label');
-            labelSwitch.classList.add('form-label')
-            labelSwitch.setAttribute('for','habilitar-tmdb')
-            labelSwitch.textContent = 'Habilita The Movie Database'
+        const tituloTMDB = document.createElement('h3');
+        tituloTMDB.className = 'h5 border-bottom pb-2 mb-3';
+        tituloTMDB.innerHTML = '<i class="bi bi-film me-2 text-primary"></i>The Movie Database (TMDB)';
 
-            const inputSwitch = document.createElement('input');
-            inputSwitch.classList.add('form-check-input')
-            inputSwitch.setAttribute('type', 'checkbox')
-            inputSwitch.setAttribute('role', 'switch')
-            inputSwitch.setAttribute('id', 'habilitar-tmdb')
-            inputSwitch.checked = Boolean(configuracoes?.ativaTMDB);
+        const divSwitch = document.createElement('div');
+        divSwitch.className = 'form-check form-switch mb-3';
 
-            const divCredencial = document.createElement('div');
-            divCredencial.classList.add('form-text')
+        const inputSwitch = document.createElement('input');
+        inputSwitch.className = 'form-check-input';
+        inputSwitch.setAttribute('type', 'checkbox');
+        inputSwitch.setAttribute('role', 'switch');
+        inputSwitch.setAttribute('id', 'habilitar-tmdb');
+        inputSwitch.checked = Boolean(configuracoes?.ativaTMDB);
 
-            const labelCredencial = document.createElement('label');
-            labelCredencial.classList.add('form-label')
-            labelCredencial.setAttribute('for','credencial-tmdb')
-            labelCredencial.textContent = 'Informe as credenciais:'
+        const labelSwitch = document.createElement('label');
+        labelSwitch.className = 'form-check-label';
+        labelSwitch.setAttribute('for', 'habilitar-tmdb');
+        labelSwitch.textContent = 'Habilitar integração com The Movie Database';
 
-            const inputCredencial = document.createElement('input');
-            inputCredencial.classList.add('form-control')
-            inputCredencial.setAttribute('type', 'text')
-            inputCredencial.setAttribute('placeholder', 'Informe o client-ID')
-            inputCredencial.setAttribute('aria-label', 'Informe o client-ID')
-            inputCredencial.setAttribute('id', 'credencial-tmdb')
-            inputCredencial.value = configuracoes?.chaveTMDB ?? ''
+        const divCredencial = document.createElement('div');
 
-            const divSincronizacao = document.createElement('div');
-            divSincronizacao.classList.add('mt-3');
+        const labelCredencial = document.createElement('label');
+        labelCredencial.className = 'form-label small mb-1';
+        labelCredencial.setAttribute('for', 'credencial-tmdb');
+        labelCredencial.textContent = 'Chave da API / Token:';
 
-            const btnSincronizar = document.createElement('button');
-            btnSincronizar.setAttribute('type', 'button');
-            btnSincronizar.setAttribute('id', 'btnSincronizarTMDB');
-            btnSincronizar.classList.add('btn', 'btn-outline-primary', 'd-inline-flex', 'align-items-center', 'gap-2');
-            const iconeSincronizar = document.createElement('i');
-            iconeSincronizar.classList.add('bi', 'bi-arrow-repeat');
-            btnSincronizar.appendChild(iconeSincronizar);
-            btnSincronizar.appendChild(document.createTextNode('Atualizar Catálogo com TMDB'));
+        const inputCredencial = document.createElement('input');
+        inputCredencial.className = 'form-control';
+        inputCredencial.setAttribute('type', 'text');
+        inputCredencial.setAttribute('placeholder', 'Informe a chave da API do TMDB');
+        inputCredencial.setAttribute('aria-label', 'Chave da API do TMDB');
+        inputCredencial.setAttribute('id', 'credencial-tmdb');
+        inputCredencial.value = configuracoes?.chaveTMDB ?? '';
 
-            const statusSincronizacao = document.createElement('div');
-            statusSincronizacao.setAttribute('id', 'status-sincronizacao-tmdb');
-            statusSincronizacao.classList.add('form-text', 'mt-2');
+        const divSincronizacao = document.createElement('div');
+        divSincronizacao.className = 'mt-3';
 
-            divSincronizacao.appendChild(btnSincronizar);
-            divSincronizacao.appendChild(statusSincronizacao);
+        const btnSincronizar = document.createElement('button');
+        btnSincronizar.setAttribute('type', 'button');
+        btnSincronizar.setAttribute('id', 'btnSincronizarTMDB');
+        btnSincronizar.className = 'btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2';
+        const iconeSincronizar = document.createElement('i');
+        iconeSincronizar.className = 'bi bi-arrow-repeat';
+        btnSincronizar.appendChild(iconeSincronizar);
+        btnSincronizar.appendChild(document.createTextNode('Atualizar Catálogo com TMDB'));
 
-            divSwitch.appendChild(labelSwitch)
-            divSwitch.appendChild(inputSwitch)
-            divCredencial.appendChild(labelCredencial)
-            divCredencial.appendChild(inputCredencial)
-            divTMDB.appendChild(tituloTMDB)
-            divTMDB.appendChild(divSwitch)
-            divTMDB.appendChild(divCredencial)
-            divTMDB.appendChild(divSincronizacao)
-            elementoDestino.appendChild(divTMDB)
-        }
+        const statusSincronizacao = document.createElement('div');
+        statusSincronizacao.setAttribute('id', 'status-sincronizacao-tmdb');
+        statusSincronizacao.className = 'form-text mt-2';
+
+        divSincronizacao.appendChild(btnSincronizar);
+        divSincronizacao.appendChild(statusSincronizacao);
+
+        divSwitch.appendChild(inputSwitch);
+        divSwitch.appendChild(labelSwitch);
+        divCredencial.appendChild(labelCredencial);
+        divCredencial.appendChild(inputCredencial);
+        bodyTMDB.appendChild(tituloTMDB);
+        bodyTMDB.appendChild(divSwitch);
+        bodyTMDB.appendChild(divCredencial);
+        bodyTMDB.appendChild(divSincronizacao);
+        divTMDB.appendChild(bodyTMDB);
+        elementoDestino.appendChild(divTMDB);
     };
 
     async dispararAtualizacaoGeralMidias(catalogoVM) {

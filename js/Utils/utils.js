@@ -346,7 +346,11 @@ const utils = {
         
         // Se conseguimos uma string válida do poster e ela NÃO é o erro "[object Object]"
         if (stringPoster && stringPoster !== "" && !stringPoster.includes("[object")) {
-            if (stringPoster.startsWith("data:image") || stringPoster.startsWith("http")) {
+            if (
+                stringPoster.startsWith("data:image") ||
+                stringPoster.startsWith("http") ||
+                (stringPoster.startsWith("/") && !stringPoster.startsWith("//"))
+            ) {
                 fonteImagemFinal = stringPoster;
             } else {
                 // Se for o texto Base64 cru gerado do banco, adiciona o prefixo indispensável para renderizar localmente

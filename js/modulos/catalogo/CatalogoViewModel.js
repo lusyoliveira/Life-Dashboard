@@ -121,7 +121,7 @@ export class CatalogoViewModel {
       titulo.year,
       titulo.vote_average,
       titulo.listaTemporadas || [],
-      titulo.id_mal ?? titulo.IdMAL ?? titulo.idMAL ?? titulo.mal_id ?? ""
+      titulo.IdMAL || titulo.id_mal || titulo.idMAL || titulo.mal_id || ""
     );
   }
 
@@ -150,6 +150,9 @@ export class CatalogoViewModel {
   }
 
   async salvarTitulo(titulo) {
+    const idMalStr = String(titulo.IdMAL || "").trim();
+    const idMalInt = /^\d+$/.test(idMalStr) ? Number.parseInt(idMalStr, 10) : null;
+
     const payload = {
       id: titulo.id || undefined,
       titulo: titulo.Titulo,
@@ -166,7 +169,8 @@ export class CatalogoViewModel {
       vezes: Math.max(0, Math.round(Number(titulo.Vezes) || 0)),
       adicao: titulo.Adicao instanceof Date ? titulo.Adicao.toISOString() : (titulo.Adicao || new Date().toISOString()),
       id_tmdb: titulo.IdTMDB || "",
-      id_mal: titulo.IdMAL || "",
+      IdMAL: idMalInt,
+      id_mal: idMalInt !== null ? String(idMalInt) : "",
       original_name: titulo.Original_Name || "",
       overview: titulo.Overview || "",
       poster_path: titulo.Poster_Path || titulo.Capa || "",
@@ -183,12 +187,13 @@ export class CatalogoViewModel {
 
     const registro = salvo?.registro || salvo?.dados || salvo;
     let malSync = salvo?.malSync || null;
-    const idMAL = titulo.IdMAL || registro?.id_mal || registro?.IdMAL || "";
+    const idMAL = titulo.IdMAL || registro?.IdMAL || registro?.id_mal || "";
     if (!malSync && titulo.id && idMAL) {
       try {
         malSync = await apiMAL.atualizarItemNoMAL({
           ...registro,
-          id_mal: idMAL,
+          IdMAL: /^\d+$/.test(String(idMAL).trim()) ? Number.parseInt(String(idMAL).trim(), 10) : null,
+          id_mal: String(idMAL).trim(),
           tipoId: payload.tipoId,
           statusId: payload.statusId,
           Tipo: titulo.Tipo,
@@ -237,7 +242,8 @@ export class CatalogoViewModel {
       try {
         malSync = await apiMAL.removerItemNoMAL({
           ...itemAntes,
-          id_mal: idMALRemovido,
+          IdMAL: /^\d+$/.test(String(idMALRemovido).trim()) ? Number.parseInt(String(idMALRemovido).trim(), 10) : null,
+          id_mal: String(idMALRemovido).trim(),
           tipoId: itemAntes?.Tipo?.id ?? itemAntes?.tipoId ?? itemAntes?.Tipo
         });
       } catch (erro) {
