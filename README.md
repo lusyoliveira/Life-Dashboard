@@ -4,8 +4,8 @@
 <img width="1257" height="861" alt="image" src="https://github.com/user-attachments/assets/4c896e0a-6d41-4610-81da-06c6dca9d4c1" />
 <img width="1262" height="759" alt="image" src="https://github.com/user-attachments/assets/b4463dcd-b0b6-4032-b2c3-6f829d25aa91" />
 
-
 ## Deploy
+- Necessita do backend [API do Lifedashboard](https://github.com/lusyoliveira/API-Life-Dashboard)
 - Indisponível
 
 ## Stack utilizada
@@ -14,7 +14,7 @@
 - ✅[Biblioteca Charts.js](https://www.chartjs.org/docs/latest/getting-started/)
 - ✅[API de previsão do tempo Open-Meteo](https://open-meteo.com/)
 - ✅[API TMDB](https://api.themoviedb.org/)
-- ✅API do MyAnimelist
+- ✅[API do MyAnimelist](https://myanimelist.net/apiconfig/references/api/v2#operation/anime_get) | [MyAnimeList authorization](https://myanimelist.net/apiconfig/references/authorization)
 
 ## Funcionalidades
 ### ✅ Agenda de Compromissos
@@ -24,7 +24,7 @@
 - [x] Visualização de calendário na página inicial.
 - [x] Compromissos com recorrência são automaticamente atualizados para o próximo mês ou ano.
 - [x] Permite associar contatos a um compromisso.
-- [ ] Exibe conforme região; 
+- [ ] Exibe feriados conforme região configurada; 
 
 ### ✅ Contatos 
 - [x] Permite adicionar, editar ou excluir um contato.
@@ -59,6 +59,13 @@
 - [x] Exibe titulo que estão sendo assistidos atualmente no página inicial.
 - [x] Permitir adicionar, editar e remover um anime e enviar alterações ao MAL.
 
+### ✅ Cuidados Pessoais
+- [x] Visão geral de cuidados pessaois.
+- [x] Permite cadastrar e monitorar hábitos, sono, peso e ciclo mestrual.
+- [x] Permite cadastrar cronograma semanal de treinos.
+- [x] Permite realizar controle de medicamentos;
+- [x] Permite registras os exercícios e as refeições do dia e contar as calorias.
+
 ### ✅ Previsão do Tempo
 - [x] Exibe a previsão do tempo dos último 7 dias com a do dia em destaque na página inicial.
 - [x] Atualiza previsão do tempo automaticamente conforme definido nas configurações do sistema.
@@ -80,12 +87,6 @@
 
 ### ✅ Neste Dia
 - [x] Relembre títulos do catalogo, aniversário, cursos, agendamentos e outros.
-
-### ✅ Cuidados Pessoais
-- [x] Visão geral de cuidados pessaois
-- [x] Permite cadastrar e monitorar hábitos, sono, peso e ciclo mestrual.
-- [x] Permite cadastrar cronograma semanal de treinos.
-- [x] Permite realizar controle de medicamentos;
 
 ## Rodando localmente
 Clone o projeto e entre no diretório
