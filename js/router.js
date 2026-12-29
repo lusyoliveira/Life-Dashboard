@@ -50,6 +50,10 @@ const pageModules = {
     '/pages/diario.html': {
         importar: () => import('/js/diario.js'),
         init: 'inicializarDiario'
+    },
+    '/pages/cuidados-pessoais.html': {
+        importar: () => import('/js/cuidadosPessoais.js'),
+        init: 'inicializarCuidadosPessoais'
     }
 };
 

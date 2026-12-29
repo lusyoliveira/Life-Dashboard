@@ -1,0 +1,312 @@
+<div class="container-fluid py-3 px-md-4" id="cuidados-root">
+  <!-- Cabeçalho -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+    <div>
+      <h1 class="h3 mb-1 fw-semibold">Cuidados Pessoais</h1>
+      <div class="small text-body-secondary">Hábitos, alimentação, exercícios, sono, peso, ciclo menstrual e medicamentos</div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="input-group input-group-sm" style="width: auto;">
+        <button type="button" class="btn btn-outline-secondary" id="cp-btn-dia-anterior" title="Dia anterior" aria-label="Dia anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <input type="date" class="form-control tabular-nums" id="cp-data-ref" aria-label="Data de referência">
+        <button type="button" class="btn btn-outline-secondary" id="cp-btn-dia-proximo" title="Próximo dia" aria-label="Próximo dia">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap" id="cp-btn-hoje">Hoje</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback -->
+  <div id="cp-feedback" class="d-none mb-3" role="status" aria-live="polite"></div>
+
+  <!-- Navegação por abas -->
+  <ul class="nav nav-tabs mb-4 flex-nowrap overflow-x-auto overflow-y-hidden" id="cp-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active text-nowrap" data-cp-tab="geral" type="button" role="tab">
+        <i class="bi bi-grid-1x2 me-1"></i>Visão geral
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link text-nowrap" data-cp-tab="habitos" type="button" role="tab">
+        <i class="bi bi-check2-circle me-1"></i>Hábitos
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link text-nowrap" data-cp-tab="calorias" type="button" role="tab">
+        <i class="bi bi-fire me-1"></i>Refeições e Exercícios
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link text-nowrap" data-cp-tab="cronograma" type="button" role="tab">
+        <i class="bi bi-calendar-week me-1"></i>Cronograma semanal
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link text-nowrap" data-cp-tab="saude" type="button" role="tab">
+        <i class="bi bi-activity me-1"></i>Sono, Peso e Ciclo
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link text-nowrap" data-cp-tab="medicamentos" type="button" role="tab">
+        <i class="bi bi-capsule me-1"></i>Medicamentos
+      </button>
+    </li>
+  </ul>
+
+  <!-- Estado de carregamento -->
+  <div id="cp-loading" class="text-center py-5">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div class="small text-body-secondary">Carregando dados de cuidados pessoais...</div>
+  </div>
+
+  <!-- Conteúdo principal -->
+  <div id="cp-conteudo" class="d-none">
+    <!-- Aba 1: Visão geral -->
+    <section data-cp-panel="geral">
+      <div class="row g-3 mb-4" id="cp-kpis-geral"></div>
+
+      <div class="row g-3 mb-4 align-items-stretch">
+        <div class="col-12 col-xl-6">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+              <div>
+                <h2 class="h6 mb-0 fw-semibold">Hábitos de hoje</h2>
+                <div class="small text-body-secondary">Marque os hábitos concluídos na data selecionada</div>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-action="novo-habito">
+                <i class="bi bi-plus-lg me-1"></i>Novo hábito
+              </button>
+            </div>
+            <div class="list-group list-group-flush" id="cp-geral-habitos"></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+              <div>
+                <h2 class="h6 mb-0 fw-semibold">Refeições e gasto calórico</h2>
+                <div class="small text-body-secondary">Resumo das três refeições e atividades do dia</div>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-goto="calorias">
+                Gerenciar
+              </button>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-between gap-3" id="cp-geral-calorias"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 align-items-stretch">
+        <div class="col-12 col-lg-6">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+              <div>
+                <h2 class="h6 mb-0 fw-semibold">Medicamentos do dia</h2>
+                <div class="small text-body-secondary">Controle rápido das doses ativas</div>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-goto="medicamentos">
+                Ver todos
+              </button>
+            </div>
+            <div class="list-group list-group-flush" id="cp-geral-medicamentos"></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+              <div>
+                <h2 class="h6 mb-0 fw-semibold">Monitoramento de saúde</h2>
+                <div class="small text-body-secondary">Últimos registros de sono, peso e ciclo</div>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-goto="saude">
+                Abrir painel
+              </button>
+            </div>
+            <div class="card-body" id="cp-geral-saude"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aba 2: Hábitos -->
+    <section data-cp-panel="habitos" class="d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0 fw-semibold">Controle de hábitos</h2>
+          <div class="small text-body-secondary">Acompanhe sua constância diária, metas semanais e sequências</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-habito">
+          <i class="bi bi-plus-lg me-1"></i>Novo hábito
+        </button>
+      </div>
+      <div id="cp-habitos-container"></div>
+    </section>
+
+    <!-- Aba 3: Refeições e Exercícios -->
+    <section data-cp-panel="calorias" class="d-none">
+      <div class="row g-3 mb-4" id="cp-calorias-resumo"></div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0 fw-semibold">Três refeições do dia</h2>
+          <div class="small text-body-secondary">Registre as calorias consumidas em café da manhã, almoço e jantar</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="nova-refeicao">
+          <i class="bi bi-plus-lg me-1"></i>Registrar refeição
+        </button>
+      </div>
+
+      <div class="row g-3 mb-4 align-items-stretch" id="cp-refeicoes-grid"></div>
+
+      <div class="row g-3 align-items-stretch">
+        <div class="col-12 col-xl-7">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+              <div>
+                <h2 class="h6 mb-0 fw-semibold">Exercícios registrados</h2>
+                <div class="small text-body-secondary">Calorias gastas e tempo de atividade física</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-exercicio">
+                <i class="bi bi-plus-lg me-1"></i>Registrar exercício
+              </button>
+            </div>
+            <div class="table-responsive" id="cp-exercicios-lista"></div>
+          </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent py-3">
+              <h2 class="h6 mb-0 fw-semibold">Gasto calórico nos últimos 7 dias</h2>
+              <div class="small text-body-secondary">Total diário queimado em exercícios (kcal)</div>
+            </div>
+            <div class="card-body">
+              <div style="position: relative; height: 260px; width: 100%;">
+                <canvas id="cp-chart-exercicios"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aba 4: Cronograma semanal -->
+    <section data-cp-panel="cronograma" class="d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0 fw-semibold">Cronograma semanal de exercícios</h2>
+          <div class="small text-body-secondary">Planeje seus treinos de segunda a domingo e registre como realizados com um clique</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-cronograma">
+          <i class="bi bi-plus-lg me-1"></i>Adicionar treino
+        </button>
+      </div>
+      <div id="cp-cronograma-resumo" class="small text-body-secondary mb-3"></div>
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xxl-4 g-3" id="cp-cronograma-grid"></div>
+    </section>
+
+    <!-- Aba 5: Sono, Peso e Ciclo -->
+    <section data-cp-panel="saude" class="d-none">
+      <!-- Sono -->
+      <div class="card bg-body-tertiary border mb-4">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+          <div>
+            <h2 class="h5 mb-0 fw-semibold">Monitoramento do sono</h2>
+            <div class="small text-body-secondary">Horas dormidas, horário e qualidade percebida</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-sono">
+            <i class="bi bi-plus-lg me-1"></i>Registrar sono
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="row g-3 align-items-stretch">
+            <div class="col-12 col-xl-7">
+              <div style="position: relative; height: 240px; width: 100%;">
+                <canvas id="cp-chart-sono"></canvas>
+              </div>
+            </div>
+            <div class="col-12 col-xl-5">
+              <div class="table-responsive" id="cp-sono-lista"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Peso -->
+      <div class="card bg-body-tertiary border mb-4">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+          <div>
+            <h2 class="h5 mb-0 fw-semibold">Evolução do peso</h2>
+            <div class="small text-body-secondary">Acompanhamento de medidas corporais (kg)</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-peso">
+            <i class="bi bi-plus-lg me-1"></i>Registrar peso
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="row g-3 align-items-stretch">
+            <div class="col-12 col-xl-7">
+              <div style="position: relative; height: 240px; width: 100%;">
+                <canvas id="cp-chart-peso"></canvas>
+              </div>
+            </div>
+            <div class="col-12 col-xl-5">
+              <div class="table-responsive" id="cp-peso-lista"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menstruação -->
+      <div class="card bg-body-tertiary border">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+          <div>
+            <h2 class="h5 mb-0 fw-semibold">Ciclo menstrual</h2>
+            <div class="small text-body-secondary">Histórico de início, término, fluxo, sintomas e previsão média</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-ciclo">
+            <i class="bi bi-plus-lg me-1"></i>Registrar ciclo
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="row g-3 mb-3" id="cp-ciclo-resumo"></div>
+          <div class="table-responsive" id="cp-ciclo-lista"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aba 6: Medicamentos -->
+    <section data-cp-panel="medicamentos" class="d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 mb-0 fw-semibold">Controle de medicamentos</h2>
+          <div class="small text-body-secondary">Cadastre medicamentos, controle estoque e registre cada dose tomada</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="novo-medicamento">
+          <i class="bi bi-plus-lg me-1"></i>Novo medicamento
+        </button>
+      </div>
+
+      <div class="row g-3 align-items-stretch">
+        <div class="col-12 col-xl-7">
+          <div class="row g-3" id="cp-medicamentos-cards"></div>
+        </div>
+        <div class="col-12 col-xl-5">
+          <div class="card h-100 bg-body-tertiary border">
+            <div class="card-header bg-transparent py-3">
+              <h2 class="h6 mb-0 fw-semibold">Histórico de doses registradas</h2>
+              <div class="small text-body-secondary">Últimos registros de tomada e doses puladas</div>
+            </div>
+            <div class="table-responsive" id="cp-medicamentos-historico"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

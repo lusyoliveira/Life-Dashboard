@@ -1,0 +1,91 @@
+export const REFEICOES_META = [
+  { key: "cafe_manha", label: "Café da manhã", icone: "bi-sunrise", horarioPadrao: "08:00" },
+  { key: "almoco", label: "Almoço", icone: "bi-sun", horarioPadrao: "12:30" },
+  { key: "jantar", label: "Jantar", icone: "bi-moon-stars", horarioPadrao: "19:30" }
+];
+
+export const DIAS_SEMANA = [
+  { id: 1, nome: "Segunda-feira", curto: "Seg" },
+  { id: 2, nome: "Terça-feira", curto: "Ter" },
+  { id: 3, nome: "Quarta-feira", curto: "Qua" },
+  { id: 4, nome: "Quinta-feira", curto: "Qui" },
+  { id: 5, nome: "Sexta-feira", curto: "Sex" },
+  { id: 6, nome: "Sábado", curto: "Sáb" },
+  { id: 0, nome: "Domingo", curto: "Dom" }
+];
+
+export const QUALIDADE_SONO_LABEL = {
+  otimo: "Ótimo",
+  bom: "Bom",
+  regular: "Regular",
+  ruim: "Ruim"
+};
+
+export const INTENSIDADE_LABEL = {
+  leve: "Leve",
+  moderada: "Moderada",
+  intensa: "Intensa"
+};
+
+export const FLUXO_LABEL = {
+  leve: "Leve",
+  moderado: "Moderado",
+  intenso: "Intenso"
+};
+
+export function hojeISO() {
+  const agora = new Date();
+  const y = agora.getFullYear();
+  const m = String(agora.getMonth() + 1).padStart(2, "0");
+  const d = String(agora.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function somarDiasISO(dataISO, dias) {
+  const [y, m, d] = String(dataISO || hojeISO()).split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, (d || 1) + dias);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+export function formatarDataBR(dataISO) {
+  if (!dataISO) return "—";
+  const match = String(dataISO).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return String(dataISO);
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+export function formatarDataCurtaBR(dataISO) {
+  if (!dataISO) return "—";
+  const match = String(dataISO).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return String(dataISO);
+  return `${match[3]}/${match[2]}`;
+}
+
+export function formatarNumero(valor, casas = 0) {
+  const num = Number(valor);
+  if (!Number.isFinite(num)) return "0";
+  return num.toLocaleString("pt-BR", {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas
+  });
+}
+
+export function escaparHTML(texto) {
+  return String(texto ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function calcularHorasEntre(horaDormir, horaAcordar) {
+  if (!/^\d{2}:\d{2}$/.test(horaDormir || "") || !/^\d{2}:\d{2}$/.test(horaAcordar || "")) {
+    return null;
+  }
+  const [hd, md] = horaDormir.split(":").map(Number);
+  const [ha, ma] = horaAcordar.split(":").map(Number);
+  let totalMin = (ha * 60 + ma) - (hd * 60 + md);
+  if (totalMin <= 0) totalMin += 24 * 60;
+  return Number((totalMin / 60).toFixed(1));
+}
