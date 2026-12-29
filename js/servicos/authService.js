@@ -287,6 +287,10 @@ export const authService = {
   async verificarSessao() {
     try {
       const dados = await requisitarJson(`${API_AUTH}/me`);
+      if (!dados?.usuario) {
+        definirEstadoAuth(null, '');
+        return null;
+      }
       definirEstadoAuth(dados.usuario);
       return dados.usuario;
     } catch {
