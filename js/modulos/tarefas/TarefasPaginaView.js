@@ -1,6 +1,17 @@
 import { abrirModalAcao } from "../../Utils/modal.js";
 import {
-    CORES_GRUPO_TAREFA,
+    CORES_DISPONIVEIS,
+    COR_PADRAO,
+    ICONE_PADRAO,
+    gerarSeletorCoresHTML,
+    gerarSeletorIconesHTML,
+    normalizarCor,
+    normalizarIcone,
+    renderEtiquetaComIconeHTML,
+    renderIconeColoridoHTML,
+    vincularSeletorIcones
+} from "../../Utils/aparencia.js";
+import {
     PRIORIDADES_TAREFA,
     avaliarPrazo,
     escaparHTML,
@@ -307,7 +318,7 @@ export class TarefasPaginaView {
                     aria-selected="${ativo}"
                     tabindex="0"
                 >
-                    <span class="tarefa-grupo-ponto flex-shrink-0" style="background-color: ${escaparHTML(grupo.cor)};" aria-hidden="true"></span>
+                    <span class="flex-shrink-0">${renderIconeColoridoHTML(grupo.icone, grupo.cor, { tamanho: "xs" })}</span>
                     <span class="tarefa-grupo-texto">
                         <span class="tarefa-grupo-nome">${escaparHTML(grupo.nome)}</span>
                         <span class="tarefa-grupo-meta tabular-nums">
@@ -407,7 +418,7 @@ export class TarefasPaginaView {
         } else if (grupoAtual) {
             if (tituloEl) tituloEl.textContent = grupoAtual.nome;
             if (corEl) {
-                corEl.style.backgroundColor = grupoAtual.cor;
+                corEl.innerHTML = renderIconeColoridoHTML(grupoAtual.icone, grupoAtual.cor, { tamanho: "sm" });
                 corEl.classList.remove("d-none");
             }
             acoesEl?.classList.remove("d-none");
@@ -511,7 +522,14 @@ export class TarefasPaginaView {
                     );
                 }
                 if (nomeGrupo) {
-                    metaPartes.push(`<span>${escaparHTML(nomeGrupo)}</span>`);
+                    const grupoObj = this.vm.grupos.find((g) => String(g.id) === String(tarefa.grupoId));
+                    if (grupoObj) {
+                        metaPartes.push(
+                            renderEtiquetaComIconeHTML(grupoObj, { tamanho: "xs" })
+                        );
+                    } else {
+                        metaPartes.push(`<span>${escaparHTML(nomeGrupo)}</span>`);
+                    }
                 }
                 metaPartes.push(`<span class="tabular-nums">${progressoAtual}%</span>`);
 
@@ -564,41 +582,42 @@ export class TarefasPaginaView {
 
     abrirModalGrupo(grupo = null) {
         const ehEdicao = Boolean(grupo && grupo.id);
-        const corInicial = grupo?.cor || CORES_GRUPO_TAREFA[0].valor;
+        const corInicial = normalizarCor(grupo?.cor || CORES_DISPONIVEIS[0]?.valor || COR_PADRAO);
+        const iconeInicial = normalizarIcone(grupo?.icone || ICONE_PADRAO);
 
         abrirModalAcao({
             titulo: ehEdicao ? "Editar grupo de tarefas" : "Novo grupo de tarefas",
             conteudoHTML: `
                 <form id="formGrupoTarefa" class="row g-3" novalidate>
                     <div class="col-12">
-                        <label for="grupo-tarefa-nome" class="form-label small fw-semibold mb-1">Nome do grupo *</label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="grupo-tarefa-nome"
-                            value="${escaparHTML(grupo?.nome || "")}"
-                            placeholder="Ex.: Pessoal, Trabalho, Estudos, Casa..."
-                            maxlength="60"
-                            required
-                        >
+                        <div class="d-flex align-items-center gap-3 p-2 rounded border bg-body-tertiary">
+                            <span id="grupo-tarefa-preview" class="aparencia-icone-lg flex-shrink-0" style="color: ${escaparHTML(corInicial)}; background-color: ${escaparHTML(corInicial)}1a; border: 1px solid ${escaparHTML(corInicial)}40;">
+                                <i class="bi ${escaparHTML(iconeInicial)}"></i>
+                            </span>
+                            <div class="min-w-0 flex-grow-1">
+                                <label for="grupo-tarefa-nome" class="form-label small fw-semibold mb-1">Nome do grupo *</label>
+                                <input
+                                    type="text"
+                                    class="form-control form-control-sm"
+                                    id="grupo-tarefa-nome"
+                                    value="${escaparHTML(grupo?.nome || "")}"
+                                    placeholder="Ex.: Pessoal, Trabalho, Estudos, Casa..."
+                                    maxlength="60"
+                                    required
+                                >
+                            </div>
+                        </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold mb-2">Cor do indicador</label>
+                        <label class="form-label small fw-semibold mb-2">Cor</label>
                         <div class="d-flex flex-wrap gap-2" id="grupo-tarefa-cores">
-                            ${CORES_GRUPO_TAREFA.map(
-                                (c) => `
-                                <label class="tarefa-cor-opcao" title="${escaparHTML(c.rotulo)}">
-                                    <input
-                                        type="radio"
-                                        name="corGrupoTarefa"
-                                        value="${escaparHTML(c.valor)}"
-                                        ${c.valor === corInicial ? "checked" : ""}
-                                        class="visually-hidden"
-                                    >
-                                    <span class="tarefa-cor-circulo" style="background-color: ${escaparHTML(c.valor)};"></span>
-                                </label>
-                            `
-                            ).join("")}
+                            ${gerarSeletorCoresHTML(corInicial, "corGrupoTarefa")}
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold mb-2">Ícone</label>
+                        <div class="d-flex flex-wrap gap-1" id="grupo-tarefa-icones">
+                            ${gerarSeletorIconesHTML(iconeInicial, "iconeGrupoTarefa")}
                         </div>
                     </div>
                 </form>
@@ -616,12 +635,17 @@ export class TarefasPaginaView {
                 const cor =
                     document.querySelector('input[name="corGrupoTarefa"]:checked')?.value ||
                     corInicial;
+                const icone =
+                    document.querySelector('input[name="iconeGrupoTarefa"]:checked')?.value ||
+                    iconeInicial;
 
                 try {
                     const salvo = await this.vm.salvarGrupo({
                         id: ehEdicao ? grupo.id : null,
                         nome,
-                        cor
+                        tipo: ehEdicao ? (grupo?.tipo || "Tarefas") : "Tarefas",
+                        cor,
+                        icone
                     });
                     if (!ehEdicao && salvo?.id) {
                         this.grupoSelecionado = String(salvo.id);
@@ -636,6 +660,28 @@ export class TarefasPaginaView {
                     return false;
                 }
             }
+        });
+
+        const previewEl = document.getElementById("grupo-tarefa-preview");
+        const containerIcones = document.getElementById("grupo-tarefa-icones");
+        const atualizarPreviewGrupo = () => {
+            if (!previewEl) return;
+            const iconeAtual = normalizarIcone(
+                document.querySelector('input[name="iconeGrupoTarefa"]:checked')?.value || iconeInicial
+            );
+            const corAtual = normalizarCor(
+                document.querySelector('input[name="corGrupoTarefa"]:checked')?.value || corInicial
+            );
+            previewEl.style.color = corAtual;
+            previewEl.style.backgroundColor = `${corAtual}1a`;
+            previewEl.style.borderColor = `${corAtual}40`;
+            previewEl.innerHTML = `<i class="bi ${escaparHTML(iconeAtual)}"></i>`;
+        };
+
+        vincularSeletorIcones(containerIcones, "iconeGrupoTarefa");
+        containerIcones?.addEventListener("change", atualizarPreviewGrupo);
+        document.querySelectorAll('input[name="corGrupoTarefa"]').forEach((radio) => {
+            radio.addEventListener("change", atualizarPreviewGrupo);
         });
 
         document.getElementById("formGrupoTarefa")?.addEventListener("submit", (e) => {
@@ -674,17 +720,22 @@ export class TarefasPaginaView {
 
                     <div class="col-md-4">
                         <label for="detalhe-tarefa-grupo" class="form-label small fw-semibold mb-1">Grupo</label>
-                        <select class="form-select" id="detalhe-tarefa-grupo">
-                            <option value="" ${grupoAtualId === "" ? "selected" : ""}>Sem grupo</option>
-                            ${this.vm.grupos
-                                .map(
-                                    (g) =>
-                                        `<option value="${escaparHTML(g.id)}" ${
-                                            String(g.id) === grupoAtualId ? "selected" : ""
-                                        }>${escaparHTML(g.nome)}</option>`
-                                )
-                                .join("")}
-                        </select>
+                        <div class="input-group">
+                            <select class="form-select" id="detalhe-tarefa-grupo">
+                                <option value="" ${grupoAtualId === "" ? "selected" : ""}>Sem grupo</option>
+                                ${this.vm.grupos
+                                    .map(
+                                        (g) =>
+                                            `<option value="${escaparHTML(g.id)}" ${
+                                                String(g.id) === grupoAtualId ? "selected" : ""
+                                            }>${escaparHTML(g.nome)}</option>`
+                                    )
+                                    .join("")}
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" id="btn-atalho-novo-grupo-modal" title="Novo grupo">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="col-md-4">
@@ -824,6 +875,10 @@ export class TarefasPaginaView {
                 range.value = "0";
                 labelProgresso.textContent = "0%";
             }
+        });
+
+        document.getElementById("btn-atalho-novo-grupo-modal")?.addEventListener("click", () => {
+            this.abrirModalGrupo();
         });
 
         document.getElementById("formTarefaDetalhe")?.addEventListener("submit", (e) => {

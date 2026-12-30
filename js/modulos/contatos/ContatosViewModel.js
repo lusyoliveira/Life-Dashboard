@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Contato from "./contatoModel.js";
+import { GrupoViewModel } from "../grupos/GruposViewModel.js";
 import { ehAniversarioNoDia, obterNomeCompleto } from "./contatosUI.js";
 
 function extrairErroResposta(resposta) {
@@ -31,12 +32,71 @@ function extrairErroResposta(resposta) {
 }
 
 export class ContatosViewModel {
-    constructor(endpoint = "contatos") {
+    constructor(endpoint = "contatos", endpointGrupos = "grupos") {
         this.endpoint = endpoint;
+        this.grupoVM = new GrupoViewModel(endpointGrupos);
         this.contatos = [];
+        this.grupos = [];
+    }
+
+    async obterGrupos() {
+        try {
+            this.grupos = await this.grupoVM.obterGrupos("Contatos");
+        } catch (erro) {
+            console.error("Erro ao obter grupos de contatos:", erro);
+            this.grupos = [];
+        }
+        return this.grupos;
+    }
+
+    async salvarGrupo(dadosGrupo) {
+        this.grupos = await this.grupoVM.salvarGrupo(
+            {
+                ...dadosGrupo,
+                tipo: dadosGrupo.tipo || dadosGrupo.Tipo || "Contatos"
+            },
+            "Contatos"
+        );
+        this.enriquecerContatos();
+        return this.grupos;
+    }
+
+    async excluirGrupo(id) {
+        this.grupos = await this.grupoVM.excluirGrupo(id, "Contatos");
+        await this.obterContatos();
+        return this.grupos;
+    }
+
+    obterGrupoDoContato(contato) {
+        if (!contato) return null;
+        if (contato.grupoId !== null && contato.grupoId !== undefined && contato.grupoId !== "") {
+            const porId = this.grupos.find((g) => String(g.id) === String(contato.grupoId));
+            if (porId) return porId;
+        }
+        const nomeGrupo = String(contato.grupo || "").trim().toLowerCase();
+        if (nomeGrupo) {
+            const porNome = this.grupos.find((g) => String(g.Nome || "").trim().toLowerCase() === nomeGrupo);
+            if (porNome) return porNome;
+        }
+        return null;
+    }
+
+    enriquecerContatos() {
+        this.contatos.forEach((c) => {
+            const grupoObj = this.obterGrupoDoContato(c);
+            if (grupoObj) {
+                c.grupoId = grupoObj.id;
+                c.grupo = grupoObj.Nome;
+                c.grupoCor = grupoObj.Cor;
+                c.grupoIcone = grupoObj.Icone;
+            }
+        });
     }
 
     async obterContatos() {
+        if (!this.grupos.length) {
+            await this.obterGrupos();
+        }
         const resposta = await api.buscarDados(this.endpoint);
         const lista = Array.isArray(resposta) ? resposta : [];
 
@@ -47,13 +107,22 @@ export class ContatosViewModel {
                     sensitivity: "base"
                 })
             );
+        this.enriquecerContatos();
         return this.contatos;
     }
 
     async obterContatoPorId(id) {
         const resposta = await api.buscarDadosPorId(id, this.endpoint);
         if (!resposta || resposta.error) return null;
-        return new Contato(resposta);
+        const contato = new Contato(resposta);
+        const grupoObj = this.obterGrupoDoContato(contato);
+        if (grupoObj) {
+            contato.grupoId = grupoObj.id;
+            contato.grupo = grupoObj.Nome;
+            contato.grupoCor = grupoObj.Cor;
+            contato.grupoIcone = grupoObj.Icone;
+        }
+        return contato;
     }
 
     async salvarContato(dadosContato) {
@@ -84,7 +153,6 @@ export class ContatosViewModel {
     }
 
     async importarContatos(listaContatos, { ignorarDuplicados = true } = {}) {
-      
         const payloads = listaContatos
             .map((item) => new Contato(item).toPayload())
             .filter((p) => p.nome || p.sobrenome || p.email || p.telefone);
@@ -149,7 +217,22 @@ export class ContatosViewModel {
 
         return this.contatos.filter((contato) => {
             if (somenteFavoritos && !contato.favorito) return false;
-            if (grupo && grupo !== "todos" && contato.grupo !== grupo) return false;
+            if (grupo && grupo !== "todos") {
+                if (grupo === "sem-grupo") {
+                    const temGrupoId = contato.grupoId !== null && contato.grupoId !== undefined && contato.grupoId !== "";
+                    const temGrupoNome = Boolean(String(contato.grupo || "").trim());
+                    if (temGrupoId || temGrupoNome) return false;
+                } else if (String(grupo).startsWith("legacy:")) {
+                    const nomeLegado = String(grupo).slice(7).trim().toLowerCase();
+                    if (String(contato.grupo || "").trim().toLowerCase() !== nomeLegado) return false;
+                } else {
+                    const grupoObj = this.obterGrupoDoContato(contato);
+                    const idEfetivo = grupoObj?.id ?? contato.grupoId;
+                    const bateuId = idEfetivo !== null && idEfetivo !== undefined && String(idEfetivo) === String(grupo);
+                    const bateuNome = String(contato.grupo || "").trim().toLowerCase() === String(grupo).trim().toLowerCase();
+                    if (!bateuId && !bateuNome) return false;
+                }
+            }
 
             if (!q) return true;
 

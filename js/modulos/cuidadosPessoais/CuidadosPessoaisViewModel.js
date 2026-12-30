@@ -18,6 +18,49 @@ function validarRespostaSalvar(resposta) {
   return resposta;
 }
 
+function normalizarResumo(resposta, dataFallback) {
+  const r = resposta && typeof resposta === "object" ? resposta : {};
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const calPorRef = r.caloriasPorRefeicao && typeof r.caloriasPorRefeicao === "object"
+    ? r.caloriasPorRefeicao
+    : {};
+  const totalConsumidas = Number(r.totalCaloriasConsumidas);
+  const totalGastas = Number(r.totalCaloriasGastas);
+  const consumidas = Number.isFinite(totalConsumidas) ? totalConsumidas : 0;
+  const gastas = Number.isFinite(totalGastas) ? totalGastas : 0;
+
+  return {
+    ...r,
+    data: r.data || dataFallback || hojeISO(),
+    habitos: arr(r.habitos),
+    refeicoesHoje: arr(r.refeicoesHoje),
+    todasRefeicoes: arr(r.todasRefeicoes),
+    caloriasPorRefeicao: {
+      cafe_manha: Number(calPorRef.cafe_manha) || 0,
+      almoco: Number(calPorRef.almoco) || 0,
+      jantar: Number(calPorRef.jantar) || 0
+    },
+    totalCaloriasConsumidas: consumidas,
+    exerciciosHoje: arr(r.exerciciosHoje),
+    exerciciosSemana: arr(r.exerciciosSemana),
+    todosExercicios: arr(r.todosExercicios),
+    totalCaloriasGastas: gastas,
+    saldoCalorico: Number.isFinite(Number(r.saldoCalorico)) ? Number(r.saldoCalorico) : (consumidas - gastas),
+    totalMinutosExercicioDia: Number(r.totalMinutosExercicioDia) || 0,
+    cronograma: arr(r.cronograma),
+    sonoRecente: arr(r.sonoRecente),
+    todosSono: arr(r.todosSono),
+    mediaSono: r.mediaSono !== undefined && r.mediaSono !== null ? Number(r.mediaSono) : null,
+    pesosRecentes: arr(r.pesosRecentes),
+    ultimoPeso: r.ultimoPeso || null,
+    ciclos: arr(r.ciclos),
+    previsaoCiclo: r.previsaoCiclo && typeof r.previsaoCiclo === "object" ? r.previsaoCiclo : {},
+    medicamentos: arr(r.medicamentos),
+    registrosMedHoje: arr(r.registrosMedHoje),
+    todosRegistrosMed: arr(r.todosRegistrosMed)
+  };
+}
+
 export class CuidadosPessoaisViewModel {
   constructor(endpoint = "cuidados-pessoais") {
     this.endpoint = endpoint;
@@ -30,7 +73,8 @@ export class CuidadosPessoaisViewModel {
     const resposta = await api.buscarDados(
       `${this.endpoint}/resumo?data=${encodeURIComponent(this.dataRef)}`
     );
-    this.resumo = validarRespostaBusca(resposta);
+    const validado = validarRespostaBusca(resposta);
+    this.resumo = normalizarResumo(validado, this.dataRef);
     return this.resumo;
   }
 
@@ -91,6 +135,51 @@ export class CuidadosPessoaisViewModel {
 
   async excluirExercicio(id) {
     await api.excluirDados(id, `${this.endpoint}/exercicios`);
+    return this.carregarResumo();
+  }
+
+  ehRegistroSmartwatch(item) {
+    if (!item) return false;
+    const cat = String(item.categoria || "").trim().toLowerCase();
+    return cat === "smartwatch";
+  }
+
+  obterGastoSmartwatchPorData(data = this.dataRef) {
+    const lista = this.resumo?.todosExercicios || this.resumo?.exerciciosHoje || [];
+    return lista.find((e) => e.data === data && this.ehRegistroSmartwatch(e)) || null;
+  }
+
+  async salvarGastoDiarioSmartwatch({ data = this.dataRef, caloriasGastas, duracaoMinutos = 1, observacao = "" } = {}) {
+    const calorias = Number(caloriasGastas);
+    if (!Number.isFinite(calorias) || calorias < 0) {
+      throw new Error("Informe um valor válido de calorias gastas.");
+    }
+    const duracaoRaw = Number(duracaoMinutos);
+    const duracao = Number.isFinite(duracaoRaw) && duracaoRaw >= 1 ? Math.round(duracaoRaw) : 1;
+
+    const payload = {
+      data: data || this.dataRef,
+      atividade: "Gasto diário (Smartwatch)",
+      categoria: "Smartwatch",
+      duracaoMinutos: duracao,
+      caloriasGastas: Math.round(calorias),
+      intensidade: "moderada",
+      observacao: String(observacao || "").trim() || null
+    };
+
+    const existente = this.obterGastoSmartwatchPorData(payload.data);
+    if (existente?.id !== undefined && existente?.id !== null) {
+      try {
+        await api.atualizarDados({ ...payload, id: existente.id }, `${this.endpoint}/exercicios`);
+        return this.carregarResumo();
+      } catch {
+        // Fallback para backends que ainda não possuem PUT /exercicios/:id
+        await api.excluirDados(existente.id, `${this.endpoint}/exercicios`);
+      }
+    }
+
+    const resposta = await api.salvarDados(payload, `${this.endpoint}/exercicios`);
+    validarRespostaSalvar(resposta);
     return this.carregarResumo();
   }
 

@@ -16,6 +16,10 @@ import { criarDataTable } from "../../componentes/tabelas/DataTable.js";
 import { abrirModalAcao } from "../../Utils/modal.js";
 import Catalogo from "./catalogoModel.js";
 import apiMAL from "../../integracoes/MyAnimeList.js";
+import {
+  renderEtiquetaComIconeHTML,
+  renderIconeColoridoHTML
+} from "../../Utils/aparencia.js";
 
 function escapar(texto) {
   return utils.escaparHTML(texto);
@@ -575,7 +579,7 @@ export class CatalogoView {
 
     container.innerHTML = resumoPorTipo
       .map((item) => {
-        const icone = obterIconeTipo(item.tipo);
+        const icone = item.icone || obterIconeTipo(item.tipo);
         const total = item.total || 1;
         const pComp = Math.round((item.concluidos / total) * 100);
         const pAssis = Math.round((item.assistindo / total) * 100);
@@ -588,7 +592,9 @@ export class CatalogoView {
             <div class="fin-panel h-100 p-3">
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="fw-semibold d-flex align-items-center gap-2">
-                  <i class="bi ${icone} text-primary"></i>${escapar(item.tipo)}
+                  ${item.cor || item.icone
+                    ? renderIconeColoridoHTML(icone, item.cor, { tamanho: "xs" })
+                    : `<i class="bi ${icone} text-primary"></i>`}${escapar(item.tipo)}
                 </span>
                 <span class="small text-body-secondary tabular-nums">${item.total} ${item.total === 1 ? "título" : "títulos"}</span>
               </div>
@@ -840,12 +846,12 @@ export class CatalogoView {
                   </span>
                 </div>
 
-                <div class="small text-body-secondary text-truncate mb-2">
-                  ${escapar(item.Tipo?.descricao || "Sem tipo")}${ano} · ${escapar(item.Plataforma?.descricao || "Sem plataforma")}
+                <div class="small text-body-secondary text-truncate mb-2 d-flex flex-wrap align-items-center gap-1">
+                  ${renderEtiquetaComIconeHTML(item.Tipo, { fallback: "Sem tipo", tamanho: "xs" })}${ano} · ${renderEtiquetaComIconeHTML(item.Plataforma, { fallback: "Sem plataforma", tamanho: "xs" })}
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center small mb-1">
-                  <span class="fw-medium ${classeStatus}">${escapar(labelStatus)}</span>
+                  <span>${renderEtiquetaComIconeHTML({ descricao: labelStatus, cor: item.Status?.cor, icone: item.Status?.icone }, { tamanho: "xs", classeTexto: `fw-medium ${classeStatus}` })}</span>
                   <span class="tabular-nums text-body-secondary">${item.Assistidos}/${item.Episodios} ${unidadeCurta} (${progresso}%)</span>
                 </div>
 
@@ -934,12 +940,12 @@ export class CatalogoView {
         {
           title: "Tipo",
           data: "Tipo",
-          render: (data) => `<span class="small">${escapar(data?.descricao || "—")}</span>`
+          render: (data) => `<span class="small">${renderEtiquetaComIconeHTML(data, { fallback: "—", tamanho: "xs" })}</span>`
         },
         {
           title: "Plataforma",
           data: "Plataforma",
-          render: (data) => `<span class="small">${escapar(data?.descricao || "—")}</span>`
+          render: (data) => `<span class="small">${renderEtiquetaComIconeHTML(data, { fallback: "—", tamanho: "xs" })}</span>`
         },
         {
           title: "Progresso",
@@ -985,7 +991,7 @@ export class CatalogoView {
           render: (data, type, row) => {
             const desc = this.vm.obterLabelStatus(row);
             if (type === "sort" || type === "filter") return desc;
-            return `<span class="small fw-medium ${obterCorStatusTexto(this.vm, row)}">${escapar(desc)}</span>`;
+            return `<span class="small">${renderEtiquetaComIconeHTML({ descricao: desc, cor: data?.cor, icone: data?.icone }, { tamanho: "xs", classeTexto: `fw-medium ${obterCorStatusTexto(this.vm, row)}` })}</span>`;
           }
         },
         {

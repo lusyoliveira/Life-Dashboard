@@ -39,7 +39,24 @@ export default class Contato {
         this.foto = normalizarFotoEntrada(d.foto ?? d.Foto ?? "");
         this.empresa = d.empresa ?? d.Empresa ?? "";
         this.cargo = d.cargo ?? d.Cargo ?? "";
-        this.grupo = d.grupo ?? d.Grupo ?? "Pessoal";
+        const grupoObj = typeof d.Grupo === "object" && d.Grupo !== null ? d.Grupo : null;
+        const grupoIdBruto = d.grupoId ?? d.grupo_id ?? d.GrupoId ?? grupoObj?.id ?? null;
+        const grupoIdNum =
+            grupoIdBruto !== null && grupoIdBruto !== undefined && grupoIdBruto !== ""
+                ? Number(grupoIdBruto)
+                : null;
+        this.grupoId = grupoIdNum !== null && !Number.isNaN(grupoIdNum) ? grupoIdNum : (grupoIdBruto || null);
+
+        const grupoNomeRaw =
+            grupoObj?.nome ??
+            grupoObj?.Nome ??
+            (typeof d.grupo === "string" ? d.grupo : null) ??
+            (typeof d.Grupo === "string" ? d.Grupo : null) ??
+            "";
+        this.grupo = String(grupoNomeRaw || (this.grupoId ? "" : "Pessoal")).trim();
+        this.grupoCor = grupoObj?.cor ?? grupoObj?.Cor ?? d.grupoCor ?? "";
+        this.grupoIcone = grupoObj?.icone ?? grupoObj?.Icone ?? d.grupoIcone ?? "";
+
         this.endereco = d.endereco ?? d.Endereco ?? "";
         this.cidade = d.cidade ?? d.Cidade ?? "";
         this.redeSocial = d.redeSocial ?? d.rede_social ?? d.RedeSocial ?? "";
@@ -78,7 +95,11 @@ export default class Contato {
             foto: limparOpcional(typeof this.foto === "string" ? this.foto : ""),
             empresa: limparOpcional(this.empresa),
             cargo: limparOpcional(this.cargo),
-            grupo: String(this.grupo || "Pessoal").trim() || "Pessoal",
+            grupoId:
+                this.grupoId !== null && this.grupoId !== undefined && this.grupoId !== ""
+                    ? (Number.isNaN(Number(this.grupoId)) ? this.grupoId : Number(this.grupoId))
+                    : null,
+            grupo: limparOpcional(this.grupo) || "Pessoal",
             endereco: limparOpcional(this.endereco),
             cidade: limparOpcional(this.cidade),
             redeSocial: limparOpcional(this.redeSocial),

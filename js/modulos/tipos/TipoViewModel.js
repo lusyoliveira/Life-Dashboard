@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Tipo from "../tipos/tipoModel.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 export class TipoViewModel {
   constructor(endpoint = "tipos") {
@@ -19,7 +20,9 @@ export class TipoViewModel {
       .map((umtipo) => new Tipo(
         umtipo.id,
         umtipo.descricao,
-        umtipo.tipo
+        umtipo.tipo,
+        umtipo.cor ?? umtipo.Cor ?? COR_PADRAO,
+        umtipo.icone ?? umtipo.Icone ?? ICONE_PADRAO
       ));
 
     return this.tipos;
@@ -32,7 +35,9 @@ export class TipoViewModel {
     return new Tipo(
       tipo.id,
       tipo.descricao,
-      tipo.tipo
+      tipo.tipo,
+      tipo.cor ?? tipo.Cor ?? COR_PADRAO,
+      tipo.icone ?? tipo.Icone ?? ICONE_PADRAO
     );
   }
 
@@ -41,7 +46,9 @@ export class TipoViewModel {
     const payload = {
       id: tipo.id || undefined,
       descricao: String(tipo.descricao ?? tipo.Descricao ?? "").trim(),
-      tipo: tipoGrupo
+      tipo: tipoGrupo,
+      cor: normalizarCor(tipo.cor ?? tipo.Cor ?? COR_PADRAO),
+      icone: normalizarIcone(tipo.icone ?? tipo.Icone ?? ICONE_PADRAO)
     };
 
     if (tipo.id) {

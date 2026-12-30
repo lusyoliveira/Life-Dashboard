@@ -8,6 +8,7 @@ import { AreaViewModel } from "./modulos/areas/AreasViewModel.js";
 import { AreasView } from "./modulos/areas/AreasView.js";
 import { StatusViewModel } from "./modulos/status/StatusViewModel.js";
 import { StatusView } from "./modulos/status/StatusView.js";
+import { COR_PADRAO, ICONE_PADRAO, vincularPreviewAparencia } from "./Utils/aparencia.js";
 
 function exibirErroInline(elId, mensagem) {
   const el = document.getElementById(elId);
@@ -135,6 +136,9 @@ export async function inicializarEstudo() {
   const vincularCatalogo = ({
     inputDescId,
     inputIdId,
+    inputCorId,
+    selectIconeId,
+    previewId,
     btnSalvarId,
     btnCancelarId,
     erroId,
@@ -145,12 +149,19 @@ export async function inicializarEstudo() {
   }) => {
     const inputDesc = document.getElementById(inputDescId);
     const inputId = document.getElementById(inputIdId);
+    const inputCor = document.getElementById(inputCorId);
+    const selectIcone = document.getElementById(selectIconeId);
+    const previewEl = document.getElementById(previewId);
     const btnSalvar = document.getElementById(btnSalvarId);
     const btnCancelar = document.getElementById(btnCancelarId);
+
+    vincularPreviewAparencia(inputCor, selectIcone, previewEl);
 
     const salvar = async () => {
       const descricao = inputDesc?.value.trim() || "";
       const id = inputId?.value || null;
+      const cor = inputCor?.value || COR_PADRAO;
+      const icone = selectIcone?.value || ICONE_PADRAO;
 
       if (!descricao) {
         exibirErroInline(erroId, mensagemVazio);
@@ -159,7 +170,7 @@ export async function inicializarEstudo() {
       }
 
       exibirErroInline(erroId, "");
-      await salvarFn({ id, descricao });
+      await salvarFn({ id, descricao, cor, icone });
       await renderFn();
       resetFn();
       await estudoView.atualizarVisualizacoes();
@@ -191,11 +202,15 @@ export async function inicializarEstudo() {
   vincularCatalogo({
     inputDescId: "descricao-plataformas",
     inputIdId: "input-id-plataformas",
+    inputCorId: "cor-plataformas",
+    selectIconeId: "icone-plataformas",
+    previewId: "preview-plataformas",
     btnSalvarId: "adiciona-plataforma",
     btnCancelarId: "cancelar-plataforma",
     erroId: "plataforma-erro",
     mensagemVazio: "Informe o nome da plataforma.",
-    salvarFn: ({ id, descricao }) => plataformaView.salvarPlataforma({ id, descricao, Tipo: "Cursos" }),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      plataformaView.salvarPlataforma({ id, descricao, Tipo: "Cursos", cor, icone }),
     renderFn: () => plataformaView.renderCardPlataformas("lista-plataforma", "Cursos"),
     resetFn: () => plataformaView.resetarFormulario()
   });
@@ -203,11 +218,15 @@ export async function inicializarEstudo() {
   vincularCatalogo({
     inputDescId: "descricao-status",
     inputIdId: "input-id-status",
+    inputCorId: "cor-status",
+    selectIconeId: "icone-status",
+    previewId: "preview-status",
     btnSalvarId: "adiciona-status",
     btnCancelarId: "cancelar-status",
     erroId: "status-erro",
     mensagemVazio: "Informe o nome do status.",
-    salvarFn: ({ id, descricao }) => statusView.salvarStatus({ id, descricao, Tipo: "Geral" }),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      statusView.salvarStatus({ id, descricao, Tipo: "Geral", cor, icone }),
     renderFn: () => statusView.renderCardStatus("lista-status", "Geral"),
     resetFn: () => statusView.resetarFormulario()
   });
@@ -215,11 +234,15 @@ export async function inicializarEstudo() {
   vincularCatalogo({
     inputDescId: "descricao-areas",
     inputIdId: "input-id-areas",
+    inputCorId: "cor-areas",
+    selectIconeId: "icone-areas",
+    previewId: "preview-areas",
     btnSalvarId: "adiciona-areas",
     btnCancelarId: "cancelar-areas",
     erroId: "areas-erro",
     mensagemVazio: "Informe o nome da área.",
-    salvarFn: ({ id, descricao }) => areasView.salvarArea({ id, descricao }),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      areasView.salvarArea({ id, descricao, cor, icone }),
     renderFn: () => areasView.renderCardAreas("lista-areas"),
     resetFn: () => areasView.resetarFormulario()
   });

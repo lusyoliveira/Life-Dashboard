@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import DiarioEntrada, { gerarSlug } from "./diarioModel.js";
+import { EtiquetasViewModel } from "../etiquetas/EtiquetasViewModel.js";
 
 function ordenarEntradas(lista) {
     return [...lista].sort((a, b) => {
@@ -16,13 +17,38 @@ function ordenarEntradas(lista) {
 export class DiarioViewModel {
     constructor(endpoint = "diario") {
         this.endpoint = endpoint;
+        this.etiquetasVM = new EtiquetasViewModel();
         this.entradas = [];
         this.etiquetas = [];
+        this.etiquetasCatalogo = [];
         this.arquivo = [];
     }
 
+    async obterEtiquetas() {
+        try {
+            this.etiquetasCatalogo = await this.etiquetasVM.obterEtiquetas();
+        } catch {
+            this.etiquetasCatalogo = [];
+        }
+        return this.etiquetasCatalogo;
+    }
+
+    async salvarEtiqueta(dados) {
+        const salvo = await this.etiquetasVM.salvarEtiqueta(dados);
+        await this.obterEntradas();
+        return salvo;
+    }
+
+    async excluirEtiqueta(id) {
+        await this.etiquetasVM.excluirEtiqueta(id);
+        await this.obterEntradas();
+    }
+
     async obterEntradas() {
-        const resposta = await api.buscarDados(this.endpoint);
+        const [resposta] = await Promise.all([
+            api.buscarDados(this.endpoint),
+            this.obterEtiquetas()
+        ]);
         const lista = Array.isArray(resposta) ? resposta : [];
         this.entradas = ordenarEntradas(lista.map((item) => new DiarioEntrada(item)));
         this.recalcularMetadadosLocais();
@@ -39,11 +65,33 @@ export class DiarioViewModel {
         const mapaEtiquetas = new Map();
         const mapaArquivo = new Map();
 
+        const catalogoPorSlug = new Map();
+        (this.etiquetasCatalogo || []).forEach((cat) => {
+            const slug = cat.Slug || gerarSlug(cat.Nome);
+            if (!slug) return;
+            catalogoPorSlug.set(slug, cat);
+            mapaEtiquetas.set(slug, {
+                id: cat.id ?? null,
+                nome: cat.Nome,
+                slug,
+                cor: cat.Cor ?? null,
+                icone: cat.Icone ?? null,
+                quantidade: 0
+            });
+        });
+
         this.entradas.forEach((entrada) => {
             const tagsUnicas = new Set();
             (entrada.etiquetas || []).forEach((tag) => {
                 const slug = tag.slug || gerarSlug(tag.nome);
-                if (!slug || tagsUnicas.has(slug)) return;
+                if (!slug) return;
+                const cat = catalogoPorSlug.get(slug);
+                if (cat) {
+                    tag.id = tag.id ?? cat.id ?? null;
+                    tag.cor = cat.Cor ?? tag.cor ?? null;
+                    tag.icone = cat.Icone ?? tag.icone ?? null;
+                }
+                if (tagsUnicas.has(slug)) return;
                 tagsUnicas.add(slug);
 
                 if (!mapaEtiquetas.has(slug)) {
@@ -51,6 +99,8 @@ export class DiarioViewModel {
                         id: tag.id ?? null,
                         nome: tag.nome,
                         slug,
+                        cor: tag.cor ?? null,
+                        icone: tag.icone ?? null,
                         quantidade: 0
                     });
                 }
@@ -103,7 +153,8 @@ export class DiarioViewModel {
         }
 
         await this.obterEntradas();
-        return salvo && !salvo.error ? new DiarioEntrada(salvo) : null;
+        const registro = salvo?.registro || (salvo?.id ? salvo : null);
+        return registro ? new DiarioEntrada(registro) : null;
     }
 
     async removerEntrada(id) {

@@ -4,6 +4,7 @@ import {
     formatarDataCurtaBR,
     obterInfoPrioridade
 } from "./tarefasUI.js";
+import { renderEtiquetaComIconeHTML } from "../../Utils/aparencia.js";
 
 export class TarefasView {
     constructor(vm) {
@@ -81,6 +82,14 @@ export class TarefasView {
             titulo.textContent = tarefa.tarefa;
 
             const metaPartes = [];
+            if (tarefa.grupoNome) {
+                metaPartes.push(
+                    renderEtiquetaComIconeHTML(
+                        { nome: tarefa.grupoNome, icone: tarefa.grupoIcone, cor: tarefa.grupoCor },
+                        { tamanho: "xs" }
+                    )
+                );
+            }
             const infoPrioridade = obterInfoPrioridade(tarefa.prioridade);
             if (tarefa.prioridade && tarefa.prioridade !== "media") {
                 metaPartes.push(`<span class="${infoPrioridade.classeTexto}">${escaparHTML(infoPrioridade.rotulo)}</span>`);

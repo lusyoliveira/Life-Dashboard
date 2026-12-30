@@ -112,6 +112,7 @@
               <button type="button" class="btn btn-outline-secondary active agenda-toggle-dist" data-dim="categoria">Categoria</button>
               <button type="button" class="btn btn-outline-secondary agenda-toggle-dist" data-dim="tipo">Tipo</button>
               <button type="button" class="btn btn-outline-secondary agenda-toggle-dist" data-dim="status">Status</button>
+              <button type="button" class="btn btn-outline-secondary agenda-toggle-dist" data-dim="grupo">Grupo</button>
             </div>
           </div>
 
@@ -204,6 +205,11 @@
               </select>
             </div>
             <div class="col-6 col-md-2">
+              <select class="form-select form-select-sm" id="agenda-filtro-grupo" aria-label="Filtrar por grupo">
+                <option value="">Todos grupos</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
               <select class="form-select form-select-sm" id="agenda-filtro-categoria" aria-label="Filtrar por categoria">
                 <option value="">Todas categorias</option>
               </select>
@@ -218,8 +224,8 @@
                 <option value="">Todos status</option>
               </select>
             </div>
-            <div class="col-12">
-              <div class="form-check form-switch">
+            <div class="col-12 col-md-10">
+              <div class="form-check form-switch mb-0">
                 <input class="form-check-input" type="checkbox" role="switch" id="agenda-filtro-recorrente">
                 <label class="form-check-label small text-body-secondary" for="agenda-filtro-recorrente">
                   Mostrar apenas compromissos recorrentes
@@ -235,9 +241,35 @@
       </div>
     </div>
 
-    <!-- Gerenciamento de Tipo, Status e Categoria -->
+    <!-- Gerenciamento de Grupos, Tipo, Status e Categoria -->
     <div class="row g-3">
-      <div class="col-12 col-md-4">
+      <div class="col-12 col-md-6 col-xl-3">
+        <section class="fin-panel h-100" data-filtro="grupo" data-tipo="grupo">
+          <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0 fw-semibold">Grupos</h2>
+            <span class="small text-body-secondary">Agenda</span>
+          </div>
+          <div class="input-group input-group-sm mb-2">
+            <input type="hidden" id="input-id-grupos">
+            <input type="text" class="form-control" id="descricao-grupos" placeholder="Novo grupo..." aria-label="Novo grupo" maxlength="60">
+            <button class="btn btn-outline-secondary d-none" type="button" id="cancelar-grupo" title="Cancelar edição">
+              <i class="bi bi-x-lg"></i>
+            </button>
+            <button class="btn btn-primary" type="button" title="Adicionar grupo" id="adiciona-grupo">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span id="preview-grupos" class="flex-shrink-0"></span>
+            <input type="color" class="form-control form-control-color form-control-sm aparencia-cor-input" id="cor-grupos" value="#1d52a8" title="Cor do grupo" aria-label="Cor do grupo">
+            <select class="form-select form-select-sm" id="icone-grupos" aria-label="Ícone do grupo"></select>
+          </div>
+          <div id="grupo-erro" class="small text-danger mb-2 d-none"></div>
+          <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-grupo"></ul>
+        </section>
+      </div>
+
+      <div class="col-12 col-md-6 col-xl-3">
         <section class="fin-panel h-100" data-filtro="tipo" data-tipo="tipo">
           <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
             <h2 class="h6 mb-0 fw-semibold">Tipos</h2>
@@ -253,12 +285,17 @@
               <i class="bi bi-plus-lg"></i>
             </button>
           </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span id="preview-tipos" class="flex-shrink-0"></span>
+            <input type="color" class="form-control form-control-color form-control-sm aparencia-cor-input" id="cor-tipos" value="#1d52a8" title="Cor do tipo" aria-label="Cor do tipo">
+            <select class="form-select form-select-sm" id="icone-tipos" aria-label="Ícone do tipo"></select>
+          </div>
           <div id="tipo-erro" class="small text-danger mb-2 d-none"></div>
           <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-tipo"></ul>
         </section>
       </div>
 
-      <div class="col-12 col-md-4">
+      <div class="col-12 col-md-6 col-xl-3">
         <section class="fin-panel h-100" data-filtro="status" data-tipo="status">
           <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
             <h2 class="h6 mb-0 fw-semibold">Status</h2>
@@ -274,12 +311,17 @@
               <i class="bi bi-plus-lg"></i>
             </button>
           </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span id="preview-status" class="flex-shrink-0"></span>
+            <input type="color" class="form-control form-control-color form-control-sm aparencia-cor-input" id="cor-status" value="#1d52a8" title="Cor do status" aria-label="Cor do status">
+            <select class="form-select form-select-sm" id="icone-status" aria-label="Ícone do status"></select>
+          </div>
           <div id="status-erro" class="small text-danger mb-2 d-none"></div>
           <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-status"></ul>
         </section>
       </div>
 
-      <div class="col-12 col-md-4">
+      <div class="col-12 col-md-6 col-xl-3">
         <section class="fin-panel h-100" data-filtro="categoria" data-tipo="categoria">
           <div class="pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
             <h2 class="h6 mb-0 fw-semibold">Categorias</h2>
@@ -294,6 +336,11 @@
             <button class="btn btn-primary" type="button" title="Adicionar categoria" id="adiciona-categoria">
               <i class="bi bi-plus-lg"></i>
             </button>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span id="preview-categoria" class="flex-shrink-0"></span>
+            <input type="color" class="form-control form-control-color form-control-sm aparencia-cor-input" id="cor-categoria" value="#1d52a8" title="Cor da categoria" aria-label="Cor da categoria">
+            <select class="form-select form-select-sm" id="icone-categoria" aria-label="Ícone da categoria"></select>
           </div>
           <div id="categoria-erro" class="small text-danger mb-2 d-none"></div>
           <ul class="list-group list-group-flush fin-categorias-scroll" id="lista-categoria"></ul>

@@ -6,6 +6,7 @@ import { CategoriaViewModel } from "./modulos/categorias/CategoriasViewModel.js"
 import { CategoriasView } from "./modulos/categorias/CategoriasView.js";
 import { ContasViewModel } from "./modulos/contas/ContasViewModel.js";
 import { ContasView } from "./modulos/contas/ContasView.js";
+import { COR_PADRAO, ICONE_PADRAO, vincularPreviewAparencia } from "./Utils/aparencia.js";
 
 export async function inicializarFinanceiro() {
   const fvm = new FinanceiroViewModel();
@@ -81,11 +82,18 @@ export async function inicializarFinanceiro() {
   // Categorias (adicionar / editar / cancelar / Enter)
   const inputDescCat = document.getElementById("descricao-categoria");
   const inputIdCat = document.getElementById("input-id-categoria");
+  const inputCorCat = document.getElementById("cor-categoria");
+  const selectIconeCat = document.getElementById("icone-categoria");
+  const previewCat = document.getElementById("preview-categoria");
   const erroCat = document.getElementById("categoria-erro");
+
+  vincularPreviewAparencia(inputCorCat, selectIconeCat, previewCat);
 
   const salvarCategoriaForm = async () => {
     const desc = inputDescCat?.value.trim() || "";
     const id = inputIdCat?.value || null;
+    const cor = inputCorCat?.value || COR_PADRAO;
+    const icone = selectIconeCat?.value || ICONE_PADRAO;
 
     if (!desc) {
       if (erroCat) {
@@ -104,7 +112,9 @@ export async function inicializarFinanceiro() {
     await categoriaVM.salvarCategoria({
       id: id || null,
       descricao: desc,
-      Tipo: "Financeiro"
+      Tipo: "Financeiro",
+      cor,
+      icone
     });
 
     categoriaView.resetarFormulario();

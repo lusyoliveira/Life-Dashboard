@@ -10,6 +10,10 @@ import {
 import { CORES_GRAFICOS } from "../../componentes/graficos/coresGraficos.js";
 import { abrirModalAcao } from "../../Utils/modal.js";
 import Transacao from "./transacaoModel.js";
+import {
+  renderEtiquetaComIconeHTML,
+  renderIconeColoridoHTML
+} from "../../Utils/aparencia.js";
 
 function hojeISO() {
   const hoje = new Date();
@@ -498,9 +502,9 @@ export class FinanceiroView {
         // Categoria
         const tdCategoria = document.createElement("td");
         tdCategoria.className = "align-middle text-body-secondary";
-        tdCategoria.textContent = transacao.Tipo === "T"
+        tdCategoria.innerHTML = transacao.Tipo === "T"
           ? "Entre contas"
-          : (transacao.Categoria?.descricao || "Sem categoria");
+          : renderEtiquetaComIconeHTML(transacao.Categoria, { fallback: "Sem categoria", tamanho: "xs" });
 
         // Conta
         const tdConta = document.createElement("td");
@@ -592,8 +596,11 @@ export class FinanceiroView {
       titulo.textContent = transacao.Descricao;
 
       const meta = document.createElement("div");
-      meta.className = "small text-body-secondary text-truncate";
-      meta.textContent = `${dataBR} · ${tempoRel} · ${categoriaNome}`;
+      meta.className = "small text-body-secondary d-flex flex-wrap align-items-center gap-1";
+      const catHTML = transacao.Categoria
+        ? renderEtiquetaComIconeHTML(transacao.Categoria, { fallback: categoriaNome, tamanho: "xs" })
+        : utils.escaparHTML(categoriaNome);
+      meta.innerHTML = `${utils.escaparHTML(dataBR)} · ${utils.escaparHTML(tempoRel)} · ${catHTML}`;
 
       info.appendChild(titulo);
       info.appendChild(meta);
@@ -700,13 +707,15 @@ export class FinanceiroView {
     }
 
     dados.itens.slice(0, 6).forEach((item, idx) => {
-      const cor = CORES_GRAFICOS[idx % CORES_GRAFICOS.length];
+      const cor = item.cor || CORES_GRAFICOS[idx % CORES_GRAFICOS.length];
       const row = document.createElement("div");
       row.className = "fin-cat-row";
       row.innerHTML = `
         <div class="d-flex justify-content-between align-items-center small mb-1 gap-2">
           <span class="d-flex align-items-center gap-2 text-truncate">
-            <span class="fin-cat-swatch" style="background-color:${cor};"></span>
+            ${item.icone
+              ? renderIconeColoridoHTML(item.icone, cor, { tamanho: "xs" })
+              : `<span class="fin-cat-swatch" style="background-color:${cor};"></span>`}
             <span class="text-truncate">${utils.escaparHTML(item.descricao)}</span>
           </span>
           <span class="tabular-nums text-nowrap">

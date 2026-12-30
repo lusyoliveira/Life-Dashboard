@@ -1,6 +1,5 @@
 import Contato from "./contatoModel.js";
 import {
-    GRUPOS_CONTATO,
     aplicarFallbackImagensAvatar,
     calcularResumoAniversario,
     escaparHTML,
@@ -14,6 +13,15 @@ import {
     parsearContatosArquivo
 } from "./contatosPortabilidade.js";
 import { abrirModalAcao } from "../../Utils/modal.js";
+import {
+    COR_PADRAO,
+    ICONE_PADRAO,
+    gerarSeletorCoresHTML,
+    gerarSeletorIconesHTML,
+    renderEtiquetaComIconeHTML,
+    renderIconeColoridoHTML,
+    vincularSeletorIcones
+} from "../../Utils/aparencia.js";
 
 export class ContatosView {
     constructor(vm) {
@@ -28,9 +36,10 @@ export class ContatosView {
     }
 
     async inicializar() {
-        this.popularFiltroGrupos();
         this.registrarEventosBase();
-        await this.vm.obterContatos();
+        await Promise.all([this.vm.obterGrupos(), this.vm.obterContatos()]);
+        this.vm.enriquecerContatos();
+        this.popularFiltroGrupos();
 
         const pendente = sessionStorage.getItem("contato_selecionado_id");
         if (pendente) {
@@ -55,23 +64,65 @@ export class ContatosView {
         const select = document.getElementById("contatos-filtro-grupo");
         if (!select) return;
 
+        const valorAnterior = this.filtroGrupo || select.value || "todos";
         select.innerHTML = `<option value="todos">Todos os grupos</option>`;
-        GRUPOS_CONTATO.forEach((grupo) => {
+
+        const nomesCadastrados = new Set();
+        this.vm.grupos.forEach((grupo) => {
+            nomesCadastrados.add(String(grupo.Nome || "").trim().toLowerCase());
             const option = document.createElement("option");
-            option.value = grupo;
-            option.textContent = grupo;
+            option.value = String(grupo.id);
+            option.textContent = grupo.Nome;
             select.appendChild(option);
         });
+
+        // Preserva grupos legados existentes apenas no campo texto dos contatos
+        const nomesLegados = new Set();
+        let temSemGrupo = false;
+        this.vm.contatos.forEach((c) => {
+            const temId = c.grupoId !== null && c.grupoId !== undefined && c.grupoId !== "";
+            const nome = String(c.grupo || "").trim();
+            if (!temId && !nome) {
+                temSemGrupo = true;
+            } else if (nome && !nomesCadastrados.has(nome.toLowerCase())) {
+                nomesLegados.add(nome);
+            }
+        });
+
+        Array.from(nomesLegados)
+            .sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }))
+            .forEach((nome) => {
+                const option = document.createElement("option");
+                option.value = `legacy:${nome}`;
+                option.textContent = `${nome} (legado)`;
+                select.appendChild(option);
+            });
+
+        if (temSemGrupo) {
+            const optSem = document.createElement("option");
+            optSem.value = "sem-grupo";
+            optSem.textContent = "Sem grupo";
+            select.appendChild(optSem);
+        }
+
+        const existeOpcao = Array.from(select.options).some((opt) => opt.value === valorAnterior);
+        select.value = existeOpcao ? valorAnterior : "todos";
+        this.filtroGrupo = select.value;
     }
 
     registrarEventosBase() {
         const inputBusca = document.getElementById("contatos-busca");
         const selectGrupo = document.getElementById("contatos-filtro-grupo");
+        const btnGerenciarGrupos = document.getElementById("btn-gerenciar-grupos-contato");
         const btnFavoritos = document.getElementById("contatos-filtro-favoritos");
         const btnNovo = document.getElementById("btn-novo-contato");
         const btnImportar = document.getElementById("btn-importar-contatos");
         const btnExportar = document.getElementById("btn-exportar-contatos");
         const listaEl = document.getElementById("contatos-lista");
+
+        btnGerenciarGrupos?.addEventListener("click", () => {
+            this.abrirModalGerenciarGrupos();
+        });
 
         inputBusca?.addEventListener("input", (e) => {
             this.filtroTermo = e.target.value;
@@ -211,10 +262,14 @@ export class ContatosView {
                 const selecionado =
                     !this.modoCriacao && String(contato.id) === String(this.contatoSelecionadoId);
                 const nomeCompleto = escaparHTML(obterNomeCompleto(contato));
-                const subtexto = [contato.telefone || contato.email, contato.grupo]
-                    .filter(Boolean)
-                    .map(escaparHTML)
-                    .join(" · ");
+                const grupoObj = this.vm.obterGrupoDoContato(contato);
+                const infoPrincipal = escaparHTML(contato.telefone || contato.email || "");
+                const badgeGrupoHTML = grupoObj
+                    ? renderEtiquetaComIconeHTML(
+                          { nome: grupoObj.Nome, cor: grupoObj.Cor, icone: grupoObj.Icone },
+                          { tamanho: "xs", classeTexto: "small" }
+                      )
+                    : (contato.grupo ? `<span class="text-truncate">${escaparHTML(contato.grupo)}</span>` : "");
 
                 return `
                     <button
@@ -234,7 +289,11 @@ export class ContatosView {
                                         : ""
                                 }
                             </span>
-                            <span class="contato-lista-meta">${subtexto || "Sem telefone ou e-mail"}</span>
+                            <span class="contato-lista-meta d-flex align-items-center gap-1 flex-wrap">
+                                ${infoPrincipal ? `<span>${infoPrincipal}</span>` : ""}
+                                ${infoPrincipal && badgeGrupoHTML ? `<span aria-hidden="true">·</span>` : ""}
+                                ${badgeGrupoHTML || (!infoPrincipal ? "Sem telefone ou e-mail" : "")}
+                            </span>
                         </span>
                     </button>
                 `;
@@ -290,9 +349,24 @@ export class ContatosView {
         const ehNovo = this.modoCriacao || !contato.id;
         const resumoAniv = calcularResumoAniversario(contato.dataNascimento);
         const nomeExibicao = ehNovo ? "Novo contato" : obterNomeCompleto(contato);
-        const opcoesGrupo = GRUPOS_CONTATO.includes(contato.grupo)
-            ? GRUPOS_CONTATO
-            : [...GRUPOS_CONTATO, contato.grupo];
+        const grupoObj = this.vm.obterGrupoDoContato(contato);
+        const grupoIdSelecionado = grupoObj?.id ?? contato.grupoId ?? "";
+        const nomeGrupoLegado = !grupoObj && contato.grupo ? String(contato.grupo).trim() : "";
+
+        const opcoesGrupoHTML = [
+            `<option value="" ${!grupoIdSelecionado && !nomeGrupoLegado ? "selected" : ""}>Sem grupo</option>`,
+            ...this.vm.grupos.map(
+                (g) =>
+                    `<option value="${escaparHTML(g.id)}" data-grupo-nome="${escaparHTML(g.Nome)}" ${
+                        String(g.id) === String(grupoIdSelecionado) ? "selected" : ""
+                    }>${escaparHTML(g.Nome)}</option>`
+            ),
+            ...(nomeGrupoLegado
+                ? [
+                      `<option value="legacy:${escaparHTML(nomeGrupoLegado)}" data-grupo-nome="${escaparHTML(nomeGrupoLegado)}" selected>${escaparHTML(nomeGrupoLegado)} (atual)</option>`
+                  ]
+                : [])
+        ].join("");
 
         const linksRapidos = !ehNovo
             ? [
@@ -320,15 +394,30 @@ export class ContatosView {
                             </div>
                             <div class="min-w-0">
                                 <h2 class="h4 fw-semibold mb-1 text-truncate" id="contato-titulo-exibicao">${escaparHTML(nomeExibicao)}</h2>
-                                <div class="text-body-secondary small mb-2" id="contato-subtitulo-exibicao">
+                                <div class="text-body-secondary small mb-2 d-flex flex-wrap align-items-center gap-2" id="contato-subtitulo-exibicao">
                                     ${
                                         ehNovo
                                             ? "Preencha os dados para adicionar à sua agenda de contatos."
-                                            : escaparHTML(
-                                                  [contato.cargo, contato.empresa, contato.grupo]
+                                            : (() => {
+                                                  const prof = [contato.cargo, contato.empresa]
                                                       .filter(Boolean)
-                                                      .join(" · ")
-                                              ) || "Sem informações profissionais"
+                                                      .map(escaparHTML)
+                                                      .join(" · ");
+                                                  const grupoBadge = grupoObj
+                                                      ? renderEtiquetaComIconeHTML(
+                                                            {
+                                                                nome: grupoObj.Nome,
+                                                                cor: grupoObj.Cor,
+                                                                icone: grupoObj.Icone
+                                                            },
+                                                            { tamanho: "xs" }
+                                                        )
+                                                      : contato.grupo
+                                                      ? `<span>${escaparHTML(contato.grupo)}</span>`
+                                                      : "";
+                                                  const partes = [prof, grupoBadge].filter(Boolean);
+                                                  return partes.join(`<span aria-hidden="true">·</span>`) || "Sem informações profissionais";
+                                              })()
                                     }
                                 </div>
                                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -404,16 +493,20 @@ export class ContatosView {
 
                         <div class="col-md-6">
                             <label for="contato-grupo" class="form-label small mb-1">Grupo / Relação</label>
-                            <select class="form-select" id="contato-grupo">
-                                ${opcoesGrupo
-                                    .map(
-                                        (g) =>
-                                            `<option value="${escaparHTML(g)}" ${
-                                                g === contato.grupo ? "selected" : ""
-                                            }>${escaparHTML(g)}</option>`
-                                    )
-                                    .join("")}
-                            </select>
+                            <div class="input-group">
+                                <select class="form-select" id="contato-grupo">
+                                    ${opcoesGrupoHTML}
+                                </select>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="btn-contato-gerenciar-grupos"
+                                    title="Cadastrar ou editar grupos de contatos"
+                                    aria-label="Cadastrar ou editar grupos de contatos"
+                                >
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="col-12 mt-4">
@@ -508,6 +601,11 @@ export class ContatosView {
         const btnCancelar = document.getElementById("btn-cancelar-contato");
         const btnExcluir = document.getElementById("btn-excluir-contato");
         const btnExportarUnico = document.getElementById("btn-exportar-unico");
+        const btnGerenciarGruposForm = document.getElementById("btn-contato-gerenciar-grupos");
+
+        btnGerenciarGruposForm?.addEventListener("click", () => {
+            this.abrirModalGerenciarGrupos();
+        });
 
         let favoritoAtual = Boolean(contato.favorito);
 
@@ -619,6 +717,17 @@ export class ContatosView {
                 return;
             }
 
+            const selectGrupoForm = form.querySelector("#contato-grupo");
+            const optGrupoSel = selectGrupoForm?.selectedOptions?.[0];
+            const valorGrupo = selectGrupoForm?.value || "";
+            const ehLegado = valorGrupo.startsWith("legacy:");
+            const grupoIdForm = !valorGrupo || ehLegado
+                ? null
+                : (Number.isNaN(Number(valorGrupo)) ? valorGrupo : Number(valorGrupo));
+            const grupoNomeForm = ehLegado
+                ? valorGrupo.slice(7)
+                : (optGrupoSel?.dataset?.grupoNome || (grupoIdForm ? (this.vm.grupos.find((g) => String(g.id) === String(grupoIdForm))?.Nome || "") : ""));
+
             const dados = {
                 id: ehNovo ? null : contato.id,
                 nome: form.querySelector("#contato-nome").value,
@@ -631,7 +740,8 @@ export class ContatosView {
                 foto: this.fotoEdicaoAtual,
                 empresa: form.querySelector("#contato-empresa").value,
                 cargo: form.querySelector("#contato-cargo").value,
-                grupo: form.querySelector("#contato-grupo").value,
+                grupoId: grupoIdForm,
+                grupo: grupoNomeForm || "Pessoal",
                 endereco: form.querySelector("#contato-endereco").value,
                 cidade: form.querySelector("#contato-cidade").value,
                 redeSocial: form.querySelector("#contato-rede-social").value,
@@ -643,6 +753,7 @@ export class ContatosView {
                 const salvo = await this.vm.salvarContato(dados);
                 this.modoCriacao = false;
                 this.contatoSelecionadoId = salvo.id;
+                this.popularFiltroGrupos();
                 this.atualizarResumo();
                 this.renderLista();
                 this.renderDetalhe();
@@ -651,7 +762,12 @@ export class ContatosView {
                     "success"
                 );
             } catch (erro) {
-                this.mostrarFeedback("Não foi possível salvar o contato.", "danger");
+                this.mostrarFeedback(
+                    erro?.message
+                        ? `Não foi possível salvar o contato: ${erro.message}`
+                        : "Não foi possível salvar o contato.",
+                    "danger"
+                );
             }
         });
     }
@@ -847,7 +963,20 @@ export class ContatosView {
                             }`
                         );
                     }
-                    this.mostrarFeedback(`${detalhes.join(" · ")}.`, "success");
+                    if (resultado.falhas > 0) {
+                        detalhes.push(
+                            `${resultado.falhas} ${
+                                resultado.falhas === 1 ? "falha" : "falhas"
+                            }`
+                        );
+                        const primeiroErro = resultado.erros?.[0] ? ` (${resultado.erros[0]})` : "";
+                        this.mostrarFeedback(
+                            `${detalhes.join(" · ")}.${primeiroErro}`,
+                            resultado.importados > 0 ? "warning" : "danger"
+                        );
+                    } else {
+                        this.mostrarFeedback(`${detalhes.join(" · ")}.`, "success");
+                    }
                 } catch (erro) {
                     const preview = document.getElementById("importar-preview-container");
                     if (preview) {
@@ -928,5 +1057,187 @@ export class ContatosView {
 
         inputArquivo?.addEventListener("change", processarSelecao);
         selectFormato?.addEventListener("change", processarSelecao);
+    }
+
+    abrirModalGerenciarGrupos() {
+        let editandoId = null;
+
+        abrirModalAcao({
+            titulo: "Gerenciar grupos de contatos",
+            conteudoHTML: `
+                <div id="contato-grupo-form-wrap"></div>
+                <div class="small fw-semibold text-body-secondary mb-2">Grupos cadastrados</div>
+                <div class="list-group list-group-flush border rounded" id="contato-grupo-lista"></div>
+            `,
+            textoConfirmar: "Fechar",
+            classeBotao: "btn-secondary",
+            onConfirmar: () => {
+                this.popularFiltroGrupos();
+                this.renderLista();
+                this.renderDetalhe();
+            }
+        });
+
+        const modalBody = document.getElementById("modalAcaoBody");
+        if (!modalBody) return;
+
+        const renderLista = () => {
+            const listaEl = modalBody.querySelector("#contato-grupo-lista");
+            if (!listaEl) return;
+
+            if (this.vm.grupos.length === 0) {
+                listaEl.innerHTML = `<div class="list-group-item bg-transparent small text-body-secondary text-center py-3">Nenhum grupo cadastrado para contatos.</div>`;
+                return;
+            }
+
+            listaEl.innerHTML = this.vm.grupos
+                .map(
+                    (g) => `
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-2 py-2">
+                        ${renderEtiquetaComIconeHTML(
+                            { nome: g.Nome, cor: g.Cor, icone: g.Icone },
+                            { tamanho: "sm", classeTexto: "fw-semibold small" }
+                        )}
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-gc-editar="${escaparHTML(g.id)}" title="Editar grupo">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-gc-excluir="${escaparHTML(g.id)}" title="Excluir grupo">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                    </div>
+                `
+                )
+                .join("");
+        };
+
+        const renderForm = (grupo = null) => {
+            const formWrap = modalBody.querySelector("#contato-grupo-form-wrap");
+            if (!formWrap) return;
+            editandoId = grupo?.id ?? null;
+
+            const corAtual = grupo?.Cor || COR_PADRAO;
+            const iconeAtual = grupo?.Icone || ICONE_PADRAO;
+
+            formWrap.innerHTML = `
+                <form id="form-contato-grupo-modal" class="border rounded p-3 bg-body-tertiary mb-3" novalidate>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div id="gc-preview-icone">${renderIconeColoridoHTML(iconeAtual, corAtual, { tamanho: "lg" })}</div>
+                        <div class="flex-grow-1">
+                            <label for="gc-nome" class="form-label small fw-semibold mb-1">${editandoId ? "Editar grupo" : "Novo grupo"}</label>
+                            <input type="text" class="form-control form-control-sm" id="gc-nome" maxlength="60" placeholder="Ex.: Família, Clientes, Médicos..." value="${escaparHTML(grupo?.Nome || "")}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small fw-semibold mb-1">Cor</div>
+                        <div class="d-flex flex-wrap gap-2" id="gc-cores-wrap">
+                            ${gerarSeletorCoresHTML(corAtual, "gc-cor")}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small fw-semibold mb-1">Ícone</div>
+                        <div class="d-flex flex-wrap gap-1" id="gc-icones-wrap">
+                            ${gerarSeletorIconesHTML(iconeAtual, "gc-icone")}
+                        </div>
+                    </div>
+                    <div class="alert alert-danger py-2 px-3 small d-none mb-2" id="gc-erro" role="alert"></div>
+                    <div class="d-flex justify-content-end gap-2">
+                        ${editandoId ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="gc-cancelar">Cancelar edição</button>` : ""}
+                        <button type="submit" class="btn btn-primary btn-sm" id="gc-salvar">
+                            <i class="bi bi-check-lg me-1"></i>${editandoId ? "Atualizar" : "Salvar grupo"}
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            const form = formWrap.querySelector("#form-contato-grupo-modal");
+            const previewEl = formWrap.querySelector("#gc-preview-icone");
+            const coresWrap = formWrap.querySelector("#gc-cores-wrap");
+            const iconesWrap = formWrap.querySelector("#gc-icones-wrap");
+            const erroEl = formWrap.querySelector("#gc-erro");
+
+            vincularSeletorIcones(iconesWrap, "gc-icone", previewEl);
+            coresWrap?.addEventListener("change", () => {
+                const corSel = coresWrap.querySelector('input[name="gc-cor"]:checked')?.value || COR_PADRAO;
+                const iconeSel = iconesWrap.querySelector('input[name="gc-icone"]:checked')?.value || ICONE_PADRAO;
+                if (previewEl) previewEl.innerHTML = renderIconeColoridoHTML(iconeSel, corSel, { tamanho: "lg" });
+            });
+
+            formWrap.querySelector("#gc-cancelar")?.addEventListener("click", () => renderForm(null));
+
+            form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const nome = formWrap.querySelector("#gc-nome").value.trim();
+                const cor = coresWrap.querySelector('input[name="gc-cor"]:checked')?.value || COR_PADRAO;
+                const icone = iconesWrap.querySelector('input[name="gc-icone"]:checked')?.value || ICONE_PADRAO;
+                const btnSalvar = formWrap.querySelector("#gc-salvar");
+
+                if (!nome) {
+                    if (erroEl) {
+                        erroEl.textContent = "Informe o nome do grupo.";
+                        erroEl.classList.remove("d-none");
+                    }
+                    return;
+                }
+
+                if (btnSalvar) btnSalvar.disabled = true;
+                try {
+                    const grupoEditando = editandoId
+                        ? this.vm.grupos.find((item) => String(item.id) === String(editandoId))
+                        : null;
+                    await this.vm.salvarGrupo({
+                        id: editandoId || undefined,
+                        nome,
+                        cor,
+                        icone,
+                        tipo: grupoEditando?.Tipo || "Contatos"
+                    });
+                    renderLista();
+                    renderForm(null);
+                    this.popularFiltroGrupos();
+                    this.renderLista();
+                    this.renderDetalhe();
+                    this.mostrarFeedback(editandoId ? "Grupo atualizado." : "Grupo cadastrado.", "success");
+                } catch (err) {
+                    if (erroEl) {
+                        erroEl.textContent = err?.message || "Erro ao salvar grupo.";
+                        erroEl.classList.remove("d-none");
+                    }
+                } finally {
+                    if (btnSalvar) btnSalvar.disabled = false;
+                }
+            });
+        };
+
+        renderForm(null);
+        renderLista();
+
+        modalBody.querySelector("#contato-grupo-lista")?.addEventListener("click", async (e) => {
+            const btnEditar = e.target.closest("[data-gc-editar]");
+            if (btnEditar) {
+                const g = this.vm.grupos.find((item) => String(item.id) === String(btnEditar.dataset.gcEditar));
+                if (g) renderForm(g);
+                return;
+            }
+
+            const btnExcluir = e.target.closest("[data-gc-excluir]");
+            if (btnExcluir) {
+                const id = btnExcluir.dataset.gcExcluir;
+                btnExcluir.disabled = true;
+                try {
+                    await this.vm.excluirGrupo(id);
+                    if (String(editandoId) === String(id)) renderForm(null);
+                    renderLista();
+                    this.popularFiltroGrupos();
+                    this.renderLista();
+                    this.renderDetalhe();
+                    this.mostrarFeedback("Grupo excluído.", "success");
+                } catch (err) {
+                    this.mostrarFeedback(err?.message || "Erro ao excluir grupo.", "danger");
+                    btnExcluir.disabled = false;
+                }
+            }
+        });
     }
 }

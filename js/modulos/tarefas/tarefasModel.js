@@ -47,14 +47,16 @@ export default class Tarefa {
         );
         this.progresso = normalizarProgresso(d.progresso ?? d.Progresso, this.feito);
 
-        const grupoBruto = d.grupoId ?? d.grupo_id ?? d.GrupoId ?? d.GrupoTarefa?.id ?? null;
+        const grupoBruto =
+            d.grupoId ?? d.grupo_id ?? d.GrupoId ?? d.Grupo?.id ?? d.GrupoTarefa?.id ?? null;
         this.grupoId =
             grupoBruto === null || grupoBruto === undefined || grupoBruto === ""
                 ? null
                 : (Number.isNaN(Number(grupoBruto)) ? grupoBruto : Number(grupoBruto));
 
-        this.grupoNome = d.GrupoTarefa?.nome ?? d.grupoNome ?? d.grupo ?? "";
-        this.grupoCor = d.GrupoTarefa?.cor ?? d.grupoCor ?? "";
+        this.grupoNome = d.Grupo?.nome ?? d.GrupoTarefa?.nome ?? d.grupoNome ?? d.grupo ?? "";
+        this.grupoCor = d.Grupo?.cor ?? d.GrupoTarefa?.cor ?? d.grupoCor ?? "";
+        this.grupoIcone = d.Grupo?.icone ?? d.GrupoTarefa?.icone ?? d.grupoIcone ?? "bi-folder2";
         this.notas = String(d.notas ?? d.Notas ?? "").trim();
     }
 

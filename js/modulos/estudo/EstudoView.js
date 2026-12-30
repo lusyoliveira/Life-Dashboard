@@ -11,6 +11,10 @@ import {
   graficoEstudoProgressoAtivos
 } from "../../componentes/graficos/GraficosFactory.js";
 import { CORES_GRAFICOS } from "../../componentes/graficos/coresGraficos.js";
+import {
+  renderEtiquetaComIconeHTML,
+  renderIconeColoridoHTML
+} from "../../Utils/aparencia.js";
 
 const CHAVE_CRONOGRAMA = "estudo_cronograma_semanal_v1";
 const DIAS_CRONOGRAMA = [
@@ -257,7 +261,7 @@ export class EstudoView {
     container.innerHTML = resumoAreas
       .map((area) => {
         const ativa = String(this.filtros.areaId) === String(area.id);
-        const icone = obterIconeArea(area.descricao);
+        const icone = area.icone || obterIconeArea(area.descricao);
         return `
           <div class="col-6 col-md-4 col-xl-2">
             <button
@@ -267,7 +271,9 @@ export class EstudoView {
               title="Filtrar cursos de ${escapar(area.descricao)}"
             >
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <i class="bi ${icone} fs-5 ${ativa ? "text-primary" : "text-body-secondary"}"></i>
+                ${area.cor || area.icone
+                  ? renderIconeColoridoHTML(icone, area.cor, { tamanho: "sm" })
+                  : `<i class="bi ${icone} fs-5 ${ativa ? "text-primary" : "text-body-secondary"}"></i>`}
                 <span class="small text-body-secondary tabular-nums">${area.progresso}%</span>
               </div>
               <div class="fw-semibold text-truncate mb-1">${escapar(area.descricao)}</div>
@@ -493,7 +499,7 @@ export class EstudoView {
 
     container.innerHTML = resumoAreas
       .map((area) => {
-        const icone = obterIconeArea(area.descricao);
+        const icone = area.icone || obterIconeArea(area.descricao);
         const listaCursosHTML = area.cursos.length === 0
           ? `<div class="small text-body-secondary py-3 text-center">Nenhum curso nesta área ainda.</div>`
           : area.cursos
@@ -730,12 +736,14 @@ export class EstudoView {
             }
             const sub = [];
             if (row.Professor) sub.push(escapar(row.Professor));
-            if (row.Plataforma?.descricao) sub.push(escapar(row.Plataforma.descricao));
+            if (row.Plataforma?.descricao) {
+              sub.push(renderEtiquetaComIconeHTML(row.Plataforma, { tamanho: "xs" }));
+            }
             if (row.Certificado) sub.push(`<span class="text-success">Certificado</span>`);
             return `
               <div class="estudo-tabela-titulo">
                 <div class="fw-semibold ${this.vm.ehConcluido(row) ? "text-body-secondary" : ""}">${escapar(titulo)}</div>
-                ${sub.length ? `<div class="small text-body-secondary">${sub.join(" · ")}</div>` : ""}
+                ${sub.length ? `<div class="small text-body-secondary d-flex flex-wrap align-items-center gap-1">${sub.join(" · ")}</div>` : ""}
               </div>
             `;
           }
@@ -743,7 +751,7 @@ export class EstudoView {
         {
           title: "Área",
           data: "Area",
-          render: (data) => `<span class="small">${escapar(data?.descricao || "—")}</span>`
+          render: (data) => `<span class="small">${renderEtiquetaComIconeHTML(data, { fallback: "—", tamanho: "xs" })}</span>`
         },
         {
           title: "Progresso",
@@ -786,7 +794,7 @@ export class EstudoView {
           render: (data, type, row) => {
             const desc = data?.descricao || "—";
             if (type === "sort" || type === "filter") return desc;
-            return `<span class="small fw-medium ${this.classeStatusTexto(row)}">${escapar(desc)}</span>`;
+            return `<span class="small">${renderEtiquetaComIconeHTML(data, { fallback: "—", tamanho: "xs", classeTexto: `fw-medium ${this.classeStatusTexto(row)}` })}</span>`;
           }
         },
         {
@@ -857,7 +865,7 @@ export class EstudoView {
       const li = document.createElement("li");
       li.className = "list-group-item bg-transparent px-0 py-2 border-bottom";
 
-      const icone = obterIconeArea(curso.Area?.descricao);
+      const icone = curso.Area?.icone || obterIconeArea(curso.Area?.descricao);
       const progresso = curso.Progresso;
       const miniatura = utils.renderMiniatura(curso.Capa);
       const dataCompra = this.vm.obterDateLocal(curso.Comprado);
@@ -867,11 +875,11 @@ export class EstudoView {
         <div class="d-flex gap-3 align-items-center">
           ${miniatura
             ? `<img src="${escapar(miniatura)}" alt="${escapar(curso.Descricao)}" class="estudo-home-thumb flex-shrink-0" referrerpolicy="no-referrer">`
-            : `<div class="estudo-home-thumb estudo-home-thumb-fallback flex-shrink-0"><i class="bi ${icone}"></i></div>`
+            : `<div class="estudo-home-thumb estudo-home-thumb-fallback flex-shrink-0">${curso.Area?.cor ? renderIconeColoridoHTML(icone, curso.Area.cor, { tamanho: "sm" }) : `<i class="bi ${icone}"></i>`}</div>`
           }
           <div class="flex-grow-1 min-width-0">
             <div class="fw-semibold small text-truncate">${escapar(curso.Descricao)}</div>
-            <div class="small text-body-secondary mb-1 text-truncate">${escapar(curso.Area?.descricao || "")}${tempo ? ` · ${escapar(tempo)}` : ""}</div>
+            <div class="small text-body-secondary mb-1 d-flex align-items-center gap-1 text-truncate">${curso.Area?.descricao ? renderEtiquetaComIconeHTML(curso.Area, { tamanho: "xs" }) : ""}${tempo ? ` · ${escapar(tempo)}` : ""}</div>
             <div class="d-flex align-items-center gap-2">
               <div class="progress fin-cat-bar flex-grow-1">
                 <div class="progress-bar bg-primary" style="width:${progresso}%;"></div>

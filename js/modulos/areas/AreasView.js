@@ -1,3 +1,12 @@
+import {
+  COR_PADRAO,
+  ICONE_PADRAO,
+  criarElementoIconeColorido,
+  normalizarCor,
+  normalizarIcone,
+  popularSelectIcones
+} from "../../Utils/aparencia.js";
+
 export class AreasView {
   constructor(vm, { onAlterado = null } = {}) {
     this.vm = vm;
@@ -8,11 +17,22 @@ export class AreasView {
     const area = await this.vm.obterAreaPorID(idArea);
     const inputId = document.getElementById("input-id-areas");
     const inputDesc = document.getElementById("descricao-areas");
+    const inputCor = document.getElementById("cor-areas");
+    const selectIcone = document.getElementById("icone-areas");
     const btnCancelar = document.getElementById("cancelar-areas");
 
     if (area?.id && inputId && inputDesc) {
       inputId.value = area.id;
       inputDesc.value = area.Descricao;
+      if (inputCor) {
+        inputCor.value = normalizarCor(area.Cor);
+        inputCor.dispatchEvent(new Event("input"));
+      }
+      if (selectIcone) {
+        if (selectIcone.options.length === 0) popularSelectIcones(selectIcone, area.Icone);
+        selectIcone.value = normalizarIcone(area.Icone);
+        selectIcone.dispatchEvent(new Event("change"));
+      }
       inputDesc.focus();
       if (btnCancelar) btnCancelar.classList.remove("d-none");
     }
@@ -21,11 +41,22 @@ export class AreasView {
   resetarFormulario() {
     const inputId = document.getElementById("input-id-areas");
     const inputDesc = document.getElementById("descricao-areas");
+    const inputCor = document.getElementById("cor-areas");
+    const selectIcone = document.getElementById("icone-areas");
     const botaoArea = document.getElementById("adiciona-areas");
     const btnCancelar = document.getElementById("cancelar-areas");
 
     if (inputId) inputId.value = "";
     if (inputDesc) inputDesc.value = "";
+    if (inputCor) {
+      inputCor.value = COR_PADRAO;
+      inputCor.dispatchEvent(new Event("input"));
+    }
+    if (selectIcone) {
+      if (selectIcone.options.length === 0) popularSelectIcones(selectIcone, ICONE_PADRAO);
+      selectIcone.value = ICONE_PADRAO;
+      selectIcone.dispatchEvent(new Event("change"));
+    }
     if (btnCancelar) btnCancelar.classList.add("d-none");
 
     const icone = botaoArea?.querySelector("i");
@@ -58,9 +89,14 @@ export class AreasView {
       const item = document.createElement("li");
       item.className = "list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-2 border-bottom";
 
+      const info = document.createElement("div");
+      info.className = "d-flex align-items-center gap-2 text-truncate pe-2";
+      info.appendChild(criarElementoIconeColorido(area.Icone, area.Cor, { tamanho: "sm" }));
+
       const nome = document.createElement("span");
-      nome.className = "text-truncate pe-2";
+      nome.className = "text-truncate";
       nome.textContent = area.Descricao;
+      info.appendChild(nome);
 
       const divBotoes = document.createElement("div");
       divBotoes.className = "d-flex gap-1 align-items-center flex-shrink-0";
@@ -99,7 +135,7 @@ export class AreasView {
 
       divBotoes.appendChild(btnEditar);
       divBotoes.appendChild(btnExcluir);
-      item.appendChild(nome);
+      item.appendChild(info);
       item.appendChild(divBotoes);
       elementoDestino.appendChild(item);
     });

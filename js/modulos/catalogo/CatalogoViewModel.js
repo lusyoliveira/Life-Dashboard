@@ -94,15 +94,21 @@ export class CatalogoViewModel {
       titulo.capa,
       {
         id: titulo.tipoId ?? titulo.Tipo?.id ?? null,
-        descricao: titulo.Tipo?.descricao || "Sem tipo"
+        descricao: titulo.Tipo?.descricao || "Sem tipo",
+        cor: titulo.Tipo?.cor ?? titulo.Tipo?.Cor ?? null,
+        icone: titulo.Tipo?.icone ?? titulo.Tipo?.Icone ?? null
       },
       {
         id: titulo.statusId ?? titulo.Status?.id ?? null,
-        descricao: titulo.Status?.descricao || "Sem status"
+        descricao: titulo.Status?.descricao || "Sem status",
+        cor: titulo.Status?.cor ?? titulo.Status?.Cor ?? null,
+        icone: titulo.Status?.icone ?? titulo.Status?.Icone ?? null
       },
       {
         id: titulo.plataformaId ?? titulo.Plataforma?.id ?? null,
-        descricao: titulo.Plataforma?.descricao || "Sem plataforma"
+        descricao: titulo.Plataforma?.descricao || "Sem plataforma",
+        cor: titulo.Plataforma?.cor ?? titulo.Plataforma?.Cor ?? null,
+        icone: titulo.Plataforma?.icone ?? titulo.Plataforma?.Icone ?? null
       },
       titulo.inicio,
       titulo.fim,
@@ -842,21 +848,26 @@ export class CatalogoViewModel {
       Array.from(decadasMapa.entries()).sort((a, b) => b[1] - a[1])[0] || null;
 
     // Resumo detalhado por tipo (cards)
-    const resumoPorTipo = porTipo.labels.map((label, i) => ({
-      tipo: label,
-      total: porTipo.data[i],
-      episodios: porTipo.episodios[i],
-      assistidos: porTipo.assistidos[i],
-      horas: porTipo.horas[i],
-      concluidos: porTipo.concluidos[i],
-      assistindo: porTipo.assistindo[i],
-      planejados: porTipo.planejados[i],
-      pausados: porTipo.pausados[i],
-      dropados: porTipo.dropados[i],
-      mediaScore: porTipo.mediaScore[i],
-      mediaTMDB: porTipo.mediaTMDB[i],
-      reassistidos: porTipo.reassistidos[i]
-    }));
+    const resumoPorTipo = porTipo.labels.map((label, i) => {
+      const refItem = todos.find((t) => (t.Tipo?.descricao || "Sem tipo") === label);
+      return {
+        tipo: label,
+        cor: refItem?.Tipo?.cor ?? null,
+        icone: refItem?.Tipo?.icone ?? null,
+        total: porTipo.data[i],
+        episodios: porTipo.episodios[i],
+        assistidos: porTipo.assistidos[i],
+        horas: porTipo.horas[i],
+        concluidos: porTipo.concluidos[i],
+        assistindo: porTipo.assistindo[i],
+        planejados: porTipo.planejados[i],
+        pausados: porTipo.pausados[i],
+        dropados: porTipo.dropados[i],
+        mediaScore: porTipo.mediaScore[i],
+        mediaTMDB: porTipo.mediaTMDB[i],
+        reassistidos: porTipo.reassistidos[i]
+      };
+    });
 
     // Títulos assistidos por ano (concluídos vs em andamento/outros iniciados)
     const mapaAssistidosAno = new Map();

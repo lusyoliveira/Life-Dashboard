@@ -13,7 +13,9 @@ export class EstudoViewModel {
       curso.capa ?? curso.Capa ?? "",
       {
         id: curso.plataformaId ?? curso.Plataforma?.id ?? null,
-        descricao: curso.Plataforma?.descricao ?? "Desconhecida"
+        descricao: curso.Plataforma?.descricao ?? "Desconhecida",
+        cor: curso.Plataforma?.cor ?? curso.Plataforma?.Cor ?? null,
+        icone: curso.Plataforma?.icone ?? curso.Plataforma?.Icone ?? null
       },
       curso.aulas ?? curso.Aulas ?? 0,
       curso.assistido ?? curso.Assistido ?? 0,
@@ -22,13 +24,17 @@ export class EstudoViewModel {
       curso.professor ?? curso.Professor ?? "",
       {
         id: curso.areaId ?? curso.Area?.id ?? null,
-        descricao: curso.Area?.descricao ?? "Desconhecida"
+        descricao: curso.Area?.descricao ?? "Desconhecida",
+        cor: curso.Area?.cor ?? curso.Area?.Cor ?? null,
+        icone: curso.Area?.icone ?? curso.Area?.Icone ?? null
       },
       curso.comprado ?? curso.Comprado ?? null,
       curso.valor ?? curso.Valor ?? 0,
       {
         id: curso.statusId ?? curso.Status?.id ?? null,
-        descricao: curso.Status?.descricao ?? "Desconhecido"
+        descricao: curso.Status?.descricao ?? "Desconhecido",
+        cor: curso.Status?.cor ?? curso.Status?.Cor ?? null,
+        icone: curso.Status?.icone ?? curso.Status?.Icone ?? null
       },
       curso.certificado ?? curso.Certificado ?? false,
       curso.link ?? curso.Link ?? "",
@@ -131,17 +137,17 @@ export class EstudoViewModel {
 
   ehConcluido(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("conclu") || s.includes("complet") || s.includes("feito");
+    return s.includes("conclu") || s.includes("complet") || s.includes("finaliz");
   }
 
   ehEmAndamento(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("cursando") || s.includes("fazendo");
+    return s.includes("cursando") || s.includes("assistindo") || s.includes("fazendo");
   }
 
   ehCancelado(curso) {
     const s = this.normalizarTexto(curso?.Status?.descricao);
-    return s.includes("cancel") || s.includes("abandonado");
+    return s.includes("cancel") || s.includes("drop");
   }
 
   extrairPartesData(valor) {
@@ -306,6 +312,8 @@ export class EstudoViewModel {
       return {
         id: area.id,
         descricao: area.Descricao,
+        cor: area.Cor ?? area.cor ?? null,
+        icone: area.Icone ?? area.icone ?? null,
         cursos: cursosArea,
         totalCursos: cursosArea.length,
         concluidos,

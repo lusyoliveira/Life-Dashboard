@@ -14,9 +14,13 @@ import {
   calcularHorasEntre
 } from "./cuidadosModel.js";
 
+import { UnidadesViewModel } from "../unidades/UnidadesViewModel.js";
+
 export class CuidadosPessoaisView {
   constructor(viewModel) {
     this.vm = viewModel;
+    this.unidadesVM = new UnidadesViewModel();
+    this.unidades = [];
     this.abaAtiva = "geral";
     this.graficos = {};
     this.modalInstance = null;
@@ -117,11 +121,92 @@ export class CuidadosPessoaisView {
     }, 3500);
   }
 
+  async carregarUnidades() {
+    try {
+      this.unidades = await this.unidadesVM.obterUnidades();
+    } catch {
+      this.unidades = [];
+    }
+    return this.unidades;
+  }
+
+  obterUnidadeRefeicao(item) {
+    if (item?.Unidade && (item.Unidade.sigla || item.Unidade.descricao || item.Unidade.Sigla || item.Unidade.Descricao)) {
+      return {
+        id: item.Unidade.id ?? item.unidadeId ?? null,
+        sigla: item.Unidade.sigla ?? item.Unidade.Sigla ?? "",
+        descricao: item.Unidade.descricao ?? item.Unidade.Descricao ?? ""
+      };
+    }
+    if (item?.unidadeId !== null && item?.unidadeId !== undefined) {
+      const encontrada = this.unidades.find((u) => String(u.id) === String(item.unidadeId));
+      if (encontrada) {
+        return {
+          id: encontrada.id,
+          sigla: encontrada.Sigla,
+          descricao: encontrada.Descricao
+        };
+      }
+    }
+    return null;
+  }
+
+  formatarQuantidadeRefeicao(item) {
+    const qtd = item?.quantidade;
+    if (qtd === null || qtd === undefined || qtd === "") return "";
+    const numero = Number(qtd);
+    const qtdTexto = Number.isFinite(numero)
+      ? formatarNumero(numero, Number.isInteger(numero) ? 0 : 2)
+      : String(qtd);
+    const unidade = this.obterUnidadeRefeicao(item);
+    const rotuloUnidade = unidade ? (unidade.sigla || unidade.descricao) : "";
+    return rotuloUnidade ? `${qtdTexto} ${rotuloUnidade}` : qtdTexto;
+  }
+
+  calcularGastoPorOrigem(r) {
+    const listaHoje = Array.isArray(r?.exerciciosHoje) ? r.exerciciosHoje : [];
+    let smartwatch = 0;
+    let exercicios = 0;
+    let minutosExercicios = 0;
+
+    listaHoje.forEach((item) => {
+      const kcal = Number(item?.caloriasGastas) || 0;
+      if (this.vm.ehRegistroSmartwatch(item)) {
+        smartwatch += kcal;
+      } else {
+        exercicios += kcal;
+        minutosExercicios += Number(item?.duracaoMinutos) || 0;
+      }
+    });
+
+    return { smartwatch, exercicios, minutosExercicios };
+  }
+
+  mostrarErroCarregamento(mensagem) {
+    if (!this.feedbackEl) return;
+    clearTimeout(this.feedbackTimer);
+    const ehErroGenerico = /^bad request$/i.test(String(mensagem || "").trim());
+    const detalheExtra = ehErroGenerico
+      ? ` Verifique o detalhe retornado pelo backend em DevTools → Rede → resumo?data=${this.vm.dataRef} → Resposta (ou no log do servidor Node.js).`
+      : "";
+    this.feedbackEl.className = "alert alert-danger py-3 px-3 small mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2";
+    this.feedbackEl.innerHTML = `
+      <div>
+        <strong class="d-block mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Não foi possível carregar os dados de ${escaparHTML(formatarDataBR(this.vm.dataRef))}.</strong>
+        <span>${escaparHTML(mensagem)}${escaparHTML(detalheExtra)}</span>
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" data-cp-action="tentar-novamente">
+        <i class="bi bi-arrow-clockwise me-1"></i>Tentar novamente
+      </button>
+    `;
+  }
+
   async recarregar(data = this.vm.dataRef) {
     try {
       this.loadingEl.classList.remove("d-none");
       this.conteudoEl.classList.add("d-none");
-      await this.vm.carregarResumo(data);
+      this.feedbackEl.className = "d-none mb-3";
+      await Promise.all([this.vm.carregarResumo(data), this.carregarUnidades()]);
       this.renderizarTudo();
       this.loadingEl.classList.add("d-none");
       this.conteudoEl.classList.remove("d-none");
@@ -129,7 +214,7 @@ export class CuidadosPessoaisView {
     } catch (erro) {
       this.loadingEl.classList.add("d-none");
       this.conteudoEl.classList.add("d-none");
-      this.mostrarFeedback(erro?.message || "Erro ao carregar cuidados pessoais.", "danger");
+      this.mostrarErroCarregamento(erro?.message || "Erro ao carregar cuidados pessoais.");
     }
   }
 
@@ -150,6 +235,7 @@ export class CuidadosPessoaisView {
     const habitosFeitos = r.habitos.filter((h) => h.concluidoHoje).length;
     const pctHabitos = habitosTotal ? Math.round((habitosFeitos / habitosTotal) * 100) : 0;
 
+    const { smartwatch, exercicios, minutosExercicios } = this.calcularGastoPorOrigem(r);
     document.getElementById("cp-kpis-geral").innerHTML = `
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="card h-100 bg-body-tertiary border">
@@ -184,12 +270,12 @@ export class CuidadosPessoaisView {
         <div class="card h-100 bg-body-tertiary border">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small text-body-secondary">Exercícios hoje</span>
+              <span class="small text-body-secondary">Calorias gastas hoje</span>
               <i class="bi bi-fire text-danger"></i>
             </div>
             <div class="fs-3 fw-bold tabular-nums">-${formatarNumero(r.totalCaloriasGastas)} kcal</div>
             <div class="small text-body-secondary mt-1 tabular-nums">
-              ${r.totalMinutosExercicioDia} min · Saldo ${formatarNumero(r.saldoCalorico)} kcal
+              ${smartwatch > 0 ? `Smartwatch ${formatarNumero(smartwatch)} kcal · ` : ""}${minutosExercicios} min treino · Saldo ${formatarNumero(r.saldoCalorico)} kcal
             </div>
           </div>
         </div>
@@ -252,9 +338,17 @@ export class CuidadosPessoaisView {
           <div class="progress-bar bg-warning" role="progressbar" style="width: ${pctCal}%;"></div>
         </div>
       </div>
-      <div class="d-flex flex-wrap justify-content-between align-items-center small text-body-secondary border-top pt-2 tabular-nums">
-        <span>Gasto em exercícios: <strong class="text-body-emphasis">${formatarNumero(r.totalCaloriasGastas)} kcal</strong></span>
-        <span>Saldo líquido: <strong class="text-body-emphasis">${formatarNumero(r.saldoCalorico)} kcal</strong></span>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-body-secondary border-top pt-2 tabular-nums">
+        <span>
+          Gasto do dia: <strong class="text-body-emphasis">${formatarNumero(r.totalCaloriasGastas)} kcal</strong>
+          ${smartwatch > 0 || exercicios > 0 ? ` (Smartwatch ${formatarNumero(smartwatch)} · Exercícios ${formatarNumero(exercicios)})` : ""}
+        </span>
+        <div class="d-flex align-items-center gap-2">
+          <span>Saldo: <strong class="text-body-emphasis">${formatarNumero(r.saldoCalorico)} kcal</strong></span>
+          <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 text-nowrap" data-cp-action="registrar-gasto-dia">
+            <i class="bi bi-smartwatch me-1"></i>${smartwatch > 0 ? "Editar gasto" : "Smartwatch"}
+          </button>
+        </div>
       </div>
     `;
 
@@ -381,6 +475,7 @@ export class CuidadosPessoaisView {
 
   // ---------------- ABA 3: REFEIÇÕES E EXERCÍCIOS ----------------
   renderizarCaloriasEExercicios(r) {
+    const { smartwatch, exercicios } = this.calcularGastoPorOrigem(r);
     document.getElementById("cp-calorias-resumo").innerHTML = `
       <div class="col-12 col-md-4">
         <div class="card bg-body-tertiary border h-100">
@@ -392,9 +487,19 @@ export class CuidadosPessoaisView {
       </div>
       <div class="col-12 col-md-4">
         <div class="card bg-body-tertiary border h-100">
-          <div class="card-body">
-            <div class="small text-body-secondary">Gasto em exercícios</div>
-            <div class="fs-3 fw-bold tabular-nums text-danger mt-1">-${formatarNumero(r.totalCaloriasGastas)} kcal</div>
+          <div class="card-body d-flex flex-column justify-content-between gap-2">
+            <div>
+              <div class="small text-body-secondary">Gasto calórico do dia</div>
+              <div class="fs-3 fw-bold tabular-nums text-danger mt-1">-${formatarNumero(r.totalCaloriasGastas)} kcal</div>
+              <div class="small text-body-secondary tabular-nums mt-1">
+                Smartwatch: ${formatarNumero(smartwatch)} kcal · Exercícios: ${formatarNumero(exercicios)} kcal
+              </div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" data-cp-action="registrar-gasto-dia">
+                <i class="bi bi-smartwatch me-1"></i>${smartwatch > 0 ? "Editar gasto do dia" : "Registrar gasto do dia"}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -426,17 +531,27 @@ export class CuidadosPessoaisView {
             <div class="list-group list-group-flush flex-grow-1">
               ${itens.length === 0
                 ? `<div class="list-group-item bg-transparent small text-body-secondary py-4 text-center">Nenhum item registrado.</div>`
-                : itens.map((item) => `
-                  <div class="list-group-item bg-transparent d-flex justify-content-between align-items-start gap-2">
-                    <div class="min-width-0">
-                      <div class="fw-semibold small">${escaparHTML(item.descricao)}</div>
-                      <div class="small text-body-secondary tabular-nums">${item.horario ? `${escaparHTML(item.horario)} · ` : ""}${formatarNumero(item.calorias)} kcal</div>
+                : itens.map((item) => {
+                  const qtdTxt = this.formatarQuantidadeRefeicao(item);
+                  return `
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-start gap-2">
+                      <div class="min-width-0">
+                        <div class="fw-semibold small">${escaparHTML(item.descricao)}</div>
+                        <div class="small text-body-secondary tabular-nums">
+                          ${item.horario ? `${escaparHTML(item.horario)} · ` : ""}${qtdTxt ? `${escaparHTML(qtdTxt)} · ` : ""}${formatarNumero(item.calorias)} kcal
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <button type="button" class="btn btn-link btn-sm text-body-secondary p-0" data-cp-action="editar-refeicao" data-id="${item.id}" title="Editar refeição">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm text-danger p-0" data-cp-action="excluir-refeicao" data-id="${item.id}" title="Remover">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
                     </div>
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0" data-cp-action="excluir-refeicao" data-id="${item.id}" title="Remover">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  </div>
-                `).join("")}
+                  `;
+                }).join("")}
             </div>
           </div>
         </div>
@@ -460,22 +575,36 @@ export class CuidadosPessoaisView {
             </tr>
           </thead>
           <tbody>
-            ${listaEx.slice(0, 12).map((e) => `
-              <tr>
-                <td class="ps-3 small text-body-secondary tabular-nums text-nowrap">${formatarDataCurtaBR(e.data)}</td>
-                <td>
-                  <div class="fw-semibold small">${escaparHTML(e.atividade)}</div>
-                  <div class="small text-body-secondary">${escaparHTML(e.categoria)} · ${INTENSIDADE_LABEL[e.intensidade] || e.intensidade}</div>
-                </td>
-                <td class="text-end small tabular-nums text-nowrap">${e.duracaoMinutos} min</td>
-                <td class="text-end small fw-semibold tabular-nums text-nowrap text-danger">-${formatarNumero(e.caloriasGastas)} kcal</td>
-                <td class="text-end pe-3">
-                  <button type="button" class="btn btn-link btn-sm text-danger p-0" data-cp-action="excluir-exercicio" data-id="${e.id}" title="Excluir">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </td>
-              </tr>
-            `).join("")}
+            ${listaEx.slice(0, 15).map((e) => {
+              const ehSmartwatch = this.vm.ehRegistroSmartwatch(e);
+              return `
+                <tr>
+                  <td class="ps-3 small text-body-secondary tabular-nums text-nowrap">${formatarDataCurtaBR(e.data)}</td>
+                  <td>
+                    <div class="fw-semibold small d-flex align-items-center gap-1">
+                      ${ehSmartwatch ? `<i class="bi bi-smartwatch text-danger" title="Smartwatch"></i>` : ""}
+                      <span>${escaparHTML(e.atividade)}</span>
+                    </div>
+                    <div class="small text-body-secondary">
+                      ${ehSmartwatch ? "Leitura diária (Smartwatch)" : `${escaparHTML(e.categoria)} · ${INTENSIDADE_LABEL[e.intensidade] || e.intensidade}`}
+                      ${e.observacao ? ` · ${escaparHTML(e.observacao)}` : ""}
+                    </div>
+                  </td>
+                  <td class="text-end small tabular-nums text-nowrap">${ehSmartwatch && Number(e.duracaoMinutos) <= 1 ? "Dia todo" : `${e.duracaoMinutos} min`}</td>
+                  <td class="text-end small fw-semibold tabular-nums text-nowrap text-danger">-${formatarNumero(e.caloriasGastas)} kcal</td>
+                  <td class="text-end pe-3 text-nowrap">
+                    ${ehSmartwatch ? `
+                      <button type="button" class="btn btn-link btn-sm text-body-secondary p-0 me-2" data-cp-action="registrar-gasto-dia" data-data="${escaparHTML(e.data)}" title="Editar gasto do dia">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    ` : ""}
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0" data-cp-action="excluir-exercicio" data-id="${e.id}" title="Excluir">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
           </tbody>
         </table>
       `;
@@ -857,7 +986,7 @@ export class CuidadosPessoaisView {
   }
 
   // ---------------- MODAL E AÇÕES ----------------
-  abrirModal(titulo, bodyHtml, labelConfirmar, aoConfirmar) {
+  abrirModal(titulo, bodyHtml, labelConfirmar, aoConfirmar, { classeConfirmar = "btn-primary" } = {}) {
     const modalEl = document.getElementById("modalAcao");
     const tituloEl = document.getElementById("modalAcaoTitulo");
     const bodyEl = document.getElementById("modalAcaoBody");
@@ -867,6 +996,7 @@ export class CuidadosPessoaisView {
     tituloEl.textContent = titulo;
     bodyEl.innerHTML = bodyHtml;
     btnConfirmar.textContent = labelConfirmar || "Salvar";
+    btnConfirmar.className = `btn ${classeConfirmar}`;
 
     if (this.modalConfirmHandler) {
       btnConfirmar.removeEventListener("click", this.modalConfirmHandler);
@@ -876,7 +1006,9 @@ export class CuidadosPessoaisView {
     this.modalConfirmHandler = async () => {
       try {
         btnConfirmar.disabled = true;
-        await aoConfirmar(bodyEl);
+        if (aoConfirmar) {
+          await aoConfirmar(bodyEl);
+        }
         this.modalInstance.hide();
         this.renderizarTudo();
         requestAnimationFrame(() => this.renderizarGraficos());
@@ -888,10 +1020,402 @@ export class CuidadosPessoaisView {
     };
     btnConfirmar.addEventListener("click", this.modalConfirmHandler);
     this.modalInstance.show();
+    return bodyEl;
+  }
+
+  abrirModalRefeicao(refeicao = null, tipoPadrao = "cafe_manha") {
+    const ehEdicao = Boolean(refeicao && refeicao.id !== undefined && refeicao.id !== null);
+    const tipoAtual = refeicao?.tipoRefeicao || tipoPadrao || "cafe_manha";
+    const dataAtual = refeicao?.data || this.vm.dataRef;
+    const horaAtual = refeicao?.horario || "";
+    const descAtual = refeicao?.descricao || "";
+    const kcalAtual = refeicao?.calorias ?? "";
+    const qtdAtual = refeicao?.quantidade ?? 1;
+    const unidadeIdAtual = refeicao?.unidadeId ?? refeicao?.Unidade?.id ?? "";
+
+    const unidadesAtivas = this.unidades.filter(
+      (u) => u.Ativo || String(u.id) === String(unidadeIdAtual)
+    );
+    const opcoesUnidade = unidadesAtivas
+      .map(
+        (u) =>
+          `<option value="${escaparHTML(u.id)}" data-frac="${u.PermiteFracionado ? "1" : "0"}" ${
+            String(u.id) === String(unidadeIdAtual) ? "selected" : ""
+          }>${escaparHTML(u.Descricao)} (${escaparHTML(u.Sigla)})${u.Ativo ? "" : " — inativa"}</option>`
+      )
+      .join("");
+
+    const bodyEl = this.abrirModal(
+      ehEdicao ? "Editar refeição" : "Registrar refeição",
+      `
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="cp-r-tipo">Refeição</label>
+            <select class="form-select" id="cp-r-tipo">
+              ${REFEICOES_META.map((m) => `<option value="${m.key}" ${m.key === tipoAtual ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="cp-r-data">Data</label>
+            <input type="date" class="form-control" id="cp-r-data" value="${escaparHTML(dataAtual)}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="cp-r-hora">Horário</label>
+            <input type="time" class="form-control" id="cp-r-hora" value="${escaparHTML(horaAtual)}">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label" for="cp-r-desc">Descrição dos alimentos</label>
+            <input type="text" class="form-control" id="cp-r-desc" placeholder="Ex.: Ovos mexidos, pão integral e café" value="${escaparHTML(descAtual)}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="cp-r-kcal">Calorias (kcal)</label>
+            <input type="number" class="form-control" id="cp-r-kcal" min="0" step="1" placeholder="450" value="${escaparHTML(kcalAtual)}">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="cp-r-qtd">Quantidade</label>
+            <input type="number" class="form-control" id="cp-r-qtd" min="0" step="any" value="${escaparHTML(qtdAtual)}">
+            <div class="form-text" id="cp-r-qtd-hint"></div>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label" for="cp-r-unidade">Unidade de medida</label>
+            <div class="input-group">
+              <select class="form-select" id="cp-r-unidade">
+                <option value="">Selecione...</option>
+                ${opcoesUnidade}
+              </select>
+              <button type="button" class="btn btn-outline-secondary" id="cp-btn-nova-unidade-rapida" title="Gerenciar unidades de medida">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+            </div>
+            ${
+              unidadesAtivas.length === 0
+                ? `<div class="form-text text-warning">Cadastre uma unidade pelo botão + ao lado.</div>`
+                : ""
+            }
+          </div>
+        </div>
+      `,
+      ehEdicao ? "Salvar alterações" : "Registrar",
+      async (el) => {
+        const descricao = el.querySelector("#cp-r-desc").value.trim();
+        const calorias = Number(el.querySelector("#cp-r-kcal").value);
+        const quantidadeBruta = el.querySelector("#cp-r-qtd").value;
+        const quantidade = Number(quantidadeBruta);
+        const unidadeIdBruto = el.querySelector("#cp-r-unidade").value;
+
+        if (!descricao) throw new Error("Informe a descrição da refeição.");
+        if (!Number.isFinite(calorias) || calorias < 0) throw new Error("Informe calorias válidas.");
+        if (quantidadeBruta === "" || !Number.isFinite(quantidade) || quantidade < 0) {
+          throw new Error("Informe uma quantidade válida.");
+        }
+        if (!unidadeIdBruto) throw new Error("Selecione a unidade de medida.");
+
+        const unidadeSel = this.unidades.find((u) => String(u.id) === String(unidadeIdBruto));
+        const quantidadeFinal = unidadeSel && !unidadeSel.PermiteFracionado ? Math.round(quantidade) : quantidade;
+
+        const payload = {
+          tipoRefeicao: el.querySelector("#cp-r-tipo").value,
+          data: el.querySelector("#cp-r-data").value,
+          horario: el.querySelector("#cp-r-hora").value,
+          descricao,
+          calorias,
+          quantidade: quantidadeFinal,
+          unidadeId: Number.isNaN(Number(unidadeIdBruto)) ? unidadeIdBruto : Number(unidadeIdBruto)
+        };
+
+        if (ehEdicao) {
+          await this.vm.atualizarRefeicao(refeicao.id, payload);
+          this.mostrarFeedback("Refeição atualizada com sucesso.");
+        } else {
+          await this.vm.criarRefeicao(payload);
+          this.mostrarFeedback("Refeição registrada.");
+        }
+      }
+    );
+
+    if (!bodyEl) return;
+
+    const selectUnidade = bodyEl.querySelector("#cp-r-unidade");
+    const inputQtd = bodyEl.querySelector("#cp-r-qtd");
+    const hintQtd = bodyEl.querySelector("#cp-r-qtd-hint");
+
+    const atualizarRegraFracionado = () => {
+      const opt = selectUnidade?.selectedOptions?.[0];
+      if (!opt || !opt.value) {
+        if (inputQtd) inputQtd.step = "any";
+        if (hintQtd) hintQtd.textContent = "";
+        return;
+      }
+      const permiteFrac = opt.dataset.frac === "1";
+      if (inputQtd) {
+        inputQtd.step = permiteFrac ? "any" : "1";
+        if (!permiteFrac && inputQtd.value !== "") {
+          const val = Number(inputQtd.value);
+          if (Number.isFinite(val) && !Number.isInteger(val)) {
+            inputQtd.value = String(Math.round(val));
+          }
+        }
+      }
+      if (hintQtd) {
+        hintQtd.textContent = permiteFrac
+          ? "Esta unidade permite valores fracionados."
+          : "Esta unidade aceita apenas números inteiros.";
+      }
+    };
+
+    selectUnidade?.addEventListener("change", atualizarRegraFracionado);
+    atualizarRegraFracionado();
+
+    bodyEl.querySelector("#cp-btn-nova-unidade-rapida")?.addEventListener("click", () => {
+      const rascunho = {
+        ...(ehEdicao ? { id: refeicao.id } : {}),
+        tipoRefeicao: bodyEl.querySelector("#cp-r-tipo").value,
+        data: bodyEl.querySelector("#cp-r-data").value,
+        horario: bodyEl.querySelector("#cp-r-hora").value,
+        descricao: bodyEl.querySelector("#cp-r-desc").value,
+        calorias: bodyEl.querySelector("#cp-r-kcal").value,
+        quantidade: bodyEl.querySelector("#cp-r-qtd").value,
+        unidadeId: bodyEl.querySelector("#cp-r-unidade").value
+      };
+      this.abrirModalGerenciarUnidades({
+        aoFechar: () => this.abrirModalRefeicao(rascunho, rascunho.tipoRefeicao)
+      });
+    });
+  }
+
+  abrirModalGerenciarUnidades({ aoFechar = null } = {}) {
+    let editandoId = null;
+
+    const bodyEl = this.abrirModal(
+      "Gerenciar unidades de medida",
+      `
+        <div id="cp-unidade-form-wrap"></div>
+        <div class="small fw-semibold text-body-secondary mb-2">Unidades cadastradas</div>
+        <div class="list-group list-group-flush border rounded" id="cp-unidade-lista"></div>
+      `,
+      "Fechar",
+      async () => {
+        if (typeof aoFechar === "function") {
+          setTimeout(() => aoFechar(), 250);
+        }
+      },
+      { classeConfirmar: "btn-secondary" }
+    );
+
+    if (!bodyEl) return;
+
+    const renderLista = () => {
+      const listaEl = bodyEl.querySelector("#cp-unidade-lista");
+      if (!listaEl) return;
+      if (this.unidades.length === 0) {
+        listaEl.innerHTML = `<div class="list-group-item bg-transparent small text-body-secondary text-center py-3">Nenhuma unidade cadastrada.</div>`;
+        return;
+      }
+      listaEl.innerHTML = this.unidades
+        .map(
+          (u) => `
+            <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-2 py-2">
+              <div class="min-width-0">
+                <div class="fw-semibold small ${u.Ativo ? "" : "text-body-secondary text-decoration-line-through"}">
+                  ${escaparHTML(u.Descricao)} <span class="text-body-secondary fw-normal">(${escaparHTML(u.Sigla)})</span>
+                </div>
+                <div class="small text-body-secondary">
+                  ${u.PermiteFracionado ? "Permite fracionado" : "Somente inteiro"} · ${u.Ativo ? "Ativa" : "Inativa"}
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-un-editar="${escaparHTML(u.id)}" title="Editar unidade">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-un-excluir="${escaparHTML(u.id)}" title="Excluir unidade">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+    };
+
+    const renderForm = (unidade = null) => {
+      const formWrap = bodyEl.querySelector("#cp-unidade-form-wrap");
+      if (!formWrap) return;
+      editandoId = unidade?.id ?? null;
+
+      formWrap.innerHTML = `
+        <form id="cp-form-unidade" class="border rounded p-3 bg-body-tertiary mb-3" novalidate>
+          <div class="small fw-semibold mb-2">${editandoId ? "Editar unidade" : "Nova unidade"}</div>
+          <div class="row g-2 mb-2">
+            <div class="col-4 col-sm-3">
+              <label class="form-label small mb-1" for="cp-un-sigla">Sigla</label>
+              <input type="text" class="form-control form-control-sm" id="cp-un-sigla" maxlength="3" placeholder="xic" value="${escaparHTML(unidade?.Sigla ?? "")}" required>
+            </div>
+            <div class="col-8 col-sm-9">
+              <label class="form-label small mb-1" for="cp-un-desc">Descrição</label>
+              <input type="text" class="form-control form-control-sm" id="cp-un-desc" maxlength="60" placeholder="Ex.: Xícara, Grama, Colher..." value="${escaparHTML(unidade?.Descricao ?? "")}" required>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-3 mb-2">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="cp-un-frac" ${unidade ? (unidade.PermiteFracionado ? "checked" : "") : "checked"}>
+              <label class="form-check-label small" for="cp-un-frac">Permite fracionado</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="cp-un-ativo" ${unidade ? (unidade.Ativo ? "checked" : "") : "checked"}>
+              <label class="form-check-label small" for="cp-un-ativo">Ativa</label>
+            </div>
+          </div>
+          <div class="alert alert-danger py-2 px-3 small d-none mb-2" id="cp-un-erro" role="alert"></div>
+          <div class="d-flex justify-content-end gap-2">
+            ${editandoId ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="cp-un-cancelar">Cancelar edição</button>` : ""}
+            <button type="submit" class="btn btn-primary btn-sm" id="cp-un-salvar">
+              <i class="bi bi-check-lg me-1"></i>${editandoId ? "Atualizar" : "Salvar unidade"}
+            </button>
+          </div>
+        </form>
+      `;
+
+      const form = formWrap.querySelector("#cp-form-unidade");
+      const erroEl = formWrap.querySelector("#cp-un-erro");
+
+      formWrap.querySelector("#cp-un-cancelar")?.addEventListener("click", () => renderForm(null));
+
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const sigla = formWrap.querySelector("#cp-un-sigla").value.trim().slice(0, 3);
+        const descricao = formWrap.querySelector("#cp-un-desc").value.trim().slice(0, 60);
+        const permiteFracionado = formWrap.querySelector("#cp-un-frac").checked;
+        const ativo = formWrap.querySelector("#cp-un-ativo").checked;
+        const btnSalvar = formWrap.querySelector("#cp-un-salvar");
+
+        if (!sigla || !descricao) {
+          if (erroEl) {
+            erroEl.textContent = "Informe a sigla (até 3 caracteres) e a descrição da unidade.";
+            erroEl.classList.remove("d-none");
+          }
+          return;
+        }
+
+        if (btnSalvar) btnSalvar.disabled = true;
+        try {
+          this.unidades = await this.unidadesVM.salvarUnidade({
+            id: editandoId || undefined,
+            sigla,
+            descricao,
+            permiteFracionado,
+            ativo
+          });
+          renderLista();
+          renderForm(null);
+          this.renderizarTudo();
+          this.mostrarFeedback(editandoId ? "Unidade atualizada." : "Unidade cadastrada.");
+        } catch (err) {
+          if (erroEl) {
+            erroEl.textContent = err?.message || "Erro ao salvar unidade.";
+            erroEl.classList.remove("d-none");
+          }
+        } finally {
+          if (btnSalvar) btnSalvar.disabled = false;
+        }
+      });
+    };
+
+    renderForm(null);
+    renderLista();
+
+    bodyEl.querySelector("#cp-unidade-lista")?.addEventListener("click", async (e) => {
+      const btnEditar = e.target.closest("[data-un-editar]");
+      if (btnEditar) {
+        const u = this.unidades.find((item) => String(item.id) === String(btnEditar.dataset.unEditar));
+        if (u) renderForm(u);
+        return;
+      }
+
+      const btnExcluir = e.target.closest("[data-un-excluir]");
+      if (btnExcluir) {
+        const id = btnExcluir.dataset.unExcluir;
+        btnExcluir.disabled = true;
+        try {
+          this.unidades = await this.unidadesVM.excluirUnidade(id);
+          if (String(editandoId) === String(id)) renderForm(null);
+          renderLista();
+          this.renderizarTudo();
+          this.mostrarFeedback("Unidade removida.");
+        } catch (err) {
+          this.mostrarFeedback(err?.message || "Erro ao remover unidade.", "danger");
+          btnExcluir.disabled = false;
+        }
+      }
+    });
+  }
+
+  abrirModalGastoDiario(dataAlvo = this.vm.dataRef) {
+    const dataRef = dataAlvo || this.vm.dataRef;
+    const existente = this.vm.obterGastoSmartwatchPorData(dataRef);
+    const kcalInicial = existente?.caloriasGastas ?? "";
+    const duracaoInicial = existente && Number(existente.duracaoMinutos) > 1 ? existente.duracaoMinutos : "";
+    const obsInicial = existente?.observacao ?? "";
+
+    this.abrirModal(
+      existente ? "Editar gasto calórico do dia (Smartwatch)" : "Registrar gasto calórico do dia (Smartwatch)",
+      `
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="small text-body-secondary">
+              Informe o total de calorias gastas exibido pelo seu smartwatch no dia. Se já existir um registro nesta data, ele será atualizado.
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="cp-sw-data">Data</label>
+            <input type="date" class="form-control" id="cp-sw-data" value="${escaparHTML(dataRef)}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="cp-sw-kcal">Calorias gastas (kcal)</label>
+            <input type="number" class="form-control" id="cp-sw-kcal" min="0" step="1" placeholder="Ex.: 2150" value="${escaparHTML(kcalInicial)}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="cp-sw-dur">Minutos ativos (opc.)</label>
+            <input type="number" class="form-control" id="cp-sw-dur" min="1" step="1" placeholder="Ex.: 65" value="${escaparHTML(duracaoInicial)}">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="cp-sw-obs">Observação (opcional)</label>
+            <input type="text" class="form-control" id="cp-sw-obs" placeholder="Ex.: 8.400 passos, Apple Watch / Garmin" value="${escaparHTML(obsInicial)}">
+          </div>
+        </div>
+      `,
+      existente ? "Atualizar gasto" : "Salvar gasto do dia",
+      async (el) => {
+        const data = el.querySelector("#cp-sw-data").value || dataRef;
+        const kcalRaw = el.querySelector("#cp-sw-kcal").value;
+        if (kcalRaw === "") throw new Error("Informe as calorias gastas no dia.");
+        const caloriasGastas = Number(kcalRaw);
+        const durRaw = el.querySelector("#cp-sw-dur").value;
+        const duracaoMinutos = durRaw !== "" ? Number(durRaw) : 1;
+        const observacao = el.querySelector("#cp-sw-obs").value;
+
+        await this.vm.salvarGastoDiarioSmartwatch({
+          data,
+          caloriasGastas,
+          duracaoMinutos,
+          observacao
+        });
+        this.mostrarFeedback("Gasto calórico diário registrado com sucesso.");
+      }
+    );
   }
 
   async executarAcao(acao, dataset = {}) {
     try {
+      if (acao === "tentar-novamente") {
+        await this.recarregar(this.vm.dataRef);
+        return;
+      }
+
+      if (acao === "registrar-gasto-dia") {
+        this.abrirModalGastoDiario(dataset.data || this.vm.dataRef);
+        return;
+      }
+
       if (acao === "novo-habito") {
         this.abrirModal(
           "Novo hábito",
@@ -940,47 +1464,21 @@ export class CuidadosPessoaisView {
       }
 
       if (acao === "nova-refeicao") {
-        const tipoPadrao = dataset.tipo || "cafe_manha";
-        this.abrirModal(
-          "Registrar refeição",
-          `
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label">Refeição</label>
-                <select class="form-select" id="cp-r-tipo">
-                  ${REFEICOES_META.map((m) => `<option value="${m.key}" ${m.key === tipoPadrao ? "selected" : ""}>${m.label}</option>`).join("")}
-                </select>
-              </div>
-              <div class="col-md-3">
-                <label class="form-label">Data</label>
-                <input type="date" class="form-control" id="cp-r-data" value="${this.vm.dataRef}">
-              </div>
-              <div class="col-md-3">
-                <label class="form-label">Horário</label>
-                <input type="time" class="form-control" id="cp-r-hora">
-              </div>
-              <div class="col-md-8">
-                <label class="form-label">Descrição dos alimentos</label>
-                <input type="text" class="form-control" id="cp-r-desc" placeholder="Ex.: Ovos mexidos, pão integral e café">
-              </div>
-              <div class="col-md-4">
-                <label class="form-label">Calorias (kcal)</label>
-                <input type="number" class="form-control" id="cp-r-kcal" min="0" step="1" placeholder="450">
-              </div>
-            </div>
-          `,
-          "Registrar",
-          async (el) => {
-            await this.vm.criarRefeicao({
-              tipoRefeicao: el.querySelector("#cp-r-tipo").value,
-              data: el.querySelector("#cp-r-data").value,
-              horario: el.querySelector("#cp-r-hora").value,
-              descricao: el.querySelector("#cp-r-desc").value,
-              calorias: Number(el.querySelector("#cp-r-kcal").value)
-            });
-            this.mostrarFeedback("Refeição registrada.");
-          }
-        );
+        this.abrirModalRefeicao(null, dataset.tipo || "cafe_manha");
+        return;
+      }
+
+      if (acao === "editar-refeicao") {
+        const todas = this.vm.resumo?.todasRefeicoes || this.vm.resumo?.refeicoesHoje || [];
+        const refeicao = todas.find((item) => String(item.id) === String(dataset.id));
+        if (refeicao) {
+          this.abrirModalRefeicao(refeicao);
+        }
+        return;
+      }
+
+      if (acao === "gerenciar-unidades") {
+        this.abrirModalGerenciarUnidades();
         return;
       }
 

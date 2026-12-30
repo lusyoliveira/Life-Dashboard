@@ -157,9 +157,14 @@
           <h2 class="h5 mb-0 fw-semibold">Três refeições do dia</h2>
           <div class="small text-body-secondary">Registre as calorias consumidas em café da manhã, almoço e jantar</div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="nova-refeicao">
-          <i class="bi bi-plus-lg me-1"></i>Registrar refeição
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-cp-action="gerenciar-unidades">
+            <i class="bi bi-rulers me-1"></i>Unidades
+          </button>
+          <button type="button" class="btn btn-primary btn-sm text-nowrap" data-cp-action="nova-refeicao">
+            <i class="bi bi-plus-lg me-1"></i>Registrar refeição
+          </button>
+        </div>
       </div>
 
       <div class="row g-3 mb-4 align-items-stretch" id="cp-refeicoes-grid"></div>

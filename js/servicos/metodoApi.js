@@ -1,7 +1,7 @@
 import { fetchAutenticado } from "./authService.js";
 
 const urlBase = 'http://localhost:3000';
-//const urlBase = ''
+
 const api = {
     async buscarDados(endpoint) {
         

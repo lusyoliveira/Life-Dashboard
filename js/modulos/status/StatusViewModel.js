@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Status from "../status/statusModel.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 export class StatusViewModel {
   constructor(endpoint = "status") {
@@ -19,7 +20,9 @@ export class StatusViewModel {
       .map((estado) => new Status(
         estado.id,
         estado.descricao,
-        estado.tipo
+        estado.tipo,
+        estado.cor ?? estado.Cor ?? COR_PADRAO,
+        estado.icone ?? estado.Icone ?? ICONE_PADRAO
       ));
 
     return this.status;
@@ -32,7 +35,9 @@ export class StatusViewModel {
     return new Status(
       status.id,
       status.descricao,
-      status.tipo
+      status.tipo,
+      status.cor ?? status.Cor ?? COR_PADRAO,
+      status.icone ?? status.Icone ?? ICONE_PADRAO
     );
   }
 
@@ -41,7 +46,9 @@ export class StatusViewModel {
     const payload = {
       id: status.id || undefined,
       descricao: String(status.descricao ?? status.Descricao ?? "").trim(),
-      tipo
+      tipo,
+      cor: normalizarCor(status.cor ?? status.Cor ?? COR_PADRAO),
+      icone: normalizarIcone(status.icone ?? status.Icone ?? ICONE_PADRAO)
     };
 
     if (status.id) {

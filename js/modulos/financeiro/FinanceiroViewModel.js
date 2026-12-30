@@ -26,7 +26,9 @@ function mapearTransacao(t) {
         t.Categoria
             ? {
                 id: t.categoriaId ?? t.Categoria.id,
-                descricao: t.Categoria.descricao || "Sem categoria"
+                descricao: t.Categoria.descricao || "Sem categoria",
+                cor: t.Categoria.cor ?? t.Categoria.Cor ?? null,
+                icone: t.Categoria.icone ?? t.Categoria.Icone ?? null
             }
             : null,
         t.ContaDestino
@@ -367,11 +369,22 @@ export class FinanceiroViewModel {
         for (const t of filtradas) {
             const nome = t.Categoria?.descricao || "Sem categoria";
             const valorAbs = Math.abs(Number(t.Valor) || 0);
-            mapa.set(nome, (mapa.get(nome) || 0) + valorAbs);
+            const atual = mapa.get(nome) || {
+                valor: 0,
+                cor: t.Categoria?.cor ?? null,
+                icone: t.Categoria?.icone ?? null
+            };
+            atual.valor += valorAbs;
+            mapa.set(nome, atual);
         }
 
         const ordenados = Array.from(mapa.entries())
-            .map(([descricao, valor]) => ({ descricao, valor: Number(valor.toFixed(2)) }))
+            .map(([descricao, info]) => ({
+                descricao,
+                valor: Number(info.valor.toFixed(2)),
+                cor: info.cor,
+                icone: info.icone
+            }))
             .filter((item) => item.valor > 0)
             .sort((a, b) => b.valor - a.valor);
 

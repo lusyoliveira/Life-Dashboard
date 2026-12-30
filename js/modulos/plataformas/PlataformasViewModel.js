@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Plataforma from "../plataformas/plataformasModel.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 export class PlataformaViewModel {
   constructor(endpoint = "plataformas") {
@@ -19,7 +20,9 @@ export class PlataformaViewModel {
       .map((plataforma) => new Plataforma(
         plataforma.id,
         plataforma.descricao,
-        plataforma.tipo
+        plataforma.tipo,
+        plataforma.cor ?? plataforma.Cor ?? COR_PADRAO,
+        plataforma.icone ?? plataforma.Icone ?? ICONE_PADRAO
       ));
 
     return this.plataformas;
@@ -28,7 +31,13 @@ export class PlataformaViewModel {
   async obterPlataformaPorID(plataformaID) {
     const plataforma = await api.buscarDadosPorId(plataformaID, this.endpoint);
     if (!plataforma || !plataforma.id) return null;
-    return new Plataforma(plataforma.id, plataforma.descricao, plataforma.tipo);
+    return new Plataforma(
+      plataforma.id,
+      plataforma.descricao,
+      plataforma.tipo,
+      plataforma.cor ?? plataforma.Cor ?? COR_PADRAO,
+      plataforma.icone ?? plataforma.Icone ?? ICONE_PADRAO
+    );
   }
 
   async salvarPlataforma(plataforma) {
@@ -36,7 +45,9 @@ export class PlataformaViewModel {
     const payload = {
       id: plataforma.id || undefined,
       descricao: String(plataforma.descricao ?? plataforma.Descricao ?? "").trim(),
-      tipo
+      tipo,
+      cor: normalizarCor(plataforma.cor ?? plataforma.Cor ?? COR_PADRAO),
+      icone: normalizarIcone(plataforma.icone ?? plataforma.Icone ?? ICONE_PADRAO)
     };
 
     if (plataforma.id) {

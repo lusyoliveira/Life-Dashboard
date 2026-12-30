@@ -4,6 +4,7 @@ export default class Agenda {
     Status;
     Categoria;
     Tipo;
+    Grupo;
     Data;
     Recorrente;
     Periodicidade;
@@ -26,13 +27,15 @@ export default class Agenda {
         contatos = [],
         contatosIds = [],
         local = "",
-        descricao = ""
+        descricao = "",
+        grupo = null
     ) {
         this.id = id;
         this.Titulo = titulo ?? "";
-        this.Status = status ?? { id: null, descricao: "Desconhecido" };
-        this.Categoria = categoria ?? { id: null, descricao: "Desconhecida" };
-        this.Tipo = tipo ?? { id: null, descricao: "Desconhecido" };
+        this.Status = status ?? { id: null, descricao: "Desconhecido", cor: "#1d52a8", icone: "bi-folder2" };
+        this.Categoria = categoria ?? { id: null, descricao: "Desconhecida", cor: "#1d52a8", icone: "bi-folder2" };
+        this.Tipo = tipo ?? { id: null, descricao: "Desconhecido", cor: "#1d52a8", icone: "bi-folder2" };
+        this.Grupo = grupo ?? null;
         this.Data = data;
         this.Recorrente = Boolean(recorrente);
         this.Periodicidade = this.Recorrente && periodicidade ? periodicidade : null;

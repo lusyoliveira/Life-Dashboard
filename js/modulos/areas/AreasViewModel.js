@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Area from "../areas/areasModel.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 export class AreaViewModel {
   constructor(endpoint = "areas") {
@@ -14,20 +15,32 @@ export class AreaViewModel {
       return this.areas;
     }
 
-    this.areas = areaData.map((area) => new Area(area.id, area.descricao));
+    this.areas = areaData.map((area) => new Area(
+      area.id,
+      area.descricao,
+      area.cor ?? area.Cor ?? COR_PADRAO,
+      area.icone ?? area.Icone ?? ICONE_PADRAO
+    ));
     return this.areas;
   }
 
   async obterAreaPorID(areaID) {
     const area = await api.buscarDadosPorId(areaID, this.endpoint);
     if (!area || !area.id) return null;
-    return new Area(area.id, area.descricao);
+    return new Area(
+      area.id,
+      area.descricao,
+      area.cor ?? area.Cor ?? COR_PADRAO,
+      area.icone ?? area.Icone ?? ICONE_PADRAO
+    );
   }
 
   async salvarArea(area) {
     const payload = {
       id: area.id || undefined,
-      descricao: String(area.descricao ?? area.Descricao ?? "").trim()
+      descricao: String(area.descricao ?? area.Descricao ?? "").trim(),
+      cor: normalizarCor(area.cor ?? area.Cor ?? COR_PADRAO),
+      icone: normalizarIcone(area.icone ?? area.Icone ?? ICONE_PADRAO)
     };
 
     if (area.id) {

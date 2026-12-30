@@ -19,20 +19,38 @@ export class AgendaViewModel {
   }
 
   mapearRegistro(compromisso) {
+    const grupoRaw = compromisso.Grupo ?? null;
+    const grupoId = compromisso.grupoId ?? grupoRaw?.id ?? null;
+    const grupo = grupoId || grupoRaw
+      ? {
+          id: grupoId,
+          nome: grupoRaw?.nome ?? grupoRaw?.descricao ?? "Sem grupo",
+          cor: grupoRaw?.cor ?? "#1d52a8",
+          icone: grupoRaw?.icone ?? "bi-folder2",
+          tipo: grupoRaw?.tipo ?? "Agenda"
+        }
+      : null;
+
     return new Agenda(
       compromisso.id,
       compromisso.titulo ?? compromisso.Titulo ?? "",
       {
         id: compromisso.statusId ?? compromisso.Status?.id ?? null,
-        descricao: compromisso.Status?.descricao ?? "Desconhecido"
+        descricao: compromisso.Status?.descricao ?? "Desconhecido",
+        cor: compromisso.Status?.cor ?? "#1d52a8",
+        icone: compromisso.Status?.icone ?? "bi-folder2"
       },
       {
         id: compromisso.categoriaId ?? compromisso.Categoria?.id ?? null,
-        descricao: compromisso.Categoria?.descricao ?? "Desconhecida"
+        descricao: compromisso.Categoria?.descricao ?? "Desconhecida",
+        cor: compromisso.Categoria?.cor ?? "#1d52a8",
+        icone: compromisso.Categoria?.icone ?? "bi-folder2"
       },
       {
         id: compromisso.tipoId ?? compromisso.Tipo?.id ?? null,
-        descricao: compromisso.Tipo?.descricao ?? "Desconhecido"
+        descricao: compromisso.Tipo?.descricao ?? "Desconhecido",
+        cor: compromisso.Tipo?.cor ?? "#1d52a8",
+        icone: compromisso.Tipo?.icone ?? "bi-folder2"
       },
       compromisso.data ?? compromisso.Data ?? null,
       compromisso.recorrente ?? compromisso.Recorrente ?? false,
@@ -41,7 +59,8 @@ export class AgendaViewModel {
       compromisso.Contatos ?? [],
       compromisso.contatosIds ?? compromisso.ContatosIds ?? [],
       compromisso.local ?? compromisso.Local ?? "",
-      compromisso.descricao ?? compromisso.Descricao ?? ""
+      compromisso.descricao ?? compromisso.Descricao ?? "",
+      grupo
     );
   }
 
@@ -92,6 +111,7 @@ export class AgendaViewModel {
       categoriaId: original.Categoria?.id ?? null,
       tipoId: original.Tipo?.id ?? null,
       statusId: original.Status?.id ?? null,
+      grupoId: original.Grupo?.id ?? null,
       recorrente: Boolean(original.Recorrente),
       periodicidade: original.Recorrente ? original.Periodicidade : null,
       local: original.Local || "",
@@ -299,6 +319,7 @@ export class AgendaViewModel {
     categoriaId = "",
     tipoId = "",
     statusId = "",
+    grupoId = "",
     apenasRecorrentes = false,
     anoRef = null,
     mesRef = null
@@ -332,6 +353,7 @@ export class AgendaViewModel {
         if (categoriaId && String(item.Categoria?.id ?? "") !== String(categoriaId)) return false;
         if (tipoId && String(item.Tipo?.id ?? "") !== String(tipoId)) return false;
         if (statusId && String(item.Status?.id ?? "") !== String(statusId)) return false;
+        if (grupoId && String(item.Grupo?.id ?? "") !== String(grupoId)) return false;
         if (apenasRecorrentes && !item.Recorrente) return false;
 
         if (termo) {
@@ -339,7 +361,7 @@ export class AgendaViewModel {
             ? item.Contatos.map((c) => `${c.nome || ""} ${c.sobrenome || ""}`).join(" ")
             : "";
           const alvo = this.normalizarTexto(
-            `${item.Titulo} ${item.Local} ${item.Descricao} ${item.Categoria?.descricao || ""} ${item.Tipo?.descricao || ""} ${item.Status?.descricao || ""} ${contatosTxt}`
+            `${item.Titulo} ${item.Local} ${item.Descricao} ${item.Categoria?.descricao || ""} ${item.Tipo?.descricao || ""} ${item.Status?.descricao || ""} ${item.Grupo?.nome || ""} ${contatosTxt}`
           );
           if (!alvo.includes(termo)) return false;
         }
@@ -379,6 +401,10 @@ export class AgendaViewModel {
 
   compromissosPorStatus(lista = this.agenda) {
     return this.agruparPorCampo(lista, (t) => t.Status?.descricao || "Sem status");
+  }
+
+  compromissosPorGrupo(lista = this.agenda) {
+    return this.agruparPorCampo(lista, (t) => t.Grupo?.nome || "Sem grupo");
   }
 
   calcularEstatisticas(anoRef = new Date().getFullYear(), mesRef = new Date().getMonth()) {
@@ -492,6 +518,7 @@ export class AgendaViewModel {
     const porCategoria = this.compromissosporCategoria(todos);
     const porTipo = this.compromissosPorTipo(todos);
     const porStatus = this.compromissosPorStatus(todos);
+    const porGrupo = this.compromissosPorGrupo(todos);
 
     const topCategoria = porCategoria.labels.length > 0
       ? {
@@ -538,6 +565,7 @@ export class AgendaViewModel {
       porCategoria,
       porTipo,
       porStatus,
+      porGrupo,
       insights: {
         diaMaisCheio: todos.length > 0
           ? { nome: DIAS_SEMANA_COMPLETOS[idxDiaMaisCheio], qtd: contagemSemana[idxDiaMaisCheio] }
@@ -666,6 +694,7 @@ export class AgendaViewModel {
         statusId: compromisso.Status?.id ?? null,
         categoriaId: compromisso.Categoria?.id ?? null,
         tipoId: compromisso.Tipo?.id ?? null,
+        grupoId: compromisso.Grupo?.id ?? null,
         recorrente: true,
         periodicidade: compromisso.Periodicidade || "Mensal",
         local: compromisso.Local || "",

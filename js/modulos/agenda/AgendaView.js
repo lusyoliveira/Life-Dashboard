@@ -2,6 +2,8 @@ import utils from "../../Utils/utils.js";
 import { CategoriaViewModel } from "../categorias/CategoriasViewModel.js";
 import { StatusViewModel } from "../status/StatusViewModel.js";
 import { TipoViewModel } from "../tipos/TipoViewModel.js";
+import { GrupoViewModel } from "../grupos/GruposViewModel.js";
+import { renderEtiquetaComIconeHTML } from "../../Utils/aparencia.js";
 import {
   graficoAgendaDiasSemana,
   graficoAgendaDistribuicao,
@@ -29,6 +31,7 @@ export class AgendaView {
     this.statusVM = new StatusViewModel();
     this.categoriaVM = new CategoriaViewModel();
     this.tipoVM = new TipoViewModel();
+    this.grupoVM = new GrupoViewModel();
     this.contatosSelecionadosIds = [];
     this.calendarioAtivo = null;
     this.termoBuscaCalendario = "";
@@ -41,6 +44,7 @@ export class AgendaView {
     this.filtros = {
       busca: "",
       periodo: "todos",
+      grupoId: "",
       categoriaId: "",
       tipoId: "",
       statusId: "",
@@ -135,7 +139,8 @@ export class AgendaView {
   }
 
   async popularSelectsFiltros() {
-    const [categorias, tipos, statusLista] = await Promise.all([
+    const [grupos, categorias, tipos, statusLista] = await Promise.all([
+      this.grupoVM.obterGrupos("Agenda"),
       this.categoriaVM.obterCategoria("Agenda"),
       this.tipoVM.obterTipos("Agenda"),
       this.statusVM.obterStatus("Geral")
@@ -147,13 +152,14 @@ export class AgendaView {
       select.options.length = 0;
       select.add(new Option(placeholder, ""));
       itens.forEach((item) => {
-        select.add(new Option(item.Descricao, item.id));
+        select.add(new Option(item.Descricao ?? item.Nome, item.id));
       });
       if (valorAtual && itens.some((i) => String(i.id) === String(valorAtual))) {
         select.value = String(valorAtual);
       }
     };
 
+    preencher("agenda-filtro-grupo", grupos, "Todos grupos", this.filtros.grupoId);
     preencher("agenda-filtro-categoria", categorias, "Todas categorias", this.filtros.categoriaId);
     preencher("agenda-filtro-tipo", tipos, "Todos tipos", this.filtros.tipoId);
     preencher("agenda-filtro-status", statusLista, "Todos status", this.filtros.statusId);
@@ -295,6 +301,8 @@ export class AgendaView {
         ? stats.porTipo
         : this.dimensaoDistribuicao === "status"
         ? stats.porStatus
+        : this.dimensaoDistribuicao === "grupo"
+        ? stats.porGrupo
         : stats.porCategoria;
 
     const wrap = document.getElementById("wrap-grafico-categoria");
@@ -514,6 +522,7 @@ export class AgendaView {
     this.configurarToggleRecorrencia();
 
     await Promise.all([
+      this.listarGrupos("grupo-adicionar"),
       this.listarTipos("tipo-adicionar"),
       this.listarCategoria("categoria-adicionar"),
       this.listarStatus("status-adicionar"),
@@ -541,6 +550,7 @@ export class AgendaView {
     });
 
     await Promise.all([
+      this.listarGrupos("grupo-adicionar"),
       this.listarTipos("tipo-adicionar"),
       this.listarCategoria("categoria-adicionar"),
       this.listarStatus("status-adicionar")
@@ -552,6 +562,9 @@ export class AgendaView {
     document.getElementById("local-adicionar").value = agenda.Local || "";
     document.getElementById("descricao-adicionar").value = agenda.Descricao || "";
 
+    if (agenda.Grupo?.id && document.getElementById("grupo-adicionar")) {
+      document.getElementById("grupo-adicionar").value = String(agenda.Grupo.id);
+    }
     if (agenda.Categoria?.id) {
       document.getElementById("categoria-adicionar").value = String(agenda.Categoria.id);
     }
@@ -573,6 +586,8 @@ export class AgendaView {
     const idInput = form.querySelector("#id-adicionar")?.value || null;
     const titulo = form.querySelector("#titulo-adicionar").value.trim();
     const data = form.querySelector("#data-adicionar").value;
+    const grupoRaw = form.querySelector("#grupo-adicionar")?.value || "";
+    const grupoId = grupoRaw ? Number(grupoRaw) || grupoRaw : null;
     const categoriaId = form.querySelector("#categoria-adicionar").value;
     const tipoId = form.querySelector("#tipo-adicionar").value;
     const statusId = form.querySelector("#status-adicionar").value;
@@ -586,6 +601,7 @@ export class AgendaView {
     const payload = {
       titulo,
       data: utils.formatarParaISO(data),
+      grupoId,
       categoriaId,
       tipoId,
       statusId,
@@ -651,13 +667,20 @@ export class AgendaView {
           }
         },
         {
-          title: "Categoria / Tipo",
+          title: "Grupo / Categoria / Tipo",
           data: "Categoria",
           render: (categoria, type, row) => {
+            const grp = row.Grupo?.nome || "";
             const cat = categoria?.descricao || "—";
             const tipo = row.Tipo?.descricao || "—";
-            if (type === "sort" || type === "filter") return `${cat} ${tipo}`;
-            return `<div class="small"><span class="text-body">${escaparHTML(cat)}</span><span class="text-body-tertiary"> · </span><span class="text-body-secondary">${escaparHTML(tipo)}</span></div>`;
+            if (type === "sort" || type === "filter") return `${grp} ${cat} ${tipo}`;
+            return `
+              <div class="d-flex flex-wrap align-items-center gap-2 small">
+                ${row.Grupo ? renderEtiquetaComIconeHTML(row.Grupo, { tamanho: "xs", classeTexto: "fw-medium" }) : ""}
+                ${renderEtiquetaComIconeHTML(categoria, { fallback: "—", tamanho: "xs" })}
+                ${renderEtiquetaComIconeHTML(row.Tipo, { fallback: "—", tamanho: "xs", classeTexto: "text-body-secondary" })}
+              </div>
+            `;
           }
         },
         {
@@ -666,7 +689,7 @@ export class AgendaView {
           render: (status, type, row) => {
             const desc = status?.descricao || "—";
             if (type === "sort" || type === "filter") return desc;
-            return `<span class="small fw-medium ${this.classeStatusTexto(row)}">${escaparHTML(desc)}</span>`;
+            return renderEtiquetaComIconeHTML(status, { fallback: "—", tamanho: "xs", classeTexto: `fw-medium ${this.classeStatusTexto(row)}` });
           }
         },
         {
@@ -798,11 +821,13 @@ export class AgendaView {
         const contatos = Array.isArray(compromisso.Contatos) ? compromisso.Contatos : [];
         const relativo = this.vm.descreverTempoRelativo(compromisso.Data);
         const atrasado = this.vm.ehAtrasado(compromisso);
-        const metaPartes = [
-          escaparHTML(compromisso.Categoria?.descricao || "Sem categoria"),
-          escaparHTML(compromisso.Tipo?.descricao || "Sem tipo")
-        ];
-        if (compromisso.Local) metaPartes.push(escaparHTML(compromisso.Local));
+        const metaPartes = [];
+        if (compromisso.Grupo?.nome) {
+          metaPartes.push(renderEtiquetaComIconeHTML(compromisso.Grupo, { tamanho: "xs" }));
+        }
+        metaPartes.push(renderEtiquetaComIconeHTML(compromisso.Categoria, { fallback: "Sem categoria", tamanho: "xs" }));
+        metaPartes.push(renderEtiquetaComIconeHTML(compromisso.Tipo, { fallback: "Sem tipo", tamanho: "xs" }));
+        if (compromisso.Local) metaPartes.push(`<span>${escaparHTML(compromisso.Local)}</span>`);
 
         const contatosHTML = contatos.length > 0
           ? `<div class="d-flex align-items-center gap-2 mt-2">
@@ -823,7 +848,7 @@ export class AgendaView {
                   <div class="fw-semibold text-truncate">${escaparHTML(compromisso.Titulo)}</div>
                   <span class="small tabular-nums text-nowrap ${atrasado ? "text-danger" : "text-body-secondary"}">${escaparHTML(relativo)}</span>
                 </div>
-                <div class="small text-body-secondary mt-1">${metaPartes.join(" · ")}</div>
+                <div class="small text-body-secondary d-flex flex-wrap align-items-center gap-2 mt-1">${metaPartes.join("")}</div>
                 ${contatosHTML}
               </div>
               <button
@@ -869,6 +894,7 @@ export class AgendaView {
       "ID",
       "Título",
       "Data e hora",
+      "Grupo",
       "Categoria",
       "Tipo",
       "Status",
@@ -883,6 +909,7 @@ export class AgendaView {
       item.id,
       item.Titulo,
       this.vm.formatarDataHoraBR(item.Data),
+      item.Grupo?.nome || "",
       item.Categoria?.descricao || "",
       item.Tipo?.descricao || "",
       item.Status?.descricao || "",
@@ -1237,6 +1264,11 @@ export class AgendaView {
     calendarioContainer.appendChild(divSemanaContainer);
 
     this.preencherCalendario(mes, ano, elementoId);
+  }
+
+  async listarGrupos(elementoId) {
+    const grupos = await this.grupoVM.obterGrupos("Agenda");
+    utils.popularSelect(grupos, elementoId, { placeholder: "Sem grupo" });
   }
 
   async listarTipos(elementoId) {

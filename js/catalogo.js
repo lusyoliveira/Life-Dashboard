@@ -9,10 +9,14 @@ import { StatusView } from "./modulos/status/StatusView.js";
 import { TipoViewModel } from "./modulos/tipos/TipoViewModel.js";
 import { TiposView } from "./modulos/tipos/TiposView.js";
 import apiMAL from "./integracoes/MyAnimeList.js";
+import { COR_PADRAO, ICONE_PADRAO, vincularPreviewAparencia } from "./Utils/aparencia.js";
 
 function vincularCatalogo({
   inputId,
   inputDescricao,
+  inputCor,
+  selectIcone,
+  previewId,
   btnAdicionar,
   btnCancelar,
   erroId,
@@ -24,9 +28,14 @@ function vincularCatalogo({
 }) {
   const campoId = document.getElementById(inputId);
   const campoDesc = document.getElementById(inputDescricao);
+  const campoCor = document.getElementById(inputCor);
+  const campoIcone = document.getElementById(selectIcone);
+  const previewEl = document.getElementById(previewId);
   const botao = document.getElementById(btnAdicionar);
   const cancelar = document.getElementById(btnCancelar);
   const erroEl = document.getElementById(erroId);
+
+  vincularPreviewAparencia(campoCor, campoIcone, previewEl);
 
   const limparErro = () => {
     if (!erroEl) return;
@@ -58,7 +67,9 @@ function vincularCatalogo({
 
     limparErro();
     const id = campoId?.value || null;
-    await salvarFn({ id, descricao });
+    const cor = campoCor?.value || COR_PADRAO;
+    const icone = campoIcone?.value || ICONE_PADRAO;
+    await salvarFn({ id, descricao, cor, icone });
     await renderFn();
     limparCampos();
     await aoAlterar?.();
@@ -259,11 +270,15 @@ export async function inicializarCatalogo() {
   vincularCatalogo({
     inputId: "input-id-tipos",
     inputDescricao: "descricao-tipos",
+    inputCor: "cor-tipos",
+    selectIcone: "icone-tipos",
+    previewId: "preview-tipos",
     btnAdicionar: "adiciona-tipo",
     btnCancelar: "cancelar-tipo",
     erroId: "erro-tipo",
     mensagemVazio: "Informe o nome do tipo de mídia.",
-    salvarFn: ({ id, descricao }) => tipoView.salvarTipo({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      tipoView.salvarTipo({ id, descricao, tipo: "Catalogo", cor, icone }, "Catalogo"),
     renderFn: () => tipoView.renderCardTipos("lista-tipo", "Catalogo"),
     resetFn: () => tipoView.resetarFormulario(),
     aoAlterar: aoAlterarAuxiliar
@@ -272,11 +287,15 @@ export async function inicializarCatalogo() {
   vincularCatalogo({
     inputId: "input-id-status",
     inputDescricao: "descricao-status",
+    inputCor: "cor-status",
+    selectIcone: "icone-status",
+    previewId: "preview-status",
     btnAdicionar: "adiciona-status",
     btnCancelar: "cancelar-status",
     erroId: "erro-status",
     mensagemVazio: "Informe o nome do status.",
-    salvarFn: ({ id, descricao }) => statusView.salvarStatus({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      statusView.salvarStatus({ id, descricao, tipo: "Catalogo", cor, icone }, "Catalogo"),
     renderFn: () => statusView.renderCardStatus("lista-status", "Catalogo"),
     resetFn: () => statusView.resetarFormulario(),
     aoAlterar: aoAlterarAuxiliar
@@ -285,12 +304,15 @@ export async function inicializarCatalogo() {
   vincularCatalogo({
     inputId: "input-id-plataformas",
     inputDescricao: "descricao-plataformas",
+    inputCor: "cor-plataformas",
+    selectIcone: "icone-plataformas",
+    previewId: "preview-plataformas",
     btnAdicionar: "adiciona-plataforma",
     btnCancelar: "cancelar-plataforma",
     erroId: "erro-plataforma",
     mensagemVazio: "Informe o nome da plataforma.",
-    salvarFn: ({ id, descricao }) =>
-      plataformaView.salvarPlataforma({ id, descricao, tipo: "Catalogo" }, "Catalogo"),
+    salvarFn: ({ id, descricao, cor, icone }) =>
+      plataformaView.salvarPlataforma({ id, descricao, tipo: "Catalogo", cor, icone }, "Catalogo"),
     renderFn: () => plataformaView.renderCardPlataformas("lista-plataforma", "Catalogo"),
     resetFn: () => plataformaView.resetarFormulario(),
     aoAlterar: aoAlterarAuxiliar

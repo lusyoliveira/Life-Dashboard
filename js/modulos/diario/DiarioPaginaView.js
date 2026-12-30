@@ -1,4 +1,14 @@
 import { abrirModalAcao } from "../../Utils/modal.js";
+import {
+    COR_PADRAO,
+    gerarSeletorCoresHTML,
+    gerarSeletorIconesHTML,
+    normalizarCor,
+    normalizarIcone,
+    renderEtiquetaComIconeHTML,
+    renderIconeColoridoHTML,
+    vincularSeletorIcones
+} from "../../Utils/aparencia.js";
 import { gerarSlug } from "./diarioModel.js";
 import {
     calcularTempoLeitura,
@@ -56,6 +66,9 @@ export class DiarioPaginaView {
         const abrirCriacao = () => this.abrirModalEntrada();
         btnNovaTopo?.addEventListener("click", abrirCriacao);
         btnNovaSidebar?.addEventListener("click", abrirCriacao);
+
+        const btnGerenciarEtiquetas = document.getElementById("btn-diario-gerenciar-etiquetas");
+        btnGerenciarEtiquetas?.addEventListener("click", () => this.abrirModalGerenciarEtiquetas());
 
         inputBusca?.addEventListener("input", (e) => {
             this.filtroBusca = e.target.value;
@@ -207,10 +220,10 @@ export class DiarioPaginaView {
                 const ativo = this.filtroEtiqueta === tag.slug;
                 return `
                     <a
-                        class="nav-item nav-link link-body-emphasis text-nowrap ${ativo ? "active fw-semibold text-decoration-underline" : ""}"
+                        class="nav-item nav-link link-body-emphasis text-nowrap d-inline-flex align-items-center gap-1 ${ativo ? "active fw-semibold text-decoration-underline" : ""}"
                         href="#"
                         data-diario-tag="${escaparHTML(tag.slug)}"
-                    >${escaparHTML(tag.nome)}</a>
+                    >${renderEtiquetaComIconeHTML({ nome: tag.nome, cor: tag.cor || COR_PADRAO, icone: tag.icone || "bi-tag" }, { tamanho: "xs" })}</a>
                 `;
             })
             .join("");
@@ -253,8 +266,8 @@ export class DiarioPaginaView {
         const etiquetasHTML = (ultima.etiquetas || [])
             .map(
                 (tag) => `
-                    <a href="#" class="link-body-emphasis text-decoration-none blog-meta-link" data-diario-post-tag="${escaparHTML(tag.slug)}">
-                        ${escaparHTML(tag.nome)}
+                    <a href="#" class="link-body-emphasis text-decoration-none blog-meta-link d-inline-flex align-items-center" data-diario-post-tag="${escaparHTML(tag.slug)}">
+                        ${renderEtiquetaComIconeHTML(this.obterEtiquetaMeta(tag), { tamanho: "xs" })}
                     </a>
                 `
             )
@@ -313,8 +326,9 @@ export class DiarioPaginaView {
         container.classList.remove("d-none");
         container.innerHTML = recentes
             .map((entrada, idx) => {
-                const primeiraTag = entrada.etiquetas?.[0]?.nome || "Diário";
-                const slugTag = entrada.etiquetas?.[0]?.slug || "";
+                const primeiraTagObj = entrada.etiquetas?.[0] ? this.obterEtiquetaMeta(entrada.etiquetas[0]) : null;
+                const primeiraTag = primeiraTagObj?.nome || "Diário";
+                const slugTag = primeiraTagObj?.slug || "";
                 const dataTexto = formatarDataExtensoBR(entrada.dataOcorrido);
                 const partes = extrairPartesDataCapa(entrada.dataOcorrido);
                 const classeCor = idx % 2 === 0 ? "text-primary-emphasis" : "text-success-emphasis";
@@ -330,7 +344,7 @@ export class DiarioPaginaView {
                                 <div class="mb-2">
                                     ${
                                         slugTag
-                                            ? `<a href="#" class="small fw-semibold text-decoration-none ${classeCor}" data-diario-post-tag="${escaparHTML(slugTag)}">${escaparHTML(primeiraTag)}</a>`
+                                            ? `<a href="#" class="small fw-semibold text-decoration-none d-inline-flex align-items-center ${classeCor}" data-diario-post-tag="${escaparHTML(slugTag)}">${renderEtiquetaComIconeHTML(primeiraTagObj, { tamanho: "xs" })}</a>`
                                             : `<span class="small fw-semibold ${classeCor}">${escaparHTML(primeiraTag)}</span>`
                                     }
                                 </div>
@@ -435,8 +449,8 @@ export class DiarioPaginaView {
                 const tagsHTML = (entrada.etiquetas || [])
                     .map(
                         (tag) => `
-                            <a href="#" class="link-body-emphasis text-decoration-none blog-meta-link" data-diario-post-tag="${escaparHTML(tag.slug)}">
-                                ${escaparHTML(tag.nome)}
+                            <a href="#" class="link-body-emphasis text-decoration-none blog-meta-link d-inline-flex align-items-center" data-diario-post-tag="${escaparHTML(tag.slug)}">
+                                ${renderEtiquetaComIconeHTML(this.obterEtiquetaMeta(tag), { tamanho: "xs" })}
                             </a>
                         `
                     )
@@ -530,8 +544,8 @@ export class DiarioPaginaView {
                                     class="d-flex justify-content-between align-items-center text-decoration-none link-body-emphasis ${ativo ? "fw-semibold text-primary-emphasis" : ""}"
                                     data-diario-tag="${escaparHTML(tag.slug)}"
                                 >
-                                    <span class="text-truncate me-2">${escaparHTML(tag.nome)}</span>
-                                    <span class="small text-body-secondary tabular-nums">${tag.quantidade}</span>
+                                    <span class="min-width-0 me-2">${renderEtiquetaComIconeHTML({ nome: tag.nome, cor: tag.cor || COR_PADRAO, icone: tag.icone || "bi-tag" }, { tamanho: "xs" })}</span>
+                                    <span class="small text-body-secondary tabular-nums flex-shrink-0">${tag.quantidade}</span>
                                 </a>
                             </li>
                         `;
@@ -784,10 +798,11 @@ export class DiarioPaginaView {
                     listaSelEl.innerHTML = `<span class="small text-body-secondary">Nenhuma etiqueta selecionada.</span>`;
                 } else {
                     listaSelEl.innerHTML = etiquetasSelecionadas
-                        .map(
-                            (tag) => `
-                                <span class="diario-tag-editor">
-                                    <span>${escaparHTML(tag.nome)}</span>
+                        .map((tag) => {
+                            const meta = this.obterEtiquetaMeta(tag);
+                            return `
+                                <span class="diario-tag-editor d-inline-flex align-items-center gap-1">
+                                    ${renderEtiquetaComIconeHTML(meta, { tamanho: "xs" })}
                                     <button
                                         type="button"
                                         class="diario-tag-editor-remover"
@@ -795,8 +810,8 @@ export class DiarioPaginaView {
                                         aria-label="Remover etiqueta ${escaparHTML(tag.nome)}"
                                     >&times;</button>
                                 </span>
-                            `
-                        )
+                            `;
+                        })
                         .join("");
                 }
             }
@@ -806,12 +821,13 @@ export class DiarioPaginaView {
                     .map((nome) => {
                         const slug = gerarSlug(nome);
                         const selecionada = etiquetasSelecionadas.some((t) => t.slug === slug);
+                        const meta = this.obterEtiquetaMeta({ nome, slug });
                         return `
                             <button
                                 type="button"
-                                class="btn btn-sm ${selecionada ? "btn-primary" : "btn-outline-secondary"} py-0 px-2"
+                                class="btn btn-sm ${selecionada ? "btn-primary" : "btn-outline-secondary"} py-0 px-2 d-inline-flex align-items-center gap-1"
                                 data-toggle-tag-nome="${escaparHTML(nome)}"
-                            >${escaparHTML(nome)}</button>
+                            >${renderIconeColoridoHTML(meta.icone, meta.cor, { tamanho: "xs" })}<span>${escaparHTML(nome)}</span></button>
                         `;
                     })
                     .join("");
@@ -928,5 +944,222 @@ export class DiarioPaginaView {
         this.feedbackTimeout = setTimeout(() => {
             container.classList.add("d-none");
         }, 4000);
+    }
+
+    obterEtiquetaMeta(tag) {
+        const nome = tag?.nome ?? tag?.Nome ?? "";
+        const slug = tag?.slug ?? tag?.Slug ?? gerarSlug(nome);
+        const daLista = (this.vm.etiquetas || []).find((t) => t.slug === slug);
+        const doCatalogo = (this.vm.etiquetasCatalogo || []).find((c) => (c.Slug || gerarSlug(c.Nome)) === slug);
+        return {
+            id: tag?.id ?? daLista?.id ?? doCatalogo?.id ?? null,
+            nome: nome || daLista?.nome || doCatalogo?.Nome || "",
+            slug,
+            cor: normalizarCor(tag?.cor ?? daLista?.cor ?? doCatalogo?.Cor ?? COR_PADRAO),
+            icone: normalizarIcone(tag?.icone ?? daLista?.icone ?? doCatalogo?.Icone ?? "bi-tag", "bi-tag")
+        };
+    }
+
+    abrirModalGerenciarEtiquetas() {
+        let editandoId = null;
+
+        const renderLista = () => {
+            const listaEl = document.getElementById("diario-gerenciar-etiquetas-lista");
+            if (!listaEl) return;
+            const itens = this.vm.etiquetasCatalogo || [];
+            if (itens.length === 0) {
+                listaEl.innerHTML = `<div class="list-group-item bg-transparent small text-body-secondary text-center py-3">Nenhuma etiqueta cadastrada.</div>`;
+                return;
+            }
+            listaEl.innerHTML = itens
+                .map((item) => {
+                    const cor = normalizarCor(item.Cor ?? item.cor ?? COR_PADRAO);
+                    const icone = normalizarIcone(item.Icone ?? item.icone ?? "bi-tag", "bi-tag");
+                    return `
+                        <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-2 py-2">
+                            <div class="min-width-0">
+                                ${renderEtiquetaComIconeHTML({ nome: item.Nome ?? item.nome, cor, icone }, { tamanho: "sm" })}
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-etq-editar="${escaparHTML(item.id)}" title="Editar etiqueta">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-etq-excluir="${escaparHTML(item.id)}" title="Excluir etiqueta">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join("");
+        };
+
+        const renderFormulario = (etiqueta = null) => {
+            const formContainer = document.getElementById("diario-gerenciar-etiquetas-form-wrap");
+            if (!formContainer) return;
+            editandoId = etiqueta?.id ?? null;
+            const nomeAtual = etiqueta?.Nome ?? etiqueta?.nome ?? "";
+            const corAtual = normalizarCor(etiqueta?.Cor ?? etiqueta?.cor ?? COR_PADRAO);
+            const iconeAtual = normalizarIcone(etiqueta?.Icone ?? etiqueta?.icone ?? "bi-tag", "bi-tag");
+
+            formContainer.innerHTML = `
+                <form id="form-diario-etiqueta" class="border rounded p-3 bg-body-tertiary mb-3" novalidate>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div id="diario-etq-preview">${renderIconeColoridoHTML(iconeAtual, corAtual, { tamanho: "lg" })}</div>
+                        <div class="flex-grow-1">
+                            <label for="diario-etq-nome" class="form-label small fw-semibold mb-1">
+                                ${editandoId ? "Editar etiqueta" : "Nova etiqueta"}
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control form-control-sm"
+                                id="diario-etq-nome"
+                                maxlength="100"
+                                placeholder="Ex.: Reflexões, Viagem..."
+                                value="${escaparHTML(nomeAtual)}"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="small fw-medium mb-1">Cor</div>
+                        <div class="d-flex flex-wrap gap-2" id="diario-etq-cores">
+                            ${gerarSeletorCoresHTML(corAtual, "diario-etq-cor")}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="small fw-medium mb-1">Ícone</div>
+                        <div class="d-flex flex-wrap gap-1" id="diario-etq-icones">
+                            ${gerarSeletorIconesHTML(iconeAtual, "diario-etq-icone")}
+                        </div>
+                    </div>
+
+                    <div class="alert alert-danger py-2 px-3 small d-none mb-2" id="diario-etq-erro" role="alert"></div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        ${
+                            editandoId
+                                ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="btn-diario-etq-cancelar">Cancelar edição</button>`
+                                : ""
+                        }
+                        <button type="submit" class="btn btn-primary btn-sm" id="btn-diario-etq-salvar">
+                            <i class="bi bi-check-lg me-1"></i>${editandoId ? "Atualizar etiqueta" : "Salvar etiqueta"}
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            const form = formContainer.querySelector("#form-diario-etiqueta");
+            const coresWrap = formContainer.querySelector("#diario-etq-cores");
+            const iconesWrap = formContainer.querySelector("#diario-etq-icones");
+            const previewEl = formContainer.querySelector("#diario-etq-preview");
+            const erroEl = formContainer.querySelector("#diario-etq-erro");
+            const inputNome = formContainer.querySelector("#diario-etq-nome");
+
+            const atualizarPreview = () => {
+                const cor = form.querySelector('input[name="diario-etq-cor"]:checked')?.value || COR_PADRAO;
+                const icone = form.querySelector('input[name="diario-etq-icone"]:checked')?.value || "bi-tag";
+                if (previewEl) {
+                    previewEl.innerHTML = renderIconeColoridoHTML(icone, cor, { tamanho: "lg" });
+                }
+            };
+
+            vincularSeletorIcones(iconesWrap, "diario-etq-icone", previewEl, null);
+            coresWrap?.addEventListener("change", atualizarPreview);
+            atualizarPreview();
+
+            formContainer.querySelector("#btn-diario-etq-cancelar")?.addEventListener("click", () => {
+                renderFormulario(null);
+            });
+
+            form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const nome = inputNome?.value.trim() || "";
+                const cor = form.querySelector('input[name="diario-etq-cor"]:checked')?.value || COR_PADRAO;
+                const icone = form.querySelector('input[name="diario-etq-icone"]:checked')?.value || "bi-tag";
+
+                if (!nome) {
+                    if (erroEl) {
+                        erroEl.textContent = "Informe o nome da etiqueta.";
+                        erroEl.classList.remove("d-none");
+                    }
+                    inputNome?.focus();
+                    return;
+                }
+
+                const btnSalvar = form.querySelector("#btn-diario-etq-salvar");
+                if (btnSalvar) btnSalvar.disabled = true;
+                try {
+                    await this.vm.salvarEtiqueta({
+                        id: editandoId || undefined,
+                        nome,
+                        tipo: "Diario",
+                        cor,
+                        icone
+                    });
+                    renderLista();
+                    renderFormulario(null);
+                    this.renderTudo();
+                    this.mostrarFeedback(
+                        editandoId ? "Etiqueta atualizada com sucesso." : "Etiqueta cadastrada com sucesso.",
+                        "success"
+                    );
+                } catch (erro) {
+                    if (erroEl) {
+                        erroEl.textContent = erro?.message || "Não foi possível salvar a etiqueta.";
+                        erroEl.classList.remove("d-none");
+                    }
+                } finally {
+                    if (btnSalvar) btnSalvar.disabled = false;
+                }
+            });
+        };
+
+        abrirModalAcao({
+            titulo: "Gerenciar etiquetas do Diário",
+            conteudoHTML: `
+                <div id="diario-gerenciar-etiquetas-form-wrap"></div>
+                <div class="small fw-semibold text-body-secondary mb-2">Etiquetas cadastradas</div>
+                <div class="list-group list-group-flush border rounded" id="diario-gerenciar-etiquetas-lista"></div>
+            `,
+            textoConfirmar: "Fechar",
+            classeBotao: "btn-secondary",
+            onConfirmar: () => true
+        });
+
+        renderFormulario(null);
+        renderLista();
+
+        const listaEl = document.getElementById("diario-gerenciar-etiquetas-lista");
+        listaEl?.addEventListener("click", async (e) => {
+            const btnEditar = e.target.closest("[data-etq-editar]");
+            if (btnEditar) {
+                const item = (this.vm.etiquetasCatalogo || []).find(
+                    (it) => String(it.id) === String(btnEditar.dataset.etqEditar)
+                );
+                if (item) renderFormulario(item);
+                return;
+            }
+
+            const btnExcluir = e.target.closest("[data-etq-excluir]");
+            if (btnExcluir) {
+                const id = btnExcluir.dataset.etqExcluir;
+                btnExcluir.disabled = true;
+                try {
+                    await this.vm.excluirEtiqueta(id);
+                    if (String(editandoId) === String(id)) {
+                        renderFormulario(null);
+                    }
+                    renderLista();
+                    this.renderTudo();
+                    this.mostrarFeedback("Etiqueta excluída com sucesso.", "success");
+                } catch (erro) {
+                    this.mostrarFeedback(erro?.message || "Não foi possível excluir a etiqueta.", "danger");
+                    btnExcluir.disabled = false;
+                }
+            }
+        });
     }
 }

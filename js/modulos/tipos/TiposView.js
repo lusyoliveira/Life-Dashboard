@@ -1,3 +1,12 @@
+import {
+  COR_PADRAO,
+  ICONE_PADRAO,
+  criarElementoIconeColorido,
+  normalizarCor,
+  normalizarIcone,
+  popularSelectIcones
+} from "../../Utils/aparencia.js";
+
 export class TiposView {
   constructor(vm, { onAlterado = null } = {}) {
     this.vm = vm;
@@ -8,11 +17,22 @@ export class TiposView {
     const tipo = await this.vm.obterTipoPorID(idTipo);
     const inputId = document.getElementById("input-id-tipos");
     const inputDesc = document.getElementById("descricao-tipos");
+    const inputCor = document.getElementById("cor-tipos");
+    const selectIcone = document.getElementById("icone-tipos");
     const btnCancelar = document.getElementById("cancelar-tipo");
 
     if (tipo?.id && inputId && inputDesc) {
       inputId.value = tipo.id;
       inputDesc.value = tipo.Descricao;
+      if (inputCor) {
+        inputCor.value = normalizarCor(tipo.Cor);
+        inputCor.dispatchEvent(new Event("input"));
+      }
+      if (selectIcone) {
+        if (selectIcone.options.length === 0) popularSelectIcones(selectIcone, tipo.Icone);
+        selectIcone.value = normalizarIcone(tipo.Icone);
+        selectIcone.dispatchEvent(new Event("change"));
+      }
       inputDesc.focus();
       if (btnCancelar) btnCancelar.classList.remove("d-none");
     }
@@ -21,11 +41,22 @@ export class TiposView {
   resetarFormulario() {
     const inputId = document.getElementById("input-id-tipos");
     const inputDesc = document.getElementById("descricao-tipos");
+    const inputCor = document.getElementById("cor-tipos");
+    const selectIcone = document.getElementById("icone-tipos");
     const botaoTipo = document.getElementById("adiciona-tipo");
     const btnCancelar = document.getElementById("cancelar-tipo");
 
     if (inputId) inputId.value = "";
     if (inputDesc) inputDesc.value = "";
+    if (inputCor) {
+      inputCor.value = COR_PADRAO;
+      inputCor.dispatchEvent(new Event("input"));
+    }
+    if (selectIcone) {
+      if (selectIcone.options.length === 0) popularSelectIcones(selectIcone, ICONE_PADRAO);
+      selectIcone.value = ICONE_PADRAO;
+      selectIcone.dispatchEvent(new Event("change"));
+    }
     if (btnCancelar) btnCancelar.classList.add("d-none");
 
     const icone = botaoTipo?.querySelector("i");
@@ -58,9 +89,14 @@ export class TiposView {
       const item = document.createElement("li");
       item.className = "list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-2 border-bottom";
 
+      const info = document.createElement("div");
+      info.className = "d-flex align-items-center gap-2 text-truncate pe-2";
+      info.appendChild(criarElementoIconeColorido(tipo.Icone, tipo.Cor, { tamanho: "sm" }));
+
       const nome = document.createElement("span");
-      nome.className = "text-truncate pe-2";
+      nome.className = "text-truncate";
       nome.textContent = tipo.Descricao;
+      info.appendChild(nome);
 
       const divBotoes = document.createElement("div");
       divBotoes.className = "d-flex gap-1 align-items-center flex-shrink-0";
@@ -99,7 +135,7 @@ export class TiposView {
 
       divBotoes.appendChild(btnEditar);
       divBotoes.appendChild(btnExcluir);
-      item.appendChild(nome);
+      item.appendChild(info);
       item.appendChild(divBotoes);
       elementoDestino.appendChild(item);
     });

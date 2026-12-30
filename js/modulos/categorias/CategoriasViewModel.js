@@ -1,5 +1,6 @@
 import api from "../../servicos/metodoApi.js";
 import Categoria from "../categorias/categoriasModel.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 export class CategoriaViewModel {
   constructor(endpoint = "categorias") {
@@ -19,7 +20,9 @@ export class CategoriaViewModel {
       .map((categoria) => new Categoria(
         categoria.id,
         categoria.descricao,
-        categoria.tipo
+        categoria.tipo,
+        categoria.cor ?? categoria.Cor ?? COR_PADRAO,
+        categoria.icone ?? categoria.Icone ?? ICONE_PADRAO
       ));
 
     return this.categorias;
@@ -32,7 +35,9 @@ export class CategoriaViewModel {
     return new Categoria(
       categoria.id,
       categoria.descricao,
-      categoria.tipo
+      categoria.tipo,
+      categoria.cor ?? categoria.Cor ?? COR_PADRAO,
+      categoria.icone ?? categoria.Icone ?? ICONE_PADRAO
     );
   }
 
@@ -41,7 +46,9 @@ export class CategoriaViewModel {
     const payload = {
       id: categoria.id || undefined,
       descricao: String(categoria.descricao ?? categoria.Descricao ?? "").trim(),
-      tipo
+      tipo,
+      cor: normalizarCor(categoria.cor ?? categoria.Cor ?? COR_PADRAO),
+      icone: normalizarIcone(categoria.icone ?? categoria.Icone ?? ICONE_PADRAO)
     };
 
     if (categoria.id) {

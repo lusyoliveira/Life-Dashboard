@@ -1,19 +1,21 @@
 import api from "../../servicos/metodoApi.js";
 import Tarefa from "./tarefasModel.js";
 import { obterInfoPrioridade } from "./tarefasUI.js";
+import { COR_PADRAO, ICONE_PADRAO, normalizarCor, normalizarIcone } from "../../Utils/aparencia.js";
 
 function normalizarGrupo(item = {}) {
     const idBruto = item.id ?? item._id ?? null;
     return {
         id: idBruto === null || idBruto === undefined ? null : (Number.isNaN(Number(idBruto)) ? idBruto : Number(idBruto)),
         nome: String(item.nome ?? item.Nome ?? item.descricao ?? "").trim(),
-        cor: String(item.cor ?? item.Cor ?? "#1d52a8").trim() || "#1d52a8",
-        icone: String(item.icone ?? item.Icone ?? "bi-folder2").trim() || "bi-folder2"
+        tipo: String(item.tipo ?? item.Tipo ?? "").trim(),
+        cor: normalizarCor(item.cor ?? item.Cor ?? COR_PADRAO),
+        icone: normalizarIcone(item.icone ?? item.Icone ?? ICONE_PADRAO)
     };
 }
 
 export class TarefasViewModel {
-    constructor(endpoint = "tarefas", endpointGrupos = "gruposTarefas") {
+    constructor(endpoint = "tarefas", endpointGrupos = "grupos") {
         this.endpoint = endpoint;
         this.endpointGrupos = endpointGrupos;
         this.tarefas = [];
@@ -26,7 +28,11 @@ export class TarefasViewModel {
             const lista = Array.isArray(resposta) ? resposta : [];
             this.grupos = lista
                 .map(normalizarGrupo)
-                .filter((g) => g.nome)
+                .filter((g) => {
+                    if (!g.nome) return false;
+                    const tipoNorm = g.tipo.toLowerCase();
+                    return !tipoNorm || tipoNorm === "geral" || tipoNorm === "tarefas" || tipoNorm === "tarefa";
+                })
                 .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
         } catch (erro) {
             console.error("Erro ao obter grupos de tarefas:", erro);
@@ -39,6 +45,7 @@ export class TarefasViewModel {
         const payload = {
             ...(dadosGrupo.id ? { id: Number(dadosGrupo.id) } : {}),
             nome: String(dadosGrupo.nome || "").trim(),
+            tipo: String(dadosGrupo.tipo || "Tarefas").trim() || "Tarefas",
             cor: String(dadosGrupo.cor || "#1d52a8").trim() || "#1d52a8",
             icone: String(dadosGrupo.icone || "bi-folder2").trim() || "bi-folder2"
         };

@@ -1,5 +1,6 @@
 import "./Utils/bootstrap.js";
 import utils from "./Utils/utils.js";
+import { COR_PADRAO, ICONE_PADRAO, vincularPreviewAparencia } from "./Utils/aparencia.js";
 import { AgendaViewModel } from "./modulos/agenda/AgendaViewModel.js";
 import { AgendaView } from "./modulos/agenda/AgendaView.js";
 import { CategoriaViewModel } from "./modulos/categorias/CategoriasViewModel.js";
@@ -8,6 +9,8 @@ import { StatusViewModel } from "./modulos/status/StatusViewModel.js";
 import { StatusView } from "./modulos/status/StatusView.js";
 import { TipoViewModel } from "./modulos/tipos/TipoViewModel.js";
 import { TiposView } from "./modulos/tipos/TiposView.js";
+import { GrupoViewModel } from "./modulos/grupos/GruposViewModel.js";
+import { GruposView } from "./modulos/grupos/GruposView.js";
 
 function exibirErroInline(elId, mensagem) {
   const el = document.getElementById(elId);
@@ -38,9 +41,13 @@ export async function inicializarAgenda() {
   const tipoVM = new TipoViewModel();
   const tipoView = new TiposView(tipoVM, { onAlterado: aoAlterarCatalogo });
 
+  const grupoVM = new GrupoViewModel();
+  const grupoView = new GruposView(grupoVM, { onAlterado: aoAlterarCatalogo });
+
   agendaView.formHTML = await utils.carregarFormulario("/pages/partials/formAgenda.html");
 
   await Promise.all([
+    grupoView.renderCardGrupos("lista-grupo", "Agenda"),
     categoriaView.renderCardCategorias("lista-categoria", "Agenda"),
     statusView.renderCardStatus("lista-status", "Geral"),
     tipoView.renderCardTipos("lista-tipo", "Agenda")
@@ -59,7 +66,7 @@ export async function inicializarAgenda() {
     agendaView.exportarCSV();
   });
 
-  // Navegação do mês de referência (afeta KPIs, tendência e filtro "Mês selecionado")
+  // Navegação do mês de referência
   const atualizarMesReferencia = (delta) => {
     if (delta === 0) {
       const hoje = new Date();
@@ -111,7 +118,7 @@ export async function inicializarAgenda() {
     });
   });
 
-  // Alternância do gráfico de distribuição (Categoria / Tipo / Status)
+  // Alternância do gráfico de distribuição (Categoria / Tipo / Status / Grupo)
   document.querySelectorAll(".agenda-toggle-dist").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".agenda-toggle-dist").forEach((b) => b.classList.remove("active"));
@@ -135,6 +142,7 @@ export async function inicializarAgenda() {
   const aplicarFiltros = () => {
     agendaView.filtros.busca = document.getElementById("agenda-filtro-busca")?.value || "";
     agendaView.filtros.periodo = document.getElementById("agenda-filtro-periodo")?.value || "todos";
+    agendaView.filtros.grupoId = document.getElementById("agenda-filtro-grupo")?.value || "";
     agendaView.filtros.categoriaId = document.getElementById("agenda-filtro-categoria")?.value || "";
     agendaView.filtros.tipoId = document.getElementById("agenda-filtro-tipo")?.value || "";
     agendaView.filtros.statusId = document.getElementById("agenda-filtro-status")?.value || "";
@@ -144,6 +152,7 @@ export async function inicializarAgenda() {
 
   document.getElementById("agenda-filtro-busca")?.addEventListener("input", aplicarFiltros);
   document.getElementById("agenda-filtro-periodo")?.addEventListener("change", aplicarFiltros);
+  document.getElementById("agenda-filtro-grupo")?.addEventListener("change", aplicarFiltros);
   document.getElementById("agenda-filtro-categoria")?.addEventListener("change", aplicarFiltros);
   document.getElementById("agenda-filtro-tipo")?.addEventListener("change", aplicarFiltros);
   document.getElementById("agenda-filtro-status")?.addEventListener("change", aplicarFiltros);
@@ -152,6 +161,7 @@ export async function inicializarAgenda() {
   document.getElementById("agendaLimparFiltros")?.addEventListener("click", () => {
     const busca = document.getElementById("agenda-filtro-busca");
     const periodo = document.getElementById("agenda-filtro-periodo");
+    const grupo = document.getElementById("agenda-filtro-grupo");
     const cat = document.getElementById("agenda-filtro-categoria");
     const tipo = document.getElementById("agenda-filtro-tipo");
     const status = document.getElementById("agenda-filtro-status");
@@ -159,6 +169,7 @@ export async function inicializarAgenda() {
 
     if (busca) busca.value = "";
     if (periodo) periodo.value = "todos";
+    if (grupo) grupo.value = "";
     if (cat) cat.value = "";
     if (tipo) tipo.value = "";
     if (status) status.value = "";
@@ -167,10 +178,13 @@ export async function inicializarAgenda() {
     aplicarFiltros();
   });
 
-  // Gerenciador genérico inline (sem alert, com Enter e Cancelar)
+  // Gerenciador genérico inline com cor e ícone
   const vincularCatalogo = ({
     inputDescId,
     inputIdId,
+    inputCorId,
+    selectIconeId,
+    previewId,
     btnSalvarId,
     btnCancelarId,
     erroId,
@@ -182,12 +196,19 @@ export async function inicializarAgenda() {
   }) => {
     const inputDesc = document.getElementById(inputDescId);
     const inputId = document.getElementById(inputIdId);
+    const inputCor = document.getElementById(inputCorId);
+    const selectIcone = document.getElementById(selectIconeId);
+    const previewEl = document.getElementById(previewId);
     const btnSalvar = document.getElementById(btnSalvarId);
     const btnCancelar = document.getElementById(btnCancelarId);
+
+    vincularPreviewAparencia(inputCor, selectIcone, previewEl);
 
     const salvar = async () => {
       const descricao = inputDesc?.value.trim() || "";
       const id = inputId?.value || null;
+      const cor = inputCor?.value || COR_PADRAO;
+      const icone = selectIcone?.value || ICONE_PADRAO;
 
       if (!descricao) {
         exibirErroInline(erroId, mensagemVazio);
@@ -196,7 +217,7 @@ export async function inicializarAgenda() {
       }
 
       exibirErroInline(erroId, "");
-      await salvarFn({ id, descricao, Tipo: tipoGrupo });
+      await salvarFn({ id, descricao, nome: descricao, cor, icone, Tipo: tipoGrupo, tipo: tipoGrupo });
       await renderFn();
       resetFn();
       await agendaView.atualizarVisualizacoes();
@@ -226,8 +247,27 @@ export async function inicializarAgenda() {
   };
 
   vincularCatalogo({
+    inputDescId: "descricao-grupos",
+    inputIdId: "input-id-grupos",
+    inputCorId: "cor-grupos",
+    selectIconeId: "icone-grupos",
+    previewId: "preview-grupos",
+    btnSalvarId: "adiciona-grupo",
+    btnCancelarId: "cancelar-grupo",
+    erroId: "grupo-erro",
+    tipoGrupo: "Agenda",
+    mensagemVazio: "Informe o nome do grupo.",
+    salvarFn: (item) => grupoView.salvarGrupo(item),
+    renderFn: () => grupoView.renderCardGrupos("lista-grupo", "Agenda, Geral"),
+    resetFn: () => grupoView.resetarFormulario()
+  });
+
+  vincularCatalogo({
     inputDescId: "descricao-categoria",
     inputIdId: "input-id-categoria",
+    inputCorId: "cor-categoria",
+    selectIconeId: "icone-categoria",
+    previewId: "preview-categoria",
     btnSalvarId: "adiciona-categoria",
     btnCancelarId: "cancelar-categoria",
     erroId: "categoria-erro",
@@ -241,6 +281,9 @@ export async function inicializarAgenda() {
   vincularCatalogo({
     inputDescId: "descricao-status",
     inputIdId: "input-id-status",
+    inputCorId: "cor-status",
+    selectIconeId: "icone-status",
+    previewId: "preview-status",
     btnSalvarId: "adiciona-status",
     btnCancelarId: "cancelar-status",
     erroId: "status-erro",
@@ -254,6 +297,9 @@ export async function inicializarAgenda() {
   vincularCatalogo({
     inputDescId: "descricao-tipos",
     inputIdId: "input-id-tipos",
+    inputCorId: "cor-tipos",
+    selectIconeId: "icone-tipos",
+    previewId: "preview-tipos",
     btnSalvarId: "adiciona-tipo",
     btnCancelarId: "cancelar-tipo",
     erroId: "tipo-erro",
