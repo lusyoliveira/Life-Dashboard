@@ -89,3 +89,59 @@ export function calcularHorasEntre(horaDormir, horaAcordar) {
   if (totalMin <= 0) totalMin += 24 * 60;
   return Number((totalMin / 60).toFixed(1));
 }
+
+export function obterLabelRefeicao(tipoRefeicao) {
+  return REFEICOES_META.find((m) => m.key === tipoRefeicao)?.label || "Refeição";
+}
+
+export class RefeicaoPadrao {
+  constructor(dados = {}) {
+    const d = dados || {};
+    this.id = d.id ?? null;
+    this.tipoRefeicao = d.tipoRefeicao ?? d.tipo_refeicao ?? "cafe_manha";
+    this.horario = d.horario ?? "";
+    this.descricao = String(d.descricao ?? "").trim();
+    this.calorias = Number.isFinite(Number(d.calorias)) ? Number(d.calorias) : 0;
+    this.quantidade = Number.isFinite(Number(d.quantidade)) ? Number(d.quantidade) : 1;
+    this.unidadeId = d.unidadeId ?? d.unidade_id ?? d.Unidade?.id ?? null;
+    this.Unidade = d.Unidade || null;
+    this.observacao = d.observacao ? String(d.observacao).trim() : "";
+    this.ativo = d.ativo !== false;
+    this.usuarioId = d.usuarioId ?? d.usuario_id ?? null;
+  }
+
+  toPayload() {
+    const unidadeIdNum =
+      this.unidadeId !== null && this.unidadeId !== undefined && this.unidadeId !== ""
+        ? (Number.isNaN(Number(this.unidadeId)) ? this.unidadeId : Number(this.unidadeId))
+        : null;
+
+    return {
+      ...(this.id !== null && this.id !== undefined ? { id: this.id } : {}),
+      tipoRefeicao: this.tipoRefeicao || "cafe_manha",
+      horario: String(this.horario || "").trim() || null,
+      descricao: String(this.descricao || "").trim(),
+      calorias: Math.max(0, Math.round(Number(this.calorias) || 0)),
+      quantidade: Math.max(0, Number(this.quantidade) || 0),
+      unidadeId: unidadeIdNum,
+      observacao: String(this.observacao || "").trim() || null,
+      ativo: this.ativo !== false
+    };
+  }
+
+  toRefeicaoPayload(data = hojeISO(), overrides = {}) {
+    const base = this.toPayload();
+    const unidadeOverride = overrides.unidadeId ?? base.unidadeId;
+    return {
+      tipoRefeicao: overrides.tipoRefeicao || base.tipoRefeicao,
+      data: overrides.data || data || hojeISO(),
+      horario: overrides.horario !== undefined ? (String(overrides.horario || "").trim() || "") : (base.horario || ""),
+      descricao: overrides.descricao !== undefined ? String(overrides.descricao).trim() : base.descricao,
+      calorias: overrides.calorias !== undefined ? Math.max(0, Math.round(Number(overrides.calorias) || 0)) : base.calorias,
+      quantidade: overrides.quantidade !== undefined ? Math.max(0, Number(overrides.quantidade) || 0) : base.quantidade,
+      unidadeId: unidadeOverride,
+      observacao: overrides.observacao !== undefined ? (String(overrides.observacao || "").trim() || null) : base.observacao
+    };
+  }
+}
+

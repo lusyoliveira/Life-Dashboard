@@ -30,6 +30,8 @@
     import { PomodoroView } from "./modulos/pomodoro/PomodoroView.js";
     import { DiarioViewModel } from "./modulos/diario/DiarioViewModel.js";
     import { DiarioView } from "./modulos/diario/DiarioView.js";
+    import { CuidadosPessoaisViewModel } from "./modulos/cuidadosPessoais/CuidadosPessoaisViewModel.js";
+    import { CuidadosPessoaisView } from "./modulos/cuidadosPessoais/CuidadosPessoaisView.js";
     import apiMAL from "./integracoes/MyAnimeList.js";
 
     let climaIntervalId = null;
@@ -101,6 +103,16 @@
         catalogoView.renderAssistindo(['Assistindo','Re-Assistindo'],'lista-assistindo')
         financeiroView.renderTransacoesAVencer('proximos-transacoes', 7)
         agendaView.renderCalendario('calendario')
+
+        const cpVM = new CuidadosPessoaisViewModel("cuidados-pessoais");
+        const cpView = new CuidadosPessoaisView(cpVM);
+        try {
+            await cpVM.carregarResumo();
+            cpView.renderResumoHome('resumo-cuidados-home');
+        } catch (erro) {
+            console.warn('Resumo de cuidados pessoais indisponível na home:', erro?.message || erro);
+            cpView.renderResumoHome('resumo-cuidados-home');
+        }
 
         if (configuracoes?.ativaClima) {
             await climaView.exibirClima('clima', {

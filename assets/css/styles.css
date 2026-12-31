@@ -1670,7 +1670,7 @@ body.auth-mode #content-area {
 
 .auth-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     width: 100%;
     min-height: 100vh;
 }

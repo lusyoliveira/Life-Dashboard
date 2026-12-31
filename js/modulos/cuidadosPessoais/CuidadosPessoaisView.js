@@ -11,10 +11,13 @@ import {
   formatarDataCurtaBR,
   formatarNumero,
   escaparHTML,
-  calcularHorasEntre
+  calcularHorasEntre,
+  obterLabelRefeicao
 } from "./cuidadosModel.js";
 
 import { UnidadesViewModel } from "../unidades/UnidadesViewModel.js";
+import { listarImportadores, obterImportador } from "./importadores/importadorRegistry.js";
+import { calcularPeriodoPorFiltro, classificarDuplicados } from "./importadores/importadorBase.js";
 
 export class CuidadosPessoaisView {
   constructor(viewModel) {
@@ -289,7 +292,7 @@ export class CuidadosPessoaisView {
             </div>
             <div class="fs-3 fw-bold tabular-nums">${r.mediaSono !== null ? `${formatarNumero(r.mediaSono, 1)} h` : "—"}</div>
             <div class="small text-body-secondary mt-1 tabular-nums">
-              Média recente · Último peso: ${r.ultimoPeso ? `${formatarNumero(r.ultimoPeso.pesoKg, 1)} kg` : "—"}
+              Média recente · Último peso: ${r.ultimoPeso ? `${formatarNumero(r.ultimoPeso.pesoKg, 1)} kg` : "—"}${r.passosHoje ? ` · ${formatarNumero(r.passosHoje.passos)} passos` : ""}
             </div>
           </div>
         </div>
@@ -524,9 +527,14 @@ export class CuidadosPessoaisView {
                 <h3 class="h6 mb-0 fw-semibold"><i class="bi ${meta.icone} me-1 text-body-secondary"></i>${meta.label}</h3>
                 <div class="small text-body-secondary tabular-nums">${formatarNumero(subtotal)} kcal registradas</div>
               </div>
-              <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-action="nova-refeicao" data-tipo="${meta.key}">
-                <i class="bi bi-plus-lg"></i>
-              </button>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-cp-action="usar-refeicao-padrao" data-tipo="${meta.key}" title="Adicionar de refeição padrão">
+                  <i class="bi bi-bookmark-plus"></i>
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-action="nova-refeicao" data-tipo="${meta.key}" title="Registrar nova refeição">
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+              </div>
             </div>
             <div class="list-group list-group-flush flex-grow-1">
               ${itens.length === 0
@@ -542,6 +550,9 @@ export class CuidadosPessoaisView {
                         </div>
                       </div>
                       <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <button type="button" class="btn btn-link btn-sm text-body-secondary p-0" data-cp-action="salvar-como-padrao" data-id="${item.id}" title="Salvar como refeição padrão">
+                          <i class="bi bi-bookmark-star"></i>
+                        </button>
                         <button type="button" class="btn btn-link btn-sm text-body-secondary p-0" data-cp-action="editar-refeicao" data-id="${item.id}" title="Editar refeição">
                           <i class="bi bi-pencil"></i>
                         </button>
@@ -731,6 +742,42 @@ export class CuidadosPessoaisView {
           </tbody>
         </table>
       `;
+
+    // Passos e calorias diárias
+    const passosListaEl = document.getElementById("cp-passos-lista");
+    if (passosListaEl) {
+      const passosDesc = [...(r.todosPassos || r.passosRecentes || [])].sort((a, b) =>
+        String(b.data).localeCompare(String(a.data))
+      );
+      passosListaEl.innerHTML = !passosDesc.length
+        ? `<div class="small text-body-secondary text-center py-4">Nenhum registro de passos importado ainda.</div>`
+        : `
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr class="text-body-secondary">
+                <th>Data</th>
+                <th class="text-end">Passos</th>
+                <th class="text-end">Ativas</th>
+                <th class="text-end">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${passosDesc.slice(0, 7).map((p) => `
+                <tr>
+                  <td class="tabular-nums">${formatarDataCurtaBR(p.data)}</td>
+                  <td class="text-end tabular-nums fw-semibold">${formatarNumero(p.passos)}</td>
+                  <td class="text-end tabular-nums text-danger">${formatarNumero(p.caloriasAtivas)} kcal</td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0" data-cp-action="excluir-passos" data-id="${p.id}" title="Excluir">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+    }
 
     // Ciclo menstrual
     const prev = r.previsaoCiclo || {};
@@ -983,6 +1030,34 @@ export class CuidadosPessoaisView {
         }
       });
     }
+
+    // Gráfico de passos
+    const canvasPassos = document.getElementById("cp-chart-passos");
+    if (canvasPassos && canvasPassos.offsetParent !== null) {
+      this.destruirGrafico("passos");
+      const seriePassos = [...(r.passosRecentes || [])];
+      this.graficos.passos = new Chart(canvasPassos, {
+        type: "bar",
+        data: {
+          labels: seriePassos.map((p) => formatarDataCurtaBR(p.data)),
+          datasets: [{
+            label: "Passos",
+            data: seriePassos.map((p) => Number(p.passos) || 0),
+            backgroundColor: "rgba(13, 202, 240, 0.65)",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: corTexto }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: corTexto }, grid: { color: corGrade } }
+          }
+        }
+      });
+    }
   }
 
   // ---------------- MODAL E AÇÕES ----------------
@@ -1045,9 +1120,43 @@ export class CuidadosPessoaisView {
       )
       .join("");
 
+    const padroes = Array.isArray(this.vm.resumo?.refeicoesPadrao)
+      ? this.vm.resumo.refeicoesPadrao.filter((p) => p.ativo !== false)
+      : [];
+    const padroesOrdenados = [...padroes].sort((a, b) => {
+      const aIgual = a.tipoRefeicao === tipoAtual ? 0 : 1;
+      const bIgual = b.tipoRefeicao === tipoAtual ? 0 : 1;
+      if (aIgual !== bIgual) return aIgual - bIgual;
+      return String(a.descricao || "").localeCompare(String(b.descricao || ""), "pt-BR");
+    });
+
+    const opcoesPadrao = padroesOrdenados
+      .map((p) => {
+        const qtdTxt = this.formatarQuantidadeRefeicao(p);
+        const label = `${p.descricao} (${obterLabelRefeicao(p.tipoRefeicao)}${qtdTxt ? ` · ${qtdTxt}` : ""} · ${formatarNumero(p.calorias)} kcal)`;
+        return `<option value="${escaparHTML(p.id)}">${escaparHTML(label)}</option>`;
+      })
+      .join("");
+
     const bodyEl = this.abrirModal(
       ehEdicao ? "Editar refeição" : "Registrar refeição",
       `
+        ${!ehEdicao && padroesOrdenados.length > 0 ? `
+          <div class="mb-3 pb-3 border-bottom">
+            <label class="form-label small fw-semibold mb-1" for="cp-r-padrao-select">
+              <i class="bi bi-bookmark-star me-1 text-primary"></i>Preencher a partir de refeição padrão
+            </label>
+            <div class="input-group input-group-sm">
+              <select class="form-select" id="cp-r-padrao-select">
+                <option value="">Selecione uma refeição padrão...</option>
+                ${opcoesPadrao}
+              </select>
+              <button type="button" class="btn btn-outline-secondary" id="cp-r-padrao-gerenciar" title="Gerenciar refeições padrões">
+                <i class="bi bi-gear"></i>
+              </button>
+            </div>
+          </div>
+        ` : ""}
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label" for="cp-r-tipo">Refeição</label>
@@ -1093,6 +1202,16 @@ export class CuidadosPessoaisView {
                 : ""
             }
           </div>
+          ${!ehEdicao ? `
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="cp-r-salvar-padrao">
+                <label class="form-check-label small text-body-secondary" for="cp-r-salvar-padrao">
+                  Salvar também como refeição padrão para reutilizar em outros dias
+                </label>
+              </div>
+            </div>
+          ` : ""}
         </div>
       `,
       ehEdicao ? "Salvar alterações" : "Registrar",
@@ -1128,7 +1247,21 @@ export class CuidadosPessoaisView {
           this.mostrarFeedback("Refeição atualizada com sucesso.");
         } else {
           await this.vm.criarRefeicao(payload);
-          this.mostrarFeedback("Refeição registrada.");
+          const salvarPadrao = Boolean(el.querySelector("#cp-r-salvar-padrao")?.checked);
+          if (salvarPadrao) {
+            await this.vm.criarRefeicaoPadrao({
+              tipoRefeicao: payload.tipoRefeicao,
+              horario: payload.horario,
+              descricao: payload.descricao,
+              calorias: payload.calorias,
+              quantidade: payload.quantidade,
+              unidadeId: payload.unidadeId,
+              ativo: true
+            });
+            this.mostrarFeedback("Refeição registrada e salva como padrão.");
+          } else {
+            this.mostrarFeedback("Refeição registrada.");
+          }
         }
       }
     );
@@ -1166,6 +1299,34 @@ export class CuidadosPessoaisView {
     selectUnidade?.addEventListener("change", atualizarRegraFracionado);
     atualizarRegraFracionado();
 
+    bodyEl.querySelector("#cp-r-padrao-select")?.addEventListener("change", (event) => {
+      const idSel = event.target.value;
+      if (!idSel) return;
+      const encontrado = padroesOrdenados.find((p) => String(p.id) === String(idSel));
+      if (!encontrado) return;
+
+      const elTipo = bodyEl.querySelector("#cp-r-tipo");
+      const elHora = bodyEl.querySelector("#cp-r-hora");
+      const elDesc = bodyEl.querySelector("#cp-r-desc");
+      const elKcal = bodyEl.querySelector("#cp-r-kcal");
+      const elQtd = bodyEl.querySelector("#cp-r-qtd");
+      const elUn = bodyEl.querySelector("#cp-r-unidade");
+
+      if (elTipo && encontrado.tipoRefeicao) elTipo.value = encontrado.tipoRefeicao;
+      if (elHora) elHora.value = encontrado.horario || "";
+      if (elDesc) elDesc.value = encontrado.descricao || "";
+      if (elKcal) elKcal.value = String(encontrado.calorias ?? 0);
+      if (elQtd) elQtd.value = String(encontrado.quantidade ?? 1);
+      if (elUn && (encontrado.unidadeId ?? encontrado.Unidade?.id)) {
+        elUn.value = String(encontrado.unidadeId ?? encontrado.Unidade?.id);
+      }
+      atualizarRegraFracionado();
+    });
+
+    bodyEl.querySelector("#cp-r-padrao-gerenciar")?.addEventListener("click", () => {
+      this.abrirModalGerenciarRefeicoesPadrao();
+    });
+
     bodyEl.querySelector("#cp-btn-nova-unidade-rapida")?.addEventListener("click", () => {
       const rascunho = {
         ...(ehEdicao ? { id: refeicao.id } : {}),
@@ -1181,6 +1342,329 @@ export class CuidadosPessoaisView {
         aoFechar: () => this.abrirModalRefeicao(rascunho, rascunho.tipoRefeicao)
       });
     });
+  }
+
+  abrirModalAplicarRefeicaoPadrao(padrao, tipoPadrao = null) {
+    if (!padrao) return;
+    const tipoAtual = tipoPadrao || padrao.tipoRefeicao || "cafe_manha";
+    const unidade = this.obterUnidadeRefeicao(padrao);
+    const unidadeId = padrao.unidadeId ?? padrao.Unidade?.id ?? unidade?.id ?? "";
+    const qtdTxt = this.formatarQuantidadeRefeicao(padrao);
+
+    this.abrirModal(
+      "Adicionar refeição padrão ao dia",
+      `
+        <div class="border rounded p-3 bg-body-tertiary mb-3">
+          <div class="fw-semibold">${escaparHTML(padrao.descricao)}</div>
+          <div class="small text-body-secondary tabular-nums mt-1">
+            ${obterLabelRefeicao(padrao.tipoRefeicao)}${padrao.horario ? ` · ${escaparHTML(padrao.horario)}` : ""}${qtdTxt ? ` · ${escaparHTML(qtdTxt)}` : ""} · ${formatarNumero(padrao.calorias)} kcal
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="cp-ap-data">Data</label>
+            <input type="date" class="form-control" id="cp-ap-data" value="${escaparHTML(this.vm.dataRef)}">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="cp-ap-tipo">Refeição</label>
+            <select class="form-select" id="cp-ap-tipo">
+              ${REFEICOES_META.map((m) => `<option value="${m.key}" ${m.key === tipoAtual ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="cp-ap-hora">Horário</label>
+            <input type="time" class="form-control" id="cp-ap-hora" value="${escaparHTML(padrao.horario || "")}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="cp-ap-qtd">Quantidade${unidade?.sigla ? ` (${escaparHTML(unidade.sigla)})` : ""}</label>
+            <input type="number" class="form-control" id="cp-ap-qtd" min="0" step="any" value="${escaparHTML(padrao.quantidade ?? 1)}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="cp-ap-kcal">Calorias (kcal)</label>
+            <input type="number" class="form-control" id="cp-ap-kcal" min="0" step="1" value="${escaparHTML(padrao.calorias ?? 0)}">
+          </div>
+        </div>
+      `,
+      "Adicionar ao dia",
+      async (el) => {
+        const dataEscolhida = el.querySelector("#cp-ap-data").value || this.vm.dataRef;
+        const tipoEscolhido = el.querySelector("#cp-ap-tipo").value;
+        const horario = el.querySelector("#cp-ap-hora").value;
+        const quantidade = Number(el.querySelector("#cp-ap-qtd").value);
+        const calorias = Number(el.querySelector("#cp-ap-kcal").value);
+
+        if (!Number.isFinite(quantidade) || quantidade < 0) {
+          throw new Error("Informe uma quantidade válida.");
+        }
+        if (!Number.isFinite(calorias) || calorias < 0) {
+          throw new Error("Informe calorias válidas.");
+        }
+
+        await this.vm.aplicarRefeicaoPadrao(padrao, {
+          data: dataEscolhida,
+          tipoRefeicao: tipoEscolhido,
+          horario,
+          quantidade,
+          calorias,
+          unidadeId: unidadeId || padrao.unidadeId
+        });
+        this.mostrarFeedback(`"${padrao.descricao}" adicionada em ${formatarDataBR(dataEscolhida)}.`);
+      }
+    );
+  }
+
+  abrirModalGerenciarRefeicoesPadrao({ filtroTipoInicial = "", aoFechar = null } = {}) {
+    let editandoId = null;
+    let filtroTipo = filtroTipoInicial || "";
+    let termoBusca = "";
+
+    const bodyEl = this.abrirModal(
+      "Refeições padrões",
+      `
+        <div id="cp-padrao-form-wrap"></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="small fw-semibold text-body-secondary">Refeições padrões cadastradas</div>
+          <div class="d-flex flex-wrap gap-2">
+            <select class="form-select form-select-sm" id="cp-padrao-filtro-tipo" style="width: auto;">
+              <option value="">Todas</option>
+              ${REFEICOES_META.map((m) => `<option value="${m.key}" ${m.key === filtroTipo ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+            <input type="search" class="form-control form-control-sm" id="cp-padrao-busca" placeholder="Buscar..." style="width: 170px;">
+          </div>
+        </div>
+        <div class="list-group list-group-flush border rounded" id="cp-padrao-lista"></div>
+      `,
+      "Fechar",
+      async () => {
+        if (typeof aoFechar === "function") {
+          setTimeout(() => aoFechar(), 250);
+        }
+      },
+      { classeConfirmar: "btn-secondary" }
+    );
+
+    if (!bodyEl) return;
+
+    const obterLista = () => (Array.isArray(this.vm.resumo?.refeicoesPadrao) ? this.vm.resumo.refeicoesPadrao : []);
+
+    const renderLista = () => {
+      const listaEl = bodyEl.querySelector("#cp-padrao-lista");
+      if (!listaEl) return;
+      const buscaNorm = termoBusca.trim().toLowerCase();
+      const itens = obterLista().filter((p) => {
+        if (filtroTipo && p.tipoRefeicao !== filtroTipo) return false;
+        if (buscaNorm && !String(p.descricao || "").toLowerCase().includes(buscaNorm)) return false;
+        return true;
+      });
+
+      if (itens.length === 0) {
+        listaEl.innerHTML = `<div class="list-group-item bg-transparent small text-body-secondary text-center py-3">Nenhuma refeição padrão encontrada.</div>`;
+        return;
+      }
+
+      listaEl.innerHTML = itens
+        .map((p) => {
+          const qtdTxt = this.formatarQuantidadeRefeicao(p);
+          const metaLabel = obterLabelRefeicao(p.tipoRefeicao);
+          return `
+            <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center gap-2 py-2">
+              <div class="min-width-0">
+                <div class="fw-semibold small text-truncate">${escaparHTML(p.descricao)}</div>
+                <div class="small text-body-secondary tabular-nums">
+                  ${escaparHTML(metaLabel)}${p.horario ? ` · ${escaparHTML(p.horario)}` : ""}${qtdTxt ? ` · ${escaparHTML(qtdTxt)}` : ""} · ${formatarNumero(p.calorias)} kcal
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-rp-usar="${escaparHTML(p.id)}" title="Adicionar a um dia">
+                  <i class="bi bi-calendar-plus me-1"></i>Usar
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-rp-editar="${escaparHTML(p.id)}" title="Editar padrão">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-rp-excluir="${escaparHTML(p.id)}" title="Excluir padrão">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    };
+
+    const renderForm = (padrao = null) => {
+      const formWrap = bodyEl.querySelector("#cp-padrao-form-wrap");
+      if (!formWrap) return;
+      editandoId = padrao?.id ?? null;
+
+      const tipoAtual = padrao?.tipoRefeicao || filtroTipo || "cafe_manha";
+      const unidadeIdAtual = padrao?.unidadeId ?? padrao?.Unidade?.id ?? "";
+      const unidadesAtivas = this.unidades.filter(
+        (u) => u.Ativo || String(u.id) === String(unidadeIdAtual)
+      );
+      const opcoesUnidade = unidadesAtivas
+        .map(
+          (u) =>
+            `<option value="${escaparHTML(u.id)}" data-frac="${u.PermiteFracionado ? "1" : "0"}" ${
+              String(u.id) === String(unidadeIdAtual) ? "selected" : ""
+            }>${escaparHTML(u.Descricao)} (${escaparHTML(u.Sigla)})</option>`
+        )
+        .join("");
+
+      formWrap.innerHTML = `
+        <form id="cp-form-padrao" class="border rounded p-3 bg-body-tertiary mb-3" novalidate>
+          <div class="small fw-semibold mb-2">${editandoId ? "Editar refeição padrão" : "Nova refeição padrão"}</div>
+          <div class="row g-2 mb-2">
+            <div class="col-12 col-md-5">
+              <label class="form-label small mb-1" for="cp-rp-tipo">Refeição</label>
+              <select class="form-select form-select-sm" id="cp-rp-tipo">
+                ${REFEICOES_META.map((m) => `<option value="${m.key}" ${m.key === tipoAtual ? "selected" : ""}>${m.label}</option>`).join("")}
+              </select>
+            </div>
+            <div class="col-5 col-md-3">
+              <label class="form-label small mb-1" for="cp-rp-hora">Horário</label>
+              <input type="time" class="form-control form-control-sm" id="cp-rp-hora" value="${escaparHTML(padrao?.horario ?? "")}">
+            </div>
+            <div class="col-7 col-md-4">
+              <label class="form-label small mb-1" for="cp-rp-kcal">Calorias (kcal)</label>
+              <input type="number" class="form-control form-control-sm" id="cp-rp-kcal" min="0" step="1" placeholder="450" value="${escaparHTML(padrao?.calorias ?? "")}" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1" for="cp-rp-desc">Descrição dos alimentos</label>
+              <input type="text" class="form-control form-control-sm" id="cp-rp-desc" maxlength="255" placeholder="Ex.: Ovos mexidos, pão integral e café" value="${escaparHTML(padrao?.descricao ?? "")}" required>
+            </div>
+            <div class="col-5 col-md-4">
+              <label class="form-label small mb-1" for="cp-rp-qtd">Quantidade</label>
+              <input type="number" class="form-control form-control-sm" id="cp-rp-qtd" min="0" step="any" value="${escaparHTML(padrao?.quantidade ?? 1)}" required>
+            </div>
+            <div class="col-7 col-md-8">
+              <label class="form-label small mb-1" for="cp-rp-unidade">Unidade de medida</label>
+              <select class="form-select form-select-sm" id="cp-rp-unidade" required>
+                <option value="">Selecione...</option>
+                ${opcoesUnidade}
+              </select>
+            </div>
+          </div>
+          <div class="alert alert-danger py-2 px-3 small d-none mb-2" id="cp-rp-erro" role="alert"></div>
+          <div class="d-flex justify-content-end gap-2">
+            ${editandoId ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="cp-rp-cancelar">Cancelar edição</button>` : ""}
+            <button type="submit" class="btn btn-primary btn-sm" id="cp-rp-salvar">
+              <i class="bi bi-check-lg me-1"></i>${editandoId ? "Atualizar padrão" : "Salvar padrão"}
+            </button>
+          </div>
+        </form>
+      `;
+
+      const form = formWrap.querySelector("#cp-form-padrao");
+      const erroEl = formWrap.querySelector("#cp-rp-erro");
+      const selectUn = formWrap.querySelector("#cp-rp-unidade");
+      const inputQtd = formWrap.querySelector("#cp-rp-qtd");
+
+      const atualizarFrac = () => {
+        const opt = selectUn?.selectedOptions?.[0];
+        if (!opt || !opt.value) {
+          if (inputQtd) inputQtd.step = "any";
+          return;
+        }
+        const permiteFrac = opt.dataset.frac === "1";
+        if (inputQtd) inputQtd.step = permiteFrac ? "any" : "1";
+      };
+      selectUn?.addEventListener("change", atualizarFrac);
+      atualizarFrac();
+
+      formWrap.querySelector("#cp-rp-cancelar")?.addEventListener("click", () => renderForm(null));
+
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        erroEl.classList.add("d-none");
+        try {
+          const descricao = formWrap.querySelector("#cp-rp-desc").value.trim();
+          const calorias = Number(formWrap.querySelector("#cp-rp-kcal").value);
+          const quantidadeBruta = formWrap.querySelector("#cp-rp-qtd").value;
+          const quantidade = Number(quantidadeBruta);
+          const unidadeIdBruto = formWrap.querySelector("#cp-rp-unidade").value;
+
+          if (!descricao) throw new Error("Informe a descrição da refeição padrão.");
+          if (!Number.isFinite(calorias) || calorias < 0) throw new Error("Informe calorias válidas.");
+          if (quantidadeBruta === "" || !Number.isFinite(quantidade) || quantidade < 0) {
+            throw new Error("Informe uma quantidade válida.");
+          }
+          if (!unidadeIdBruto) throw new Error("Selecione a unidade de medida.");
+
+          const unidadeSel = this.unidades.find((u) => String(u.id) === String(unidadeIdBruto));
+          const quantidadeFinal = unidadeSel && !unidadeSel.PermiteFracionado ? Math.round(quantidade) : quantidade;
+
+          const payload = {
+            tipoRefeicao: formWrap.querySelector("#cp-rp-tipo").value,
+            horario: formWrap.querySelector("#cp-rp-hora").value,
+            descricao,
+            calorias,
+            quantidade: quantidadeFinal,
+            unidadeId: Number.isNaN(Number(unidadeIdBruto)) ? unidadeIdBruto : Number(unidadeIdBruto),
+            ativo: true
+          };
+
+          if (editandoId) {
+            await this.vm.atualizarRefeicaoPadrao(editandoId, payload);
+            this.mostrarFeedback("Refeição padrão atualizada.");
+          } else {
+            await this.vm.criarRefeicaoPadrao(payload);
+            this.mostrarFeedback("Refeição padrão cadastrada.");
+          }
+          this.renderizarTudo();
+          renderForm(null);
+          renderLista();
+        } catch (err) {
+          erroEl.textContent = err?.message || "Erro ao salvar refeição padrão.";
+          erroEl.classList.remove("d-none");
+        }
+      });
+    };
+
+    bodyEl.querySelector("#cp-padrao-filtro-tipo")?.addEventListener("change", (e) => {
+      filtroTipo = e.target.value;
+      renderLista();
+    });
+
+    bodyEl.querySelector("#cp-padrao-busca")?.addEventListener("input", (e) => {
+      termoBusca = e.target.value;
+      renderLista();
+    });
+
+    bodyEl.querySelector("#cp-padrao-lista")?.addEventListener("click", async (e) => {
+      const btnUsar = e.target.closest("[data-rp-usar]");
+      if (btnUsar) {
+        const encontrado = obterLista().find((p) => String(p.id) === String(btnUsar.dataset.rpUsar));
+        if (encontrado) {
+          this.abrirModalAplicarRefeicaoPadrao(encontrado, filtroTipoInicial || null);
+        }
+        return;
+      }
+
+      const btnEditar = e.target.closest("[data-rp-editar]");
+      if (btnEditar) {
+        const encontrado = obterLista().find((p) => String(p.id) === String(btnEditar.dataset.rpEditar));
+        if (encontrado) renderForm(encontrado);
+        return;
+      }
+
+      const btnExcluir = e.target.closest("[data-rp-excluir]");
+      if (btnExcluir) {
+        try {
+          await this.vm.excluirRefeicaoPadrao(btnExcluir.dataset.rpExcluir);
+          this.renderizarTudo();
+          if (String(editandoId) === String(btnExcluir.dataset.rpExcluir)) {
+            renderForm(null);
+          }
+          renderLista();
+          this.mostrarFeedback("Refeição padrão removida.");
+        } catch (err) {
+          this.mostrarFeedback(err?.message || "Erro ao remover refeição padrão.", "danger");
+        }
+      }
+    });
+
+    renderForm(null);
+    renderLista();
   }
 
   abrirModalGerenciarUnidades({ aoFechar = null } = {}) {
@@ -1416,6 +1900,19 @@ export class CuidadosPessoaisView {
         return;
       }
 
+      if (acao === "importar-dados") {
+        this.abrirModalImportacaoDados();
+        return;
+      }
+
+      if (acao === "excluir-passos") {
+        await this.vm.excluirPassos(dataset.id);
+        this.renderizarTudo();
+        requestAnimationFrame(() => this.renderizarGraficos());
+        this.mostrarFeedback("Registro de passos removido.");
+        return;
+      }
+
       if (acao === "novo-habito") {
         this.abrirModal(
           "Novo hábito",
@@ -1473,6 +1970,35 @@ export class CuidadosPessoaisView {
         const refeicao = todas.find((item) => String(item.id) === String(dataset.id));
         if (refeicao) {
           this.abrirModalRefeicao(refeicao);
+        }
+        return;
+      }
+
+      if (acao === "gerenciar-refeicoes-padrao") {
+        this.abrirModalGerenciarRefeicoesPadrao();
+        return;
+      }
+
+      if (acao === "usar-refeicao-padrao") {
+        this.abrirModalGerenciarRefeicoesPadrao({ filtroTipoInicial: dataset.tipo || "" });
+        return;
+      }
+
+      if (acao === "salvar-como-padrao") {
+        const todas = this.vm.resumo?.todasRefeicoes || this.vm.resumo?.refeicoesHoje || [];
+        const refeicao = todas.find((item) => String(item.id) === String(dataset.id));
+        if (refeicao) {
+          await this.vm.criarRefeicaoPadrao({
+            tipoRefeicao: refeicao.tipoRefeicao,
+            horario: refeicao.horario,
+            descricao: refeicao.descricao,
+            calorias: refeicao.calorias,
+            quantidade: refeicao.quantidade ?? 1,
+            unidadeId: refeicao.unidadeId ?? refeicao.Unidade?.id ?? null,
+            ativo: true
+          });
+          this.renderizarTudo();
+          this.mostrarFeedback(`"${refeicao.descricao}" salva como refeição padrão.`);
         }
         return;
       }
@@ -1878,5 +2404,545 @@ export class CuidadosPessoaisView {
     } catch (err) {
       this.mostrarFeedback(err?.message || "Erro ao executar ação.", "danger");
     }
+  }
+
+  abrirModalImportacaoDados() {
+    const modalEl = document.getElementById("modalAcao");
+    const dialogEl = modalEl?.querySelector(".modal-dialog");
+    const btnConfirmar = document.getElementById("modalAcaoConfirmar");
+    if (!modalEl || !btnConfirmar) return;
+
+    const importadores = listarImportadores();
+    const anoAtual = new Date().getFullYear();
+    const anosOpcoes = [];
+    for (let a = anoAtual; a >= anoAtual - 10; a--) {
+      anosOpcoes.push(`<option value="${a}" ${a === anoAtual ? "selected" : ""}>${a}</option>`);
+    }
+
+    const estado = {
+      origem: "apple_health",
+      dadosBrutos: null,
+      chavesExistentes: null,
+      classificado: null,
+      abortController: null,
+      analisando: false
+    };
+
+    const fmtMB = (bytes) => `${(Number(bytes || 0) / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+
+    const html = `
+      <div class="d-flex flex-column gap-3" id="cp-imp-root">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold small mb-1" for="cp-imp-fonte">Aplicativo de origem</label>
+            <select class="form-select form-select-sm" id="cp-imp-fonte">
+              ${importadores.map((imp) => `
+                <option value="${escaparHTML(imp.id)}" ${imp.disponivel ? "" : "disabled"} ${imp.id === "apple_health" ? "selected" : ""}>
+                  ${escaparHTML(imp.nome)}${imp.disponivel ? "" : " (em breve)"}
+                </option>
+              `).join("")}
+            </select>
+            <div class="form-text small" id="cp-imp-fonte-desc"></div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-semibold small mb-1" for="cp-imp-periodo-modo">Período para importar</label>
+            <select class="form-select form-select-sm" id="cp-imp-periodo-modo">
+              <option value="a_partir" selected>A partir de uma data</option>
+              <option value="ano">Apenas um ano específico</option>
+              <option value="ultimos_30">Últimos 30 dias</option>
+              <option value="ultimos_90">Últimos 90 dias</option>
+              <option value="tudo">Tudo (todo o histórico)</option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-6" id="cp-imp-wrap-data">
+            <label class="form-label small mb-1" for="cp-imp-data-inicio">Importar a partir de</label>
+            <input type="date" class="form-control form-control-sm tabular-nums" id="cp-imp-data-inicio" value="${anoAtual}-01-01">
+          </div>
+
+          <div class="col-12 col-md-6 d-none" id="cp-imp-wrap-ano">
+            <label class="form-label small mb-1" for="cp-imp-ano">Ano</label>
+            <select class="form-select form-select-sm tabular-nums" id="cp-imp-ano">
+              ${anosOpcoes.join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-body-tertiary">
+          <div class="small fw-semibold mb-2">O que importar</div>
+          <div class="d-flex flex-wrap gap-3 small mb-2">
+            <label class="form-check-label d-flex align-items-center gap-1">
+              <input class="form-check-input mt-0" type="checkbox" id="cp-imp-chk-exercicios" checked> Exercícios
+            </label>
+            <label class="form-check-label d-flex align-items-center gap-1">
+              <input class="form-check-input mt-0" type="checkbox" id="cp-imp-chk-peso" checked> Peso
+            </label>
+            <label class="form-check-label d-flex align-items-center gap-1">
+              <input class="form-check-input mt-0" type="checkbox" id="cp-imp-chk-sono" checked> Sono
+            </label>
+            <label class="form-check-label d-flex align-items-center gap-1">
+              <input class="form-check-input mt-0" type="checkbox" id="cp-imp-chk-passos" checked> Passos e calorias
+            </label>
+          </div>
+          <hr class="my-2">
+          <div class="d-flex flex-column gap-1 small">
+            <label class="form-check-label d-flex align-items-start gap-2">
+              <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" id="cp-imp-opt-juntar" checked>
+              <span>Juntar passos com calorias gastas no dia-a-dia (salva no registro diário de <strong>Smartwatch</strong>)</span>
+            </label>
+            <label class="form-check-label d-flex align-items-start gap-2">
+              <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" id="cp-imp-opt-descontar" checked>
+              <span>Descontar calorias dos treinos importados no mesmo dia (evita contagem dupla no saldo calórico)</span>
+            </label>
+            <label class="form-check-label d-flex align-items-start gap-2">
+              <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" id="cp-imp-opt-atualizar">
+              <span>Atualizar dias já existentes de sono/passos (desmarcado = ignora tudo que já está no banco)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="border rounded-3 p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <label class="form-label fw-semibold small mb-0" for="cp-imp-arquivo">Arquivo exportado (.zip ou .xml)</label>
+            <span class="small text-body-secondary">Processado localmente no navegador</span>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="file" class="form-control" id="cp-imp-arquivo" accept=".zip,.xml">
+            <button type="button" class="btn btn-primary text-nowrap" id="cp-imp-btn-analisar">
+              <i class="bi bi-search me-1"></i>Analisar arquivo
+            </button>
+            <button type="button" class="btn btn-outline-danger text-nowrap d-none" id="cp-imp-btn-cancelar">
+              Cancelar
+            </button>
+          </div>
+          <details class="mt-2 small text-body-secondary">
+            <summary class="cursor-pointer">Como exportar do app Saúde do iPhone</summary>
+            <ol class="mb-0 mt-1 ps-3" id="cp-imp-instrucoes"></ol>
+          </details>
+        </div>
+
+        <div class="d-none border rounded-3 p-3 bg-body-tertiary" id="cp-imp-progresso">
+          <div class="d-flex justify-content-between align-items-center small mb-1">
+            <span id="cp-imp-prog-fase" class="fw-semibold">Preparando leitura...</span>
+            <span id="cp-imp-prog-pct" class="tabular-nums">0%</span>
+          </div>
+          <div class="progress mb-2" style="height: 8px;">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" id="cp-imp-prog-bar" style="width: 0%;"></div>
+          </div>
+          <div class="d-flex flex-wrap justify-content-between small text-body-secondary tabular-nums">
+            <span id="cp-imp-prog-bytes">0,0 MB / 0,0 MB</span>
+            <span id="cp-imp-prog-regs">0 registros lidos</span>
+          </div>
+        </div>
+
+        <div class="alert alert-danger py-2 small mb-0 d-none" id="cp-imp-erro"></div>
+
+        <div class="d-none" id="cp-imp-previa"></div>
+      </div>
+    `;
+
+    const restaurarDialog = () => {
+      if (estado.abortController) {
+        estado.abortController.abort();
+        estado.abortController = null;
+      }
+      dialogEl?.classList.remove("modal-lg");
+      modalEl.removeEventListener("hidden.bs.modal", restaurarDialog);
+    };
+    dialogEl?.classList.add("modal-lg");
+    modalEl.addEventListener("hidden.bs.modal", restaurarDialog);
+
+    const bodyEl = this.abrirModal(
+      "Importar dados de saúde",
+      html,
+      "Importar novos",
+      async () => {
+        if (!estado.classificado || estado.classificado.totalNovos === 0) {
+          throw new Error("Analise um arquivo com registros novos antes de importar.");
+        }
+        const juntarPassosComCalorias = Boolean(bodyEl.querySelector("#cp-imp-opt-juntar")?.checked);
+        const descontarTreinosDasCaloriasAtivas = Boolean(bodyEl.querySelector("#cp-imp-opt-descontar")?.checked);
+        const atualizarDiasExistentes = Boolean(bodyEl.querySelector("#cp-imp-opt-atualizar")?.checked);
+
+        const resultado = await this.vm.importarDadosSaude({
+          origem: estado.origem,
+          opcoes: {
+            juntarPassosComCalorias,
+            descontarTreinosDasCaloriasAtivas,
+            atualizarDiasExistentes
+          },
+          exercicios: estado.classificado.novos.exercicios,
+          peso: estado.classificado.novos.peso,
+          sono: estado.classificado.novos.sono,
+          passos: estado.classificado.novos.passos
+        });
+
+        const resumoMsg = [
+          `Importação concluída: ${resultado.totalImportados} novo(s)`,
+          `(${resultado.importados.exercicios} exercícios, ${resultado.importados.peso} peso, ${resultado.importados.sono} sono, ${resultado.importados.passos} dias de passos)`,
+          resultado.totalIgnorados > 0 ? `· ${resultado.totalIgnorados} duplicado(s) ignorado(s)` : ""
+        ].filter(Boolean).join(" ");
+
+        this.mostrarFeedback(resumoMsg, resultado.erros?.length ? "warning" : "success");
+      }
+    );
+
+    if (!bodyEl) return;
+
+    btnConfirmar.disabled = true;
+
+    const selFonte = bodyEl.querySelector("#cp-imp-fonte");
+    const descFonte = bodyEl.querySelector("#cp-imp-fonte-desc");
+    const instrucoesEl = bodyEl.querySelector("#cp-imp-instrucoes");
+    const selModo = bodyEl.querySelector("#cp-imp-periodo-modo");
+    const wrapData = bodyEl.querySelector("#cp-imp-wrap-data");
+    const wrapAno = bodyEl.querySelector("#cp-imp-wrap-ano");
+    const inputData = bodyEl.querySelector("#cp-imp-data-inicio");
+    const selAno = bodyEl.querySelector("#cp-imp-ano");
+    const inputArquivo = bodyEl.querySelector("#cp-imp-arquivo");
+    const btnAnalisar = bodyEl.querySelector("#cp-imp-btn-analisar");
+    const btnCancelar = bodyEl.querySelector("#cp-imp-btn-cancelar");
+    const progWrap = bodyEl.querySelector("#cp-imp-progresso");
+    const progFase = bodyEl.querySelector("#cp-imp-prog-fase");
+    const progPct = bodyEl.querySelector("#cp-imp-prog-pct");
+    const progBar = bodyEl.querySelector("#cp-imp-prog-bar");
+    const progBytes = bodyEl.querySelector("#cp-imp-prog-bytes");
+    const progRegs = bodyEl.querySelector("#cp-imp-prog-regs");
+    const erroEl = bodyEl.querySelector("#cp-imp-erro");
+    const previaEl = bodyEl.querySelector("#cp-imp-previa");
+    const optJuntar = bodyEl.querySelector("#cp-imp-opt-juntar");
+    const optDescontar = bodyEl.querySelector("#cp-imp-opt-descontar");
+    const optAtualizar = bodyEl.querySelector("#cp-imp-opt-atualizar");
+
+    const mostrarErro = (msg) => {
+      if (!msg) {
+        erroEl.classList.add("d-none");
+        erroEl.textContent = "";
+        return;
+      }
+      erroEl.textContent = msg;
+      erroEl.classList.remove("d-none");
+    };
+
+    const atualizarFonte = () => {
+      estado.origem = selFonte.value;
+      const imp = obterImportador(estado.origem);
+      descFonte.textContent = imp.descricao || "";
+      inputArquivo.accept = imp.extensoes || ".zip,.xml";
+      instrucoesEl.innerHTML = (imp.instrucoes || [])
+        .map((linha) => `<li>${escaparHTML(linha)}</li>`)
+        .join("");
+    };
+
+    const atualizarPeriodoVisivel = () => {
+      const modo = selModo.value;
+      wrapData.classList.toggle("d-none", modo !== "a_partir");
+      wrapAno.classList.toggle("d-none", modo !== "ano");
+    };
+
+    const renderizarPrevia = () => {
+      if (!estado.dadosBrutos) {
+        previaEl.classList.add("d-none");
+        btnConfirmar.disabled = true;
+        btnConfirmar.textContent = "Importar novos";
+        return;
+      }
+
+      estado.classificado = classificarDuplicados(estado.dadosBrutos, estado.chavesExistentes || {}, {
+        juntarPassosComCalorias: Boolean(optJuntar.checked),
+        descontarTreinosDasCaloriasAtivas: Boolean(optDescontar.checked),
+        atualizarDiasExistentes: Boolean(optAtualizar.checked)
+      });
+
+      const { resumo, totalNovos, totalDuplicados, novos } = estado.classificado;
+      btnConfirmar.disabled = totalNovos === 0;
+      btnConfirmar.textContent = totalNovos > 0
+        ? `Importar ${formatarNumero(totalNovos)} novo(s)`
+        : "Nada novo para importar";
+
+      const linhasResumo = [
+        { label: "Exercícios", icone: "bi-lightning-charge text-warning", stat: resumo.exercicios },
+        { label: "Peso", icone: "bi-speedometer2 text-success", stat: resumo.peso },
+        { label: "Sono", icone: "bi-moon-stars text-primary", stat: resumo.sono },
+        { label: "Passos + calorias", icone: "bi-person-walking text-info", stat: resumo.passos }
+      ];
+
+      const amostraPassos = novos.passos.slice(0, 5);
+      const amostraPassosHtml = amostraPassos.length
+        ? `
+          <div class="mt-2">
+            <div class="small fw-semibold mb-1">Amostra de passos + calorias do dia-a-dia (novos)</div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover small mb-0">
+                <thead>
+                  <tr class="text-body-secondary">
+                    <th>Data</th>
+                    <th class="text-end">Passos</th>
+                    <th class="text-end">Ativa total</th>
+                    <th class="text-end">Treinos</th>
+                    <th class="text-end">Dia-a-dia</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${amostraPassos.map((p) => `
+                    <tr>
+                      <td class="tabular-nums">${formatarDataBR(p.data)}</td>
+                      <td class="text-end tabular-nums fw-semibold">${formatarNumero(p.passos)}</td>
+                      <td class="text-end tabular-nums">${formatarNumero(p.caloriasAtivas)} kcal</td>
+                      <td class="text-end tabular-nums text-body-secondary">${formatarNumero(p.caloriasTreinosDia)} kcal</td>
+                      <td class="text-end tabular-nums text-danger fw-semibold">${formatarNumero(p.caloriasDiaDia)} kcal</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+        : "";
+
+      previaEl.className = "border rounded-3 p-3 bg-body-tertiary";
+      previaEl.innerHTML = `
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="fw-semibold small">Prévia da importação (${formatarNumero(estado.dadosBrutos.registrosLidos)} registros analisados)</span>
+          <span class="small tabular-nums">
+            <strong class="text-success">${formatarNumero(totalNovos)} novo(s)</strong>
+            · <span class="text-body-secondary">${formatarNumero(totalDuplicados)} já existente(s)</span>
+          </span>
+        </div>
+        <div class="row g-2">
+          ${linhasResumo.map((item) => `
+            <div class="col-6 col-md-3">
+              <div class="border rounded p-2 bg-body h-100">
+                <div class="small text-body-secondary text-truncate"><i class="bi ${item.icone} me-1"></i>${item.label}</div>
+                <div class="fw-bold tabular-nums">${formatarNumero(item.stat.novos)} <span class="small fw-normal text-body-secondary">novo(s)</span></div>
+                <div class="small text-body-secondary tabular-nums" style="font-size: 0.72rem;">${formatarNumero(item.stat.duplicados)} duplicado(s)</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        ${totalNovos === 0
+          ? `<div class="alert alert-info py-2 small mt-2 mb-0">Todos os registros encontrados no período selecionado já existem no banco de dados. Nada será duplicado.</div>`
+          : amostraPassosHtml}
+      `;
+    };
+
+    selFonte.addEventListener("change", atualizarFonte);
+    selModo.addEventListener("change", atualizarPeriodoVisivel);
+    [optJuntar, optDescontar, optAtualizar].forEach((el) => {
+      el.addEventListener("change", () => {
+        if (estado.dadosBrutos) renderizarPrevia();
+      });
+    });
+
+    btnCancelar.addEventListener("click", () => {
+      estado.abortController?.abort();
+    });
+
+    btnAnalisar.addEventListener("click", async () => {
+      mostrarErro("");
+      const arquivo = inputArquivo.files?.[0];
+      if (!arquivo) {
+        mostrarErro("Selecione o arquivo export.zip ou export.xml exportado pelo app Saúde.");
+        return;
+      }
+
+      const tipos = {
+        exercicios: Boolean(bodyEl.querySelector("#cp-imp-chk-exercicios")?.checked),
+        peso: Boolean(bodyEl.querySelector("#cp-imp-chk-peso")?.checked),
+        sono: Boolean(bodyEl.querySelector("#cp-imp-chk-sono")?.checked),
+        passos: Boolean(bodyEl.querySelector("#cp-imp-chk-passos")?.checked)
+      };
+
+      if (!tipos.exercicios && !tipos.peso && !tipos.sono && !tipos.passos) {
+        mostrarErro("Marque pelo menos um tipo de dado para importar.");
+        return;
+      }
+
+      const filtroPeriodo = calcularPeriodoPorFiltro({
+        modo: selModo.value,
+        dataInicio: inputData.value,
+        ano: selAno.value
+      });
+
+      const imp = obterImportador(estado.origem);
+      estado.abortController = new AbortController();
+      estado.analisando = true;
+      btnAnalisar.disabled = true;
+      btnCancelar.classList.remove("d-none");
+      btnConfirmar.disabled = true;
+      progWrap.classList.remove("d-none");
+      previaEl.classList.add("d-none");
+      progFase.textContent = "Iniciando leitura em blocos...";
+      progPct.textContent = "0%";
+      progBar.style.width = "0%";
+      progBytes.textContent = `0,0 MB / ${fmtMB(arquivo.size)}`;
+      progRegs.textContent = "0 registros lidos";
+
+      try {
+        const [dadosBrutos, chavesExistentes] = await Promise.all([
+          imp.parsearArquivo(arquivo, {
+            filtroPeriodo,
+            tipos,
+            signal: estado.abortController.signal,
+            onProgress: ({ fase, bytesLidos, bytesTotal, percentual, registrosLidos }) => {
+              progFase.textContent = fase;
+              progPct.textContent = `${percentual}%`;
+              progBar.style.width = `${percentual}%`;
+              progBytes.textContent = `${fmtMB(bytesLidos)} / ${fmtMB(bytesTotal)}`;
+              progRegs.textContent = `${formatarNumero(registrosLidos)} registros lidos`;
+            }
+          }),
+          this.vm.carregarChavesImportacao(filtroPeriodo)
+        ]);
+
+        estado.dadosBrutos = dadosBrutos;
+        estado.chavesExistentes = chavesExistentes;
+        progFase.textContent = "Análise concluída!";
+        progBar.classList.remove("progress-bar-animated");
+        renderizarPrevia();
+      } catch (err) {
+        estado.dadosBrutos = null;
+        if (err?.name === "AbortError") {
+          progFase.textContent = "Leitura cancelada.";
+        } else {
+          mostrarErro(err?.message || "Erro ao ler o arquivo selecionado.");
+          progWrap.classList.add("d-none");
+        }
+        renderizarPrevia();
+      } finally {
+        estado.analisando = false;
+        estado.abortController = null;
+        btnAnalisar.disabled = false;
+        btnCancelar.classList.add("d-none");
+      }
+    });
+
+    atualizarFonte();
+    atualizarPeriodoVisivel();
+  }
+
+  renderResumoHome(containerId = "resumo-cuidados-home") {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const r = this.vm.resumo;
+    if (!r) {
+      container.innerHTML = `
+        <div class="text-body-secondary small py-3 text-center">
+          Nenhum dado de cuidados pessoais carregado ainda.
+        </div>
+      `;
+      return;
+    }
+
+    const habitos = Array.isArray(r.habitos) ? r.habitos : [];
+    const habitosConcluidos = habitos.filter((h) => h.concluidoHoje).length;
+    const habitosPct = habitos.length ? Math.round((habitosConcluidos / habitos.length) * 100) : 0;
+
+    const consumidas = Number(r.totalCaloriasConsumidas) || 0;
+    const gastas = Number(r.totalCaloriasGastas) || 0;
+    const saldo = Number(r.saldoCalorico ?? (consumidas - gastas)) || 0;
+    const minutosEx = Number(r.totalMinutosExercicioDia) || 0;
+
+    const mediaSonoTexto = r.mediaSono !== null && r.mediaSono !== undefined
+      ? `${formatarNumero(r.mediaSono, 1)} h`
+      : "—";
+
+    const pesoValor = r.ultimoPeso?.pesoKg ?? r.ultimoPeso?.peso ?? null;
+    const pesoTexto = pesoValor !== null && pesoValor !== undefined
+      ? `${formatarNumero(pesoValor, 1)} kg`
+      : "—";
+
+    const medAtivos = (Array.isArray(r.medicamentos) ? r.medicamentos : []).filter((m) => m.ativo !== false);
+    const medTomadosHoje = new Set(
+      (Array.isArray(r.registrosMedHoje) ? r.registrosMedHoje : [])
+        .filter((reg) => reg.status === "tomado")
+        .map((reg) => String(reg.medicamentoId))
+    ).size;
+
+    const refeicoesHojeCount = Array.isArray(r.refeicoesHoje) ? r.refeicoesHoje.length : 0;
+    const padroesCount = Array.isArray(r.refeicoesPadrao) ? r.refeicoesPadrao.length : 0;
+
+    const habitosHtml = habitos.length
+      ? habitos.slice(0, 4).map((h) => `
+          <label class="list-group-item bg-transparent d-flex align-items-center justify-content-between gap-2 px-0 py-2 border-secondary-subtle cursor-pointer">
+            <span class="d-flex align-items-center gap-2 min-width-0">
+              <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" data-cp-home-habito="${escaparHTML(h.id)}" ${h.concluidoHoje ? "checked" : ""}>
+              <span class="small text-truncate ${h.concluidoHoje ? "text-decoration-line-through text-body-secondary" : "fw-medium"}">${escaparHTML(h.nome)}</span>
+            </span>
+            <span class="small text-body-secondary tabular-nums flex-shrink-0">${Number(h.sequenciaAtual) || 0}d</span>
+          </label>
+        `).join("")
+      : `<div class="small text-body-secondary py-2">Nenhum hábito ativo cadastrado.</div>`;
+
+    container.innerHTML = `
+      <div class="row g-2 mb-3 text-start">
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded bg-body-tertiary border h-100">
+            <div class="small text-body-secondary">Hábitos</div>
+            <div class="fw-bold tabular-nums">${habitosConcluidos}/${habitos.length}</div>
+            <div class="progress mt-1" style="height: 4px;">
+              <div class="progress-bar bg-success" style="width: ${habitosPct}%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded bg-body-tertiary border h-100">
+            <div class="small text-body-secondary">Saldo calórico</div>
+            <div class="fw-bold tabular-nums">${formatarNumero(saldo)} kcal</div>
+            <div class="small text-body-secondary tabular-nums" style="font-size: 0.72rem;">+${formatarNumero(consumidas)} / -${formatarNumero(gastas)}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded bg-body-tertiary border h-100">
+            <div class="small text-body-secondary">Sono médio</div>
+            <div class="fw-bold tabular-nums">${mediaSonoTexto}</div>
+            <div class="small text-body-secondary" style="font-size: 0.72rem;">Últimos 14 dias</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-3">
+          <div class="p-2 rounded bg-body-tertiary border h-100">
+            <div class="small text-body-secondary">Último peso</div>
+            <div class="fw-bold tabular-nums">${pesoTexto}</div>
+            <div class="small text-body-secondary tabular-nums" style="font-size: 0.72rem;">${r.ultimoPeso?.data ? formatarDataCurtaBR(r.ultimoPeso.data) : "Sem registro"}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-start">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-semibold">Hábitos de hoje</span>
+          <span class="small text-body-secondary tabular-nums">${habitosPct}% concluído</span>
+        </div>
+        <div class="list-group list-group-flush mb-2">
+          ${habitosHtml}
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top small text-body-secondary text-start">
+        <span class="tabular-nums"><i class="bi bi-egg-fried me-1"></i>${refeicoesHojeCount} refeição(ões) · ${padroesCount} padrão(ões)</span>
+        <span class="tabular-nums"><i class="bi bi-lightning-charge me-1"></i>${minutosEx} min exercício</span>
+        ${r.passosHoje ? `<span class="tabular-nums"><i class="bi bi-person-walking me-1"></i>${formatarNumero(r.passosHoje.passos)} passos</span>` : ""}
+        <span class="tabular-nums"><i class="bi bi-capsule me-1"></i>${medTomadosHoje}/${medAtivos.length} med. hoje</span>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-cp-home-habito]").forEach((checkbox) => {
+      checkbox.addEventListener("change", async (event) => {
+        const input = event.currentTarget;
+        const habitoId = input.dataset.cpHomeHabito;
+        const checked = input.checked;
+        input.disabled = true;
+        try {
+          await this.vm.alternarCheckinHabito(habitoId, checked);
+          this.renderResumoHome(containerId);
+        } catch (err) {
+          console.error("Erro ao atualizar hábito na home:", err);
+          input.checked = !checked;
+          input.disabled = false;
+        }
+      });
+    });
   }
 }

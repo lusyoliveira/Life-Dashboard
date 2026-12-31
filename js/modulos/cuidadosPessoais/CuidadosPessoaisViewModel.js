@@ -1,5 +1,5 @@
 import api from "../../servicos/metodoApi.js";
-import { hojeISO } from "./cuidadosModel.js";
+import { hojeISO, RefeicaoPadrao } from "./cuidadosModel.js";
 
 function validarRespostaBusca(resposta) {
   if (!resposta || typeof resposta !== "object") {
@@ -35,6 +35,7 @@ function normalizarResumo(resposta, dataFallback) {
     habitos: arr(r.habitos),
     refeicoesHoje: arr(r.refeicoesHoje),
     todasRefeicoes: arr(r.todasRefeicoes),
+    refeicoesPadrao: arr(r.refeicoesPadrao),
     caloriasPorRefeicao: {
       cafe_manha: Number(calPorRef.cafe_manha) || 0,
       almoco: Number(calPorRef.almoco) || 0,
@@ -53,6 +54,9 @@ function normalizarResumo(resposta, dataFallback) {
     mediaSono: r.mediaSono !== undefined && r.mediaSono !== null ? Number(r.mediaSono) : null,
     pesosRecentes: arr(r.pesosRecentes),
     ultimoPeso: r.ultimoPeso || null,
+    passosHoje: r.passosHoje || null,
+    passosRecentes: arr(r.passosRecentes),
+    todosPassos: arr(r.todosPassos),
     ciclos: arr(r.ciclos),
     previsaoCiclo: r.previsaoCiclo && typeof r.previsaoCiclo === "object" ? r.previsaoCiclo : {},
     medicamentos: arr(r.medicamentos),
@@ -118,6 +122,45 @@ export class CuidadosPessoaisViewModel {
 
   async excluirRefeicao(id) {
     await api.excluirDados(id, `${this.endpoint}/refeicoes`);
+    return this.carregarResumo();
+  }
+
+  // Refeições padrões (templates reutilizáveis)
+  async carregarRefeicoesPadrao() {
+    try {
+      const resposta = await api.buscarDados(`${this.endpoint}/refeicoes-padrao`);
+      if (Array.isArray(resposta)) {
+        return resposta;
+      }
+    } catch {
+      // Fallback para o array já carregado no resumo caso o endpoint ainda não exista
+    }
+    return Array.isArray(this.resumo?.refeicoesPadrao) ? this.resumo.refeicoesPadrao : [];
+  }
+
+  async criarRefeicaoPadrao(payload) {
+    const modelo = payload instanceof RefeicaoPadrao ? payload : new RefeicaoPadrao(payload);
+    const resposta = await api.salvarDados(modelo.toPayload(), `${this.endpoint}/refeicoes-padrao`);
+    validarRespostaSalvar(resposta);
+    return this.carregarResumo();
+  }
+
+  async atualizarRefeicaoPadrao(id, payload) {
+    const modelo = payload instanceof RefeicaoPadrao ? payload : new RefeicaoPadrao({ ...payload, id });
+    await api.atualizarDados(modelo.toPayload(), `${this.endpoint}/refeicoes-padrao`);
+    return this.carregarResumo();
+  }
+
+  async excluirRefeicaoPadrao(id) {
+    await api.excluirDados(id, `${this.endpoint}/refeicoes-padrao`);
+    return this.carregarResumo();
+  }
+
+  async aplicarRefeicaoPadrao(padrao, overrides = {}) {
+    const modelo = padrao instanceof RefeicaoPadrao ? padrao : new RefeicaoPadrao(padrao);
+    const payload = modelo.toRefeicaoPayload(overrides.data || this.dataRef, overrides);
+    const resposta = await api.salvarDados(payload, `${this.endpoint}/refeicoes`);
+    validarRespostaSalvar(resposta);
     return this.carregarResumo();
   }
 
@@ -222,6 +265,54 @@ export class CuidadosPessoaisViewModel {
   async excluirPeso(id) {
     await api.excluirDados(id, `${this.endpoint}/peso`);
     return this.carregarResumo();
+  }
+
+  // Passos e energia diária
+  async salvarPassos(payload) {
+    const resposta = await api.salvarDados(payload, `${this.endpoint}/passos`);
+    validarRespostaSalvar(resposta);
+    return this.carregarResumo();
+  }
+
+  async excluirPassos(id) {
+    await api.excluirDados(id, `${this.endpoint}/passos`);
+    return this.carregarResumo();
+  }
+
+  // Importação de dados de saúde
+  async carregarChavesImportacao({ dataInicio = null, dataFim = null } = {}) {
+    const params = new URLSearchParams();
+    if (dataInicio) params.set("inicio", dataInicio);
+    if (dataFim) params.set("fim", dataFim);
+    const query = params.toString();
+    try {
+      const resposta = await api.buscarDados(
+        `${this.endpoint}/importacao/chaves${query ? `?${query}` : ""}`
+      );
+      if (resposta && typeof resposta === "object" && !resposta.error) {
+        return resposta;
+      }
+    } catch {
+      // Fallback caso o endpoint ainda não exista no backend separado
+    }
+    const r = this.resumo || {};
+    const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    return {
+      exerciciosChaves: (r.todosExercicios || []).map((e) => e.chaveImportacao).filter(Boolean),
+      exerciciosNaturais: (r.todosExercicios || []).map((e) => `${String(e.data || "").slice(0, 10)}|${norm(e.atividade)}|${Math.round(Number(e.duracaoMinutos) || 0)}|${Math.round(Number(e.caloriasGastas) || 0)}`),
+      smartwatchDatas: (r.todosExercicios || []).filter((e) => this.ehRegistroSmartwatch(e)).map((e) => String(e.data).slice(0, 10)),
+      pesoChaves: (r.pesosRecentes || []).map((p) => p.chaveImportacao).filter(Boolean),
+      pesoNaturais: (r.pesosRecentes || []).map((p) => `${String(p.data || "").slice(0, 10)}|${Number(p.pesoKg ?? p.peso ?? 0).toFixed(2)}`),
+      sonoDatas: (r.todosSono || []).map((s) => String(s.data).slice(0, 10)),
+      passosDatas: (r.todosPassos || []).map((p) => String(p.data).slice(0, 10))
+    };
+  }
+
+  async importarDadosSaude(payload) {
+    const resposta = await api.salvarDados(payload, `${this.endpoint}/importacao`);
+    validarRespostaSalvar(resposta);
+    await this.carregarResumo();
+    return resposta;
   }
 
   // Ciclo menstrual

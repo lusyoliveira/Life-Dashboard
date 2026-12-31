@@ -7,6 +7,9 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-action="importar-dados">
+        <i class="bi bi-cloud-arrow-up me-1"></i>Importar dados
+      </button>
       <div class="input-group input-group-sm" style="width: auto;">
         <button type="button" class="btn btn-outline-secondary" id="cp-btn-dia-anterior" title="Dia anterior" aria-label="Dia anterior">
           <i class="bi bi-chevron-left"></i>
@@ -157,7 +160,10 @@
           <h2 class="h5 mb-0 fw-semibold">Três refeições do dia</h2>
           <div class="small text-body-secondary">Registre as calorias consumidas em café da manhã, almoço e jantar</div>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-cp-action="gerenciar-refeicoes-padrao">
+            <i class="bi bi-bookmark-star me-1"></i>Refeições padrões
+          </button>
           <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-cp-action="gerenciar-unidades">
             <i class="bi bi-rulers me-1"></i>Unidades
           </button>
@@ -263,6 +269,31 @@
             </div>
             <div class="col-12 col-xl-5">
               <div class="table-responsive" id="cp-peso-lista"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Passos e calorias diárias -->
+      <div class="card bg-body-tertiary border mb-4">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+          <div>
+            <h2 class="h5 mb-0 fw-semibold">Passos e calorias diárias</h2>
+            <div class="small text-body-secondary">Passos consolidados com energia ativa do dia-a-dia</div>
+          </div>
+          <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-cp-action="importar-dados">
+            <i class="bi bi-cloud-arrow-up me-1"></i>Importar do Saúde
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="row g-3 align-items-stretch">
+            <div class="col-12 col-xl-7">
+              <div style="position: relative; height: 240px; width: 100%;">
+                <canvas id="cp-chart-passos"></canvas>
+              </div>
+            </div>
+            <div class="col-12 col-xl-5">
+              <div class="table-responsive" id="cp-passos-lista"></div>
             </div>
           </div>
         </div>

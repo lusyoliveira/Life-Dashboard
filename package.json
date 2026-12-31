@@ -19,6 +19,7 @@
     "chart.js": "^4.5.1",
     "datatables.net": "^2.3.6",
     "datatables.net-dt": "^2.3.6",
+    "fflate": "^0.8.4",
     "jquery": "^4.0.0"
   }
 }
